@@ -24,7 +24,6 @@ export const notifyEmail = regionalFunctions.firestore
 
       const { text, createdBy, images, parent } = tweetData;
 
-      // Fetch user safely
       const userSnap = await db.doc(`users/${createdBy}`).get();
       if (!userSnap.exists) {
         functions.logger.warn(`User ${createdBy} not found for tweet ${tweetId}`);
@@ -41,14 +40,16 @@ export const notifyEmail = regionalFunctions.firestore
         },
       });
 
-      // Use environment variable for the domain (much better than hardcoded)
-      const appDomain = process.env.NEXT_PUBLIC_APP_URL || 'https://your-domain.com';
+      const appDomain =
+        process.env.NEXT_PUBLIC_APP_URL || 'https://your-domain.com';
       const tweetLink = `${appDomain}/tweet/${tweetId}`;
 
       const imagesLength = images?.length ?? 0;
       const emailHeader = `New Tweet${parent ? ' reply' : ''} from ${userData.name} (@${userData.username})`;
       const emailText = `${text ?? 'No text provided'}${
-        imagesLength > 0 ? ` (${imagesLength} image${imagesLength > 1 ? 's' : ''})` : ''
+        imagesLength > 0
+          ? ` (${imagesLength} image${imagesLength > 1 ? 's' : ''})`
+          : ''
       }\n\nLink to Tweet: ${tweetLink}\n\n- Firebase Function.`;
 
       await client.sendMail({
