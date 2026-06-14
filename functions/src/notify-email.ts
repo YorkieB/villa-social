@@ -24,7 +24,6 @@ export const notifyEmail = regionalFunctions.firestore
 
       const { text, createdBy, images, parent } = tweetData;
 
-      // Safely fetch user
       const userSnap = await db.doc(`users/${createdBy}`).get();
       if (!userSnap.exists) {
         functions.logger.warn(`User ${createdBy} not found for tweet ${tweetId}`);
