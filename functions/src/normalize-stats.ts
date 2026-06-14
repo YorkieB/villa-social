@@ -1,49 +1,54 @@
-import { functions, firestore, regionalFunctions } from './lib/utils';
-import { tweetConverter, bookmarkConverter } from './types';
+import * as admin from 'firebase-admin';
+import { functions, regionalFunctions } from './lib/utils';
+import { bookmarkConverter } from './types';
 import type { Tweet } from './types';
+
+if (!admin.apps.length) {
+  admin.initializeApp();
+}
+
+const db = admin.firestore();
 
 export const normalizeStats = regionalFunctions.firestore
   .document('tweets/{tweetId}')
   .onDelete(async (snapshot): Promise<void> => {
-    const tweetId = snapshot.id;
-    const tweetData = snapshot.data() as Tweet;
+    try {
+      const tweetId = snapshot.id;
+      const tweetData = snapshot.data() as Tweet | undefined;
 
-    functions.logger.info(`Normalizing stats from tweet ${tweetId}`);
+      if (!tweetData) {
+        functions.logger.warn(`Tweet ${tweetId} data was undefined`);
+        return;
+      }
 
-    const { userRetweets, userLikes } = tweetData;
+      const { userRetweets = [], userLikes = [] } = tweetData;
+      const usersStatsToDelete = new Set([...userRetweets, ...userLikes]);
 
-    const usersStatsToDelete = new Set([...userRetweets, ...userLikes]);
+      const batch = db.batch();
 
-    const batch = firestore().batch();
-
-    usersStatsToDelete.forEach((userId) => {
-      functions.logger.info(`Deleting stats from ${userId}`);
-
-      const userStatsRef = firestore()
-        .doc(`users/${userId}/stats/stats`)
-        .withConverter(tweetConverter);
-
-      batch.update(userStatsRef, {
-        tweets: firestore.FieldValue.arrayRemove(tweetId),
-        likes: firestore.FieldValue.arrayRemove(tweetId)
+      usersStatsToDelete.forEach((userId) => {
+        const userStatsRef = db.doc(`users/${userId}/stats/stats`);
+        batch.update(userStatsRef, {
+          tweets: admin.firestore.FieldValue.arrayRemove(tweetId),
+          likes: admin.firestore.FieldValue.arrayRemove(tweetId),
+        });
       });
-    });
 
-    const bookmarksQuery = firestore()
-      .collectionGroup('bookmarks')
-      .where('id', '==', tweetId)
-      .withConverter(bookmarkConverter);
+      // Delete bookmarks
+      const bookmarksQuery = db
+        .collectionGroup('bookmarks')
+        .where('id', '==', tweetId)
+        .withConverter(bookmarkConverter);
 
-    const docsSnap = await bookmarksQuery.get();
+      const docsSnap = await bookmarksQuery.get();
 
-    functions.logger.info(`Deleting ${docsSnap.size} bookmarks`);
+      docsSnap.docs.forEach((doc) => {
+        batch.delete(doc.ref);
+      });
 
-    docsSnap.docs.forEach(({ id, ref }) => {
-      functions.logger.info(`Deleting bookmark ${id}`);
-      batch.delete(ref);
-    });
-
-    await batch.commit();
-
-    functions.logger.info(`Normalizing stats for tweet ${tweetId} is done`);
+      await batch.commit();
+      functions.logger.info(`Normalized stats for deleted tweet ${tweetId}`);
+    } catch (error) {
+      functions.logger.error('Error in normalizeStats', error);
+    }
   });
