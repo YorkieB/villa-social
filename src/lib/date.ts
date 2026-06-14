@@ -80,8 +80,8 @@ function getShortTime(date: Date): string {
   const isNear = isToday(date)
     ? 'today'
     : isYesterday(date)
-    ? 'yesterday'
-    : null;
+      ? 'yesterday'
+      : null;
 
   return isNear
     ? `${isNear === 'today' ? 'Today' : 'Yesterday'} at ${date

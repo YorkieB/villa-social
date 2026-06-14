@@ -99,8 +99,10 @@ export function Sidebar(): JSX.Element {
                            focus-visible:ring-2 focus-visible:ring-main-accent/40 outline-none'
               >
                 <VillaLogo className='h-7 w-7 text-main-accent' />
-                <span className='hidden xl:block text-xl font-bold tracking-tight
-                                 text-light-primary dark:text-dark-primary'>
+                <span
+                  className='hidden xl:block text-xl font-bold tracking-tight
+                                 text-light-primary dark:text-dark-primary'
+                >
                   Villa
                 </span>
               </a>

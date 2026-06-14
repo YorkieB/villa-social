@@ -54,15 +54,21 @@ export function InputOptions({
 
   const handleMediaClick = (): void => inputFileRef.current?.click();
 
-  const handleEmojiClick = useCallback((emoji: string): void => {
-    onEmojiInsert?.(emoji);
-    setShowEmoji(false);
-  }, [onEmojiInsert]);
+  const handleEmojiClick = useCallback(
+    (emoji: string): void => {
+      onEmojiInsert?.(emoji);
+      setShowEmoji(false);
+    },
+    [onEmojiInsert]
+  );
 
-  const handleGifSelect = useCallback((url: string, preview: string): void => {
-    onGifSelect?.(url, preview);
-    setShowGif(false);
-  }, [onGifSelect]);
+  const handleGifSelect = useCallback(
+    (url: string, preview: string): void => {
+      onGifSelect?.(url, preview);
+      setShowGif(false);
+    },
+    [onGifSelect]
+  );
 
   const handleLocation = (): void => {
     if (!navigator.geolocation) return;
@@ -73,7 +79,14 @@ export function InputOptions({
           const res = await fetch(
             `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`
           );
-          const data = await res.json() as { address: { city?: string; town?: string; county?: string; country?: string } };
+          const data = (await res.json()) as {
+            address: {
+              city?: string;
+              town?: string;
+              county?: string;
+              country?: string;
+            };
+          };
           const place =
             data.address.city ??
             data.address.town ??
@@ -100,14 +113,15 @@ export function InputOptions({
   return (
     <motion.div className='flex flex-col gap-2' {...variants}>
       {/* Poll UI */}
-      {showPoll && onPollChange && (
-        <PollInput onPollChange={onPollChange} />
-      )}
+      {showPoll && onPollChange && <PollInput onPollChange={onPollChange} />}
 
       {/* Schedule picker */}
       {scheduledAt !== undefined && (
         <div className='flex items-center gap-2'>
-          <HeroIcon className='h-4 w-4 text-amber-500' iconName='CalendarDaysIcon' />
+          <HeroIcon
+            className='h-4 w-4 text-amber-500'
+            iconName='CalendarDaysIcon'
+          />
           <input
             type='datetime-local'
             className='rounded-lg border border-[#2f2f3a] bg-[#1a1a24] px-3 py-1 text-xs text-white outline-none focus:border-amber-500'
@@ -167,14 +181,20 @@ export function InputOptions({
           <div className='relative'>
             <Button
               className='accent-tab accent-bg-tab group relative rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
-              onClick={() => { setShowGif(v => !v); setShowEmoji(false); }}
+              onClick={() => {
+                setShowGif((v) => !v);
+                setShowEmoji(false);
+              }}
               type='button'
             >
               <HeroIcon className='h-5 w-5' iconName='GifIcon' />
               <ToolTip tip='GIF' modal={modal} />
             </Button>
             {showGif && onGifSelect && (
-              <GifPicker onGifSelect={handleGifSelect} onClose={() => setShowGif(false)} />
+              <GifPicker
+                onGifSelect={handleGifSelect}
+                onClose={() => setShowGif(false)}
+              />
             )}
           </div>
 
@@ -182,7 +202,7 @@ export function InputOptions({
           {!reply && (
             <Button
               className='accent-tab accent-bg-tab group relative rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
-              onClick={() => setShowPoll(v => !v)}
+              onClick={() => setShowPoll((v) => !v)}
               type='button'
             >
               <HeroIcon className='h-5 w-5' iconName='ChartBarIcon' />
@@ -194,14 +214,20 @@ export function InputOptions({
           <div className='relative'>
             <Button
               className='accent-tab accent-bg-tab group relative rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
-              onClick={() => { setShowEmoji(v => !v); setShowGif(false); }}
+              onClick={() => {
+                setShowEmoji((v) => !v);
+                setShowGif(false);
+              }}
               type='button'
             >
               <HeroIcon className='h-5 w-5' iconName='FaceSmileIcon' />
               <ToolTip tip='Emoji' modal={modal} />
             </Button>
             {showEmoji && (
-              <EmojiPicker onEmojiClick={handleEmojiClick} onClose={() => setShowEmoji(false)} />
+              <EmojiPicker
+                onEmojiClick={handleEmojiClick}
+                onClose={() => setShowEmoji(false)}
+              />
             )}
           </div>
 
@@ -231,7 +257,9 @@ export function InputOptions({
         <div className='flex items-center gap-4'>
           <motion.div
             className='flex items-center gap-4'
-            animate={inputLength ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0 }}
+            animate={
+              inputLength ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0 }
+            }
           >
             <ProgressBar
               modal={modal}

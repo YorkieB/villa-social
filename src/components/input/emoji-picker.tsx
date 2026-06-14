@@ -16,7 +16,10 @@ type EmojiPickerProps = {
   onClose: () => void;
 };
 
-export function EmojiPicker({ onEmojiClick, onClose }: EmojiPickerProps): JSX.Element {
+export function EmojiPicker({
+  onEmojiClick,
+  onClose
+}: EmojiPickerProps): JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

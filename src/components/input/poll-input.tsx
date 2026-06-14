@@ -18,7 +18,7 @@ export function PollInput({ onPollChange }: PollInputProps) {
 
   const update = (newOptions: string[], newDuration: number): void => {
     onPollChange(
-      newOptions.some(o => o.trim())
+      newOptions.some((o) => o.trim())
         ? { options: newOptions, duration: newDuration }
         : null
     );
@@ -58,10 +58,12 @@ export function PollInput({ onPollChange }: PollInputProps) {
           <input
             className='flex-1 rounded-lg border border-[#2f2f3a] bg-[#1a1a24] px-3 py-1.5 text-sm 
                        text-white placeholder-[#71767B] outline-none focus:border-amber-500'
-            placeholder={i < 2 ? `Choice ${i + 1}` : `Choice ${i + 1} (optional)`}
+            placeholder={
+              i < 2 ? `Choice ${i + 1}` : `Choice ${i + 1} (optional)`
+            }
             value={opt}
             maxLength={25}
-            onChange={e => setOption(i, e.target.value)}
+            onChange={(e) => setOption(i, e.target.value)}
           />
           {i >= 2 && (
             <Button
@@ -89,7 +91,7 @@ export function PollInput({ onPollChange }: PollInputProps) {
           <select
             className='rounded bg-[#1a1a24] px-2 py-1 text-xs text-white outline-none'
             value={duration}
-            onChange={e => setDur(Number(e.target.value))}
+            onChange={(e) => setDur(Number(e.target.value))}
           >
             <option value={1}>1 hour</option>
             <option value={6}>6 hours</option>

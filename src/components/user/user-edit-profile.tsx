@@ -78,7 +78,7 @@ export function UserEditProfile({ hide }: UserEditProfileProps): JSX.Element {
       coverPhotoURL:
         coverPhotoURL === editUserData.coverPhotoURL
           ? coverPhotoURL
-          : newCoverPhotoURL?.[0].src ?? null,
+          : (newCoverPhotoURL?.[0].src ?? null),
       ...(newPhotoURL && { photoURL: newPhotoURL[0].src })
     };
 

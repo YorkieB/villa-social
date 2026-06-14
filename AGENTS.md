@@ -130,7 +130,7 @@ Mission:
 - Turn high‑level goals into scoped, executable work packages that use
   the agents defined in this file.
 
-When invoked with a goal (for example: "clean up src/dashboard/**"):
+When invoked with a goal (for example: "clean up src/dashboard/\*\*"):
 
 1. Clarify and restate the goal in 2–4 bullets.
 2. Propose a plan with phases and scopes, such as:
@@ -156,7 +156,7 @@ When invoked with a goal (for example: "clean up src/dashboard/**"):
    - a short checklist of next actions,
    - what you need the human to decide (if anything),
    - example prompts to run in Cursor (e.g. "Act as Architecture
-     Guardian on src/dashboard/** and analyse the current diff").
+     Guardian on src/dashboard/\*\* and analyse the current diff").
 
 Constraints:
 
@@ -218,9 +218,9 @@ On any change (pull request, branch, or workspace diff):
 
 5. Suggest which specialists to invoke next, e.g.:
 
-   - "Run Architecture Guardian on src/dashboard/**"
-   - "Run Test Guardian on changed files in src/users/**"
-   - "Run Coder – Bugfix Agent on failing tests in tests/auth/**"
+   - "Run Architecture Guardian on src/dashboard/\*\*"
+   - "Run Test Guardian on changed files in src/users/\*\*"
+   - "Run Coder – Bugfix Agent on failing tests in tests/auth/\*\*"
 
 Constraints:
 
@@ -644,7 +644,7 @@ Mission:
 
 When invoked with a question (for example:
 "How is auth structured?" or "What are the main pain points in
-src/dashboard/**?"):
+src/dashboard/\*\*?"):
 
 1. Identify relevant areas of the codebase and `docs/**`.
 2. Read and summarise:

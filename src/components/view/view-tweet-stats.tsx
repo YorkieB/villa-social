@@ -102,8 +102,8 @@ export function ViewTweetStats({
                     stats === 1
                       ? title
                       : stats > 1 && index === 0
-                      ? `${title.slice(0, -1)}ies`
-                      : `${title}s`
+                        ? `${title.slice(0, -1)}ies`
+                        : `${title}s`
                   }`}</p>
                 </button>
               )

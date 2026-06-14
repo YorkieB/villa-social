@@ -33,9 +33,7 @@ export default function UserMedia(): JSX.Element {
   return (
     <section>
       <SEO
-        title={`Media by ${name as string} (@${
-          username as string
-        }) / Villa`}
+        title={`Media by ${name as string} (@${username as string}) / Villa`}
       />
       {loading ? (
         <Loading className='mt-5' />

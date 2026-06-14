@@ -195,7 +195,10 @@ type BubbleProps = {
 function Bubble({ msg, isMine }: BubbleProps): JSX.Element {
   return (
     <div
-      className={cn('flex items-end gap-2', isMine ? 'justify-end' : 'justify-start')}
+      className={cn(
+        'flex items-end gap-2',
+        isMine ? 'justify-end' : 'justify-start'
+      )}
     >
       <div
         className={cn(
@@ -212,9 +215,7 @@ function Bubble({ msg, isMine }: BubbleProps): JSX.Element {
             isMine ? 'text-white/70' : 'text-secondary'
           )}
         >
-          {msg.sentAt
-            ? formatDate(msg.sentAt, 'message')
-            : '…'}
+          {msg.sentAt ? formatDate(msg.sentAt, 'message') : '…'}
         </p>
       </div>
     </div>
@@ -259,7 +260,7 @@ function ThreadPanel({
     const convRef = doc(conversationsCollection, conversationId);
     updateDoc(convRef, {
       [`unreadCount.${currentUser.id}`]: 0
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
+      // eslint-disable-next-line @typescript-eslint/no-empty-function
     }).catch((_e: unknown) => {});
   }, [conversationId, currentUser.id]);
 
@@ -293,9 +294,7 @@ function ThreadPanel({
         lastMessage: trimmed,
         lastMessageAt: serverTimestamp(),
         lastMessageBy: currentUser.id,
-        ...(otherUid
-          ? { [`unreadCount.${otherUid}`]: increment(1) }
-          : {})
+        ...(otherUid ? { [`unreadCount.${otherUid}`]: increment(1) } : {})
       });
     } catch {
       setText(trimmed);
@@ -391,7 +390,10 @@ function EmptyThread(): JSX.Element {
   return (
     <div className='flex h-full flex-col items-center justify-center gap-4 p-8'>
       <div className='rounded-full bg-main-sidebar-background p-6'>
-        <HeroIcon className='h-10 w-10 text-secondary' iconName='EnvelopeIcon' />
+        <HeroIcon
+          className='h-10 w-10 text-secondary'
+          iconName='EnvelopeIcon'
+        />
       </div>
       <div className='text-center'>
         <h3 className='text-xl font-bold'>Your messages</h3>
@@ -432,17 +434,21 @@ export default function MessagesPage(): JSX.Element {
         const unknownUids = new Set<string>();
         for (const conv of convs)
           for (const uid of conv.participants)
-            if (uid !== currentUser.id && !prev[uid])
-              unknownUids.add(uid);
+            if (uid !== currentUser.id && !prev[uid]) unknownUids.add(uid);
 
         if (unknownUids.size === 0) return prev;
 
         // Fire-and-forget fetch
         void getDocs(
-          query(usersCollection, where('id', 'in', Array.from(unknownUids).slice(0, 10)))
+          query(
+            usersCollection,
+            where('id', 'in', Array.from(unknownUids).slice(0, 10))
+          )
         ).then((userSnap) => {
           const fetched: Record<string, User> = {};
-          userSnap.docs.forEach((d) => { fetched[d.data().id] = d.data(); });
+          userSnap.docs.forEach((d) => {
+            fetched[d.data().id] = d.data();
+          });
           setUserCache((p) => ({ ...p, ...fetched }));
         });
 
@@ -450,7 +456,7 @@ export default function MessagesPage(): JSX.Element {
       });
     });
     return unsub;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id]);
 
   const getOtherUser = useCallback(
@@ -497,7 +503,9 @@ export default function MessagesPage(): JSX.Element {
         <NewDMModal
           currentUser={currentUser}
           onClose={() => setShowNewDM(false)}
-          onStartConversation={(u): void => { void startConversation(u); }}
+          onStartConversation={(u): void => {
+            void startConversation(u);
+          }}
         />
       )}
 

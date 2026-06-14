@@ -71,8 +71,8 @@ export function ImageModal({
         key === 'ArrowLeft'
           ? handleNextIndex('prev')
           : key === 'ArrowRight'
-          ? handleNextIndex('next')
-          : null;
+            ? handleNextIndex('next')
+            : null;
 
       if (callback) callback();
     };

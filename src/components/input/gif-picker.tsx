@@ -44,7 +44,7 @@ export function GifPicker({ onGifSelect, onClose }: GifPickerProps) {
         ? `https://tenor.googleapis.com/v2/search?q=${encodeURIComponent(q)}&key=${TENOR_KEY}&limit=20&media_filter=tinygif,gif`
         : `https://tenor.googleapis.com/v2/featured?key=${TENOR_KEY}&limit=20&media_filter=tinygif,gif`;
       const res = await fetch(endpoint);
-      const data = await res.json() as { results: GifResult[] };
+      const data = (await res.json()) as { results: GifResult[] };
       setGifs(data.results ?? []);
     } catch {
       setGifs([]);
@@ -67,7 +67,10 @@ export function GifPicker({ onGifSelect, onClose }: GifPickerProps) {
     >
       {/* Search */}
       <div className='flex items-center gap-2 border-b border-[#2f2f3a] px-3 py-2'>
-        <HeroIcon className='h-4 w-4 text-amber-500' iconName='MagnifyingGlassIcon' />
+        <HeroIcon
+          className='h-4 w-4 text-amber-500'
+          iconName='MagnifyingGlassIcon'
+        />
         <input
           className='flex-1 bg-transparent text-sm text-white placeholder-[#71767B] outline-none'
           placeholder='Search GIFs…'
@@ -84,27 +87,32 @@ export function GifPicker({ onGifSelect, onClose }: GifPickerProps) {
             <span className='text-xs text-amber-500'>Loading…</span>
           </div>
         )}
-        {!loading && gifs.map((gif) => (
-          <button
-            key={gif.id}
-            type='button'
-            className='overflow-hidden rounded-lg hover:opacity-90 active:opacity-75'
-            onClick={() => onGifSelect(
-              gif.media_formats.gif.url,
-              gif.media_formats.tinygif.url
-            )}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={gif.media_formats.tinygif.url}
-              alt={gif.title}
-              className='h-24 w-full object-cover'
-              loading='lazy'
-            />
-          </button>
-        ))}
+        {!loading &&
+          gifs.map((gif) => (
+            <button
+              key={gif.id}
+              type='button'
+              className='overflow-hidden rounded-lg hover:opacity-90 active:opacity-75'
+              onClick={() =>
+                onGifSelect(
+                  gif.media_formats.gif.url,
+                  gif.media_formats.tinygif.url
+                )
+              }
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={gif.media_formats.tinygif.url}
+                alt={gif.title}
+                className='h-24 w-full object-cover'
+                loading='lazy'
+              />
+            </button>
+          ))}
         {!loading && gifs.length === 0 && (
-          <div className='col-span-2 py-6 text-center text-xs text-[#71767B]'>No GIFs found</div>
+          <div className='col-span-2 py-6 text-center text-xs text-[#71767B]'>
+            No GIFs found
+          </div>
         )}
       </div>
 

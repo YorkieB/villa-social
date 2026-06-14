@@ -21,11 +21,20 @@ module.exports = {
       },
 
       fontSize: {
-        'display': ['3rem', { lineHeight: '1.15', letterSpacing: '-0.03em', fontWeight: '700' }],
-        'heading': ['1.5rem', { lineHeight: '1.25', letterSpacing: '-0.02em', fontWeight: '600' }],
-        'subheading': ['1.125rem', { lineHeight: '1.35', letterSpacing: '-0.015em', fontWeight: '600' }],
-        'body': ['1rem', { lineHeight: '1.55', letterSpacing: '-0.01em' }],
-        'caption': ['0.8125rem', { lineHeight: '1.4', letterSpacing: '0' }]
+        display: [
+          '3rem',
+          { lineHeight: '1.15', letterSpacing: '-0.03em', fontWeight: '700' }
+        ],
+        heading: [
+          '1.5rem',
+          { lineHeight: '1.25', letterSpacing: '-0.02em', fontWeight: '600' }
+        ],
+        subheading: [
+          '1.125rem',
+          { lineHeight: '1.35', letterSpacing: '-0.015em', fontWeight: '600' }
+        ],
+        body: ['1rem', { lineHeight: '1.55', letterSpacing: '-0.01em' }],
+        caption: ['0.8125rem', { lineHeight: '1.4', letterSpacing: '0' }]
       },
 
       /* ── Colour tokens ── */
@@ -73,34 +82,34 @@ module.exports = {
 
       /* ── Spacing — 8px grid ── */
       spacing: {
-        '18': '4.5rem',
-        '22': '5.5rem',
-        '72': '18rem',
-        '80': '20rem',
-        '88': '22rem',
-        '96': '24rem',
+        18: '4.5rem',
+        22: '5.5rem',
+        72: '18rem',
+        80: '20rem',
+        88: '22rem',
+        96: '24rem'
       },
 
       /* ── Border radius ── */
       borderRadius: {
-        'xl': '0.75rem',
+        xl: '0.75rem',
         '2xl': '1rem',
-        '3xl': '1.5rem',
+        '3xl': '1.5rem'
       },
 
       /* ── Box shadows ── */
       boxShadow: {
-        'card':   '0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08)',
-        'menu':   '0 8px 32px rgba(1,105,111,0.12), 0 2px 8px rgba(0,0,0,0.2)',
-        'glow':   '0 0 20px rgba(1,105,111,0.25)',
+        card: '0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08)',
+        menu: '0 8px 32px rgba(1,105,111,0.12), 0 2px 8px rgba(0,0,0,0.2)',
+        glow: '0 0 20px rgba(1,105,111,0.25)'
       },
 
       /* ── Transitions ── */
       transitionDuration: {
-        '150': '150ms',
-        '200': '200ms',
-        '300': '300ms',
-      },
+        150: '150ms',
+        200: '200ms',
+        300: '300ms'
+      }
     }
   },
   plugins: [

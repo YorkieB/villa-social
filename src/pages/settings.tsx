@@ -14,7 +14,12 @@ import {
 } from 'firebase/auth';
 import cn from 'clsx';
 import { auth } from '@lib/firebase/app';
-import { updateUserData, updateUsername, updateUserPrivacy, checkUsernameAvailability } from '@lib/firebase/utils';
+import {
+  updateUserData,
+  updateUsername,
+  updateUserPrivacy,
+  checkUsernameAvailability
+} from '@lib/firebase/utils';
 import { useAuth } from '@lib/context/auth-context';
 import { MainLayout } from '@components/layout/main-layout';
 import { ProtectedLayout } from '@components/layout/common-layout';
@@ -127,9 +132,7 @@ function ToggleRow({
     <div className='flex items-center justify-between gap-4 py-2'>
       <div>
         <p className='text-sm font-semibold'>{label}</p>
-        {description && (
-          <p className='text-xs text-secondary'>{description}</p>
-        )}
+        {description && <p className='text-xs text-secondary'>{description}</p>}
       </div>
       <button
         role='switch'
@@ -138,7 +141,9 @@ function ToggleRow({
         disabled={disabled}
         className={cn(
           'relative h-6 w-11 flex-shrink-0 rounded-full transition-colors duration-200 focus:outline-none',
-          checked ? 'bg-main-accent' : 'bg-light-line-reply dark:bg-dark-line-reply',
+          checked
+            ? 'bg-main-accent'
+            : 'bg-light-line-reply dark:bg-dark-line-reply',
           disabled && 'opacity-50 cursor-not-allowed'
         )}
       >
@@ -226,24 +231,43 @@ export default function SettingsPage(): JSX.Element {
   const [username, setUsername] = useState(currentUser?.username ?? '');
   const [usernameError, setUsernameError] = useState('');
   const [usernameSaving, setUsernameSaving] = useState(false);
-  const [usernameFeedback, setUsernameFeedback] = useState<FeedbackProps | null>(null);
+  const [usernameFeedback, setUsernameFeedback] =
+    useState<FeedbackProps | null>(null);
 
   const handleSaveUsername = useCallback(async () => {
     if (!currentUser) return;
     const trimmed = username.trim().toLowerCase().replace(/\s/g, '');
-    if (!trimmed) { setUsernameError('Username cannot be empty'); return; }
-    if (trimmed.length < 3) { setUsernameError('At least 3 characters'); return; }
-    if (!/^[a-z0-9_]+$/.test(trimmed)) { setUsernameError('Only letters, numbers and underscores'); return; }
-    if (trimmed === currentUser.username) { setUsernameFeedback({ type: 'error', message: 'No change' }); return; }
+    if (!trimmed) {
+      setUsernameError('Username cannot be empty');
+      return;
+    }
+    if (trimmed.length < 3) {
+      setUsernameError('At least 3 characters');
+      return;
+    }
+    if (!/^[a-z0-9_]+$/.test(trimmed)) {
+      setUsernameError('Only letters, numbers and underscores');
+      return;
+    }
+    if (trimmed === currentUser.username) {
+      setUsernameFeedback({ type: 'error', message: 'No change' });
+      return;
+    }
     setUsernameSaving(true);
     setUsernameError('');
     try {
       const available = await checkUsernameAvailability(trimmed);
-      if (!available) { setUsernameError('Username already taken'); return; }
+      if (!available) {
+        setUsernameError('Username already taken');
+        return;
+      }
       await updateUsername(currentUser.id, trimmed);
       setUsernameFeedback({ type: 'success', message: 'Username updated' });
     } catch {
-      setUsernameFeedback({ type: 'error', message: 'Failed — please try again' });
+      setUsernameFeedback({
+        type: 'error',
+        message: 'Failed — please try again'
+      });
     } finally {
       setUsernameSaving(false);
     }
@@ -256,11 +280,16 @@ export default function SettingsPage(): JSX.Element {
   const [location, setLocation] = useState(currentUser?.location ?? '');
   const [website, setWebsite] = useState(currentUser?.website ?? '');
   const [profileSaving, setProfileSaving] = useState(false);
-  const [profileFeedback, setProfileFeedback] = useState<FeedbackProps | null>(null);
+  const [profileFeedback, setProfileFeedback] = useState<FeedbackProps | null>(
+    null
+  );
 
   const handleSaveProfile = useCallback(async () => {
     if (!currentUser) return;
-    if (!name.trim()) { setProfileFeedback({ type: 'error', message: 'Name cannot be empty' }); return; }
+    if (!name.trim()) {
+      setProfileFeedback({ type: 'error', message: 'Name cannot be empty' });
+      return;
+    }
     setProfileSaving(true);
     setProfileFeedback(null);
     try {
@@ -274,7 +303,10 @@ export default function SettingsPage(): JSX.Element {
       });
       setProfileFeedback({ type: 'success', message: 'Profile saved' });
     } catch {
-      setProfileFeedback({ type: 'error', message: 'Failed — please try again' });
+      setProfileFeedback({
+        type: 'error',
+        message: 'Failed — please try again'
+      });
     } finally {
       setProfileSaving(false);
     }
@@ -284,7 +316,9 @@ export default function SettingsPage(): JSX.Element {
 
   const [isPrivate, setIsPrivate] = useState(currentUser?.isPrivate ?? false);
   const [privacySaving, setPrivacySaving] = useState(false);
-  const [privacyFeedback, setPrivacyFeedback] = useState<FeedbackProps | null>(null);
+  const [privacyFeedback, setPrivacyFeedback] = useState<FeedbackProps | null>(
+    null
+  );
 
   const handlePrivacyToggle = useCallback(async () => {
     if (!currentUser) return;
@@ -300,7 +334,10 @@ export default function SettingsPage(): JSX.Element {
       });
     } catch {
       setIsPrivate(!next); // revert
-      setPrivacyFeedback({ type: 'error', message: 'Failed — please try again' });
+      setPrivacyFeedback({
+        type: 'error',
+        message: 'Failed — please try again'
+      });
     } finally {
       setPrivacySaving(false);
     }
@@ -313,7 +350,8 @@ export default function SettingsPage(): JSX.Element {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [passwordSaving, setPasswordSaving] = useState(false);
-  const [passwordFeedback, setPasswordFeedback] = useState<FeedbackProps | null>(null);
+  const [passwordFeedback, setPasswordFeedback] =
+    useState<FeedbackProps | null>(null);
 
   const isGoogleUser = auth.currentUser?.providerData.some(
     (p) => p.providerId === 'google.com'
@@ -322,8 +360,14 @@ export default function SettingsPage(): JSX.Element {
   const handleChangePassword = useCallback(async () => {
     setPasswordError('');
     setPasswordFeedback(null);
-    if (newPassword.length < 8) { setPasswordError('Password must be at least 8 characters'); return; }
-    if (newPassword !== confirmPassword) { setPasswordError('Passwords do not match'); return; }
+    if (newPassword.length < 8) {
+      setPasswordError('Password must be at least 8 characters');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Passwords do not match');
+      return;
+    }
     if (!auth.currentUser) return;
     setPasswordSaving(true);
     try {
@@ -342,13 +386,22 @@ export default function SettingsPage(): JSX.Element {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setPasswordFeedback({ type: 'success', message: 'Password updated successfully' });
+      setPasswordFeedback({
+        type: 'success',
+        message: 'Password updated successfully'
+      });
     } catch (err: unknown) {
       const code = (err as { code?: string }).code ?? '';
-      if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+      if (
+        code === 'auth/wrong-password' ||
+        code === 'auth/invalid-credential'
+      ) {
         setPasswordError('Current password is incorrect');
       } else {
-        setPasswordFeedback({ type: 'error', message: 'Failed — please try again' });
+        setPasswordFeedback({
+          type: 'error',
+          message: 'Failed — please try again'
+        });
       }
     } finally {
       setPasswordSaving(false);
@@ -365,10 +418,19 @@ export default function SettingsPage(): JSX.Element {
     <>
       <SEO title='Settings / Villa' />
       <main className='hover-animation flex min-h-screen w-full max-w-xl flex-col border-x-0 border-light-border pb-16 dark:border-dark-border xs:border-x'>
-        <MainHeader title='Settings and privacy' useActionButton iconName='ArrowLeftIcon' tip='Back' action={() => window.history.back()} />
+        <MainHeader
+          title='Settings and privacy'
+          useActionButton
+          iconName='ArrowLeftIcon'
+          tip='Back'
+          action={() => window.history.back()}
+        />
 
         {/* ── Your Account ── */}
-        <Section title='Your account' description='Manage your username and account details.'>
+        <Section
+          title='Your account'
+          description='Manage your username and account details.'
+        >
           <Row label='Username'>
             <div className='flex gap-2'>
               <div className='flex-1'>
@@ -376,11 +438,18 @@ export default function SettingsPage(): JSX.Element {
                   value={username}
                   placeholder='username'
                   maxLength={50}
-                  onChange={(e) => { setUsername(e.target.value); setUsernameError(''); setUsernameFeedback(null); }}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    setUsernameError('');
+                    setUsernameFeedback(null);
+                  }}
                   error={usernameError}
                 />
               </div>
-              <SaveButton loading={usernameSaving} onClick={handleSaveUsername} />
+              <SaveButton
+                loading={usernameSaving}
+                onClick={handleSaveUsername}
+              />
             </div>
             {usernameFeedback && <Feedback {...usernameFeedback} />}
           </Row>
@@ -392,22 +461,33 @@ export default function SettingsPage(): JSX.Element {
           <Row label='Account created'>
             <p className='text-sm text-secondary'>
               {currentUser.createdAt
-                ? new Date(currentUser.createdAt.toDate()).toLocaleDateString('en-GB', {
-                    day: 'numeric', month: 'long', year: 'numeric'
-                  })
+                ? new Date(currentUser.createdAt.toDate()).toLocaleDateString(
+                    'en-GB',
+                    {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric'
+                    }
+                  )
                 : '—'}
             </p>
           </Row>
         </Section>
 
         {/* ── Profile info ── */}
-        <Section title='Profile' description='Update your name, bio, and links.'>
+        <Section
+          title='Profile'
+          description='Update your name, bio, and links.'
+        >
           <Row label='Display name'>
             <TextInput
               value={name}
               placeholder='Your name'
               maxLength={50}
-              onChange={(e) => { setName(e.target.value); setProfileFeedback(null); }}
+              onChange={(e) => {
+                setName(e.target.value);
+                setProfileFeedback(null);
+              }}
             />
           </Row>
           <Row label='Bio'>
@@ -416,18 +496,26 @@ export default function SettingsPage(): JSX.Element {
               placeholder='Tell the world about yourself'
               maxLength={160}
               rows={3}
-              onChange={(e) => { setBio(e.target.value); setProfileFeedback(null); }}
+              onChange={(e) => {
+                setBio(e.target.value);
+                setProfileFeedback(null);
+              }}
               className='w-full resize-none rounded-md border border-light-border bg-transparent px-3 py-2 text-sm
                          outline-none transition focus:border-main-accent dark:border-dark-border dark:focus:border-main-accent'
             />
-            <p className='text-right text-xs text-secondary'>{bio.length}/160</p>
+            <p className='text-right text-xs text-secondary'>
+              {bio.length}/160
+            </p>
           </Row>
           <Row label='Location'>
             <TextInput
               value={location}
               placeholder='Where are you based?'
               maxLength={30}
-              onChange={(e) => { setLocation(e.target.value); setProfileFeedback(null); }}
+              onChange={(e) => {
+                setLocation(e.target.value);
+                setProfileFeedback(null);
+              }}
             />
           </Row>
           <Row label='Website'>
@@ -436,7 +524,10 @@ export default function SettingsPage(): JSX.Element {
               placeholder='https://yoursite.com'
               maxLength={100}
               type='url'
-              onChange={(e) => { setWebsite(e.target.value); setProfileFeedback(null); }}
+              onChange={(e) => {
+                setWebsite(e.target.value);
+                setProfileFeedback(null);
+              }}
             />
           </Row>
           <div className='flex items-center gap-3'>
@@ -446,7 +537,10 @@ export default function SettingsPage(): JSX.Element {
         </Section>
 
         {/* ── Display ── */}
-        <Section title='Display' description='Manage your colour and background preferences.'>
+        <Section
+          title='Display'
+          description='Manage your colour and background preferences.'
+        >
           <Row label='Accent colour'>
             <div className='grid grid-cols-6 gap-3 rounded-2xl bg-main-sidebar-background py-3 px-2'>
               {accentsColor.map((a) => (
@@ -464,7 +558,10 @@ export default function SettingsPage(): JSX.Element {
         </Section>
 
         {/* ── Privacy & safety ── */}
-        <Section title='Privacy and safety' description='Control who can see and interact with you.'>
+        <Section
+          title='Privacy and safety'
+          description='Control who can see and interact with you.'
+        >
           <ToggleRow
             label='Private account'
             description='Only your approved followers can see your posts.'
@@ -479,7 +576,10 @@ export default function SettingsPage(): JSX.Element {
             checked={true}
             onChange={() => {}}
           />
-          <Row label='Muted words' hint='Posts containing these words will not appear in your timeline.'>
+          <Row
+            label='Muted words'
+            hint='Posts containing these words will not appear in your timeline.'
+          >
             <p className='text-xs text-secondary italic'>Coming soon</p>
           </Row>
         </Section>
@@ -488,10 +588,15 @@ export default function SettingsPage(): JSX.Element {
         <Section title='Security'>
           {isGoogleUser ? (
             <div className='flex items-center gap-3 rounded-xl border border-light-border dark:border-dark-border px-4 py-3'>
-              <HeroIcon className='h-5 w-5 text-secondary' iconName='LinkIcon' />
+              <HeroIcon
+                className='h-5 w-5 text-secondary'
+                iconName='LinkIcon'
+              />
               <div>
                 <p className='text-sm font-semibold'>Connected via Google</p>
-                <p className='text-xs text-secondary'>{auth.currentUser?.email}</p>
+                <p className='text-xs text-secondary'>
+                  {auth.currentUser?.email}
+                </p>
               </div>
               <span className='ml-auto rounded-full bg-accent-green/10 px-2 py-0.5 text-xs font-semibold text-accent-green'>
                 Active
@@ -504,14 +609,22 @@ export default function SettingsPage(): JSX.Element {
                   type='password'
                   value={currentPassword}
                   placeholder='Current password'
-                  onChange={(e) => { setCurrentPassword(e.target.value); setPasswordError(''); setPasswordFeedback(null); }}
+                  onChange={(e) => {
+                    setCurrentPassword(e.target.value);
+                    setPasswordError('');
+                    setPasswordFeedback(null);
+                  }}
                 />
                 <div className='mt-2'>
                   <TextInput
                     type='password'
                     value={newPassword}
                     placeholder='New password (min 8 characters)'
-                    onChange={(e) => { setNewPassword(e.target.value); setPasswordError(''); setPasswordFeedback(null); }}
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      setPasswordError('');
+                      setPasswordFeedback(null);
+                    }}
                     error={passwordError}
                   />
                 </div>
@@ -520,12 +633,19 @@ export default function SettingsPage(): JSX.Element {
                     type='password'
                     value={confirmPassword}
                     placeholder='Confirm new password'
-                    onChange={(e) => { setConfirmPassword(e.target.value); setPasswordError(''); }}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      setPasswordError('');
+                    }}
                   />
                 </div>
               </Row>
               <div className='flex items-center gap-3'>
-                <SaveButton loading={passwordSaving} onClick={handleChangePassword} label='Update password' />
+                <SaveButton
+                  loading={passwordSaving}
+                  onClick={handleChangePassword}
+                  label='Update password'
+                />
                 {passwordFeedback && <Feedback {...passwordFeedback} />}
               </div>
             </>
@@ -533,7 +653,10 @@ export default function SettingsPage(): JSX.Element {
         </Section>
 
         {/* ── Notifications ── */}
-        <Section title='Notifications' description='Push and email notification preferences.'>
+        <Section
+          title='Notifications'
+          description='Push and email notification preferences.'
+        >
           <ToggleRow
             label='Post likes'
             description='Get notified when someone likes your post.'
@@ -552,7 +675,9 @@ export default function SettingsPage(): JSX.Element {
             checked={true}
             onChange={() => {}}
           />
-          <p className='text-xs text-secondary italic'>Full notification management coming soon.</p>
+          <p className='text-xs text-secondary italic'>
+            Full notification management coming soon.
+          </p>
         </Section>
 
         {/* ── Account actions ── */}
@@ -562,7 +687,10 @@ export default function SettingsPage(): JSX.Element {
             className='flex w-full items-center gap-3 rounded-xl border border-light-border dark:border-dark-border px-4 py-3
                        text-sm font-semibold hover:bg-main-sidebar-background transition-colors'
           >
-            <HeroIcon className='h-5 w-5 text-secondary' iconName='ArrowRightOnRectangleIcon' />
+            <HeroIcon
+              className='h-5 w-5 text-secondary'
+              iconName='ArrowRightOnRectangleIcon'
+            />
             Log out of @{currentUser.username}
           </button>
 

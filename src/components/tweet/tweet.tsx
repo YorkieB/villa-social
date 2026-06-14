@@ -29,7 +29,11 @@ export type TweetProps = Tweet & {
 
 export const variants: Variants = {
   initial: { opacity: 0, y: 4 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.18, ease: 'easeOut' } },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.18, ease: 'easeOut' }
+  },
   exit: { opacity: 0, transition: { duration: 0.15 } }
 };
 

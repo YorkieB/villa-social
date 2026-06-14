@@ -22,47 +22,47 @@
     --main-border: var(--dark-border-color);
 
     /* ── Dark palette (warm near-black) ── */
-    --dark-background: 23 22 20;          /* #171614 */
-    --dim-background: 28 27 25;           /* #1C1B19 */
-    --light-background: 247 246 242;      /* #F7F6F2 warm white */
+    --dark-background: 23 22 20; /* #171614 */
+    --dim-background: 28 27 25; /* #1C1B19 */
+    --light-background: 247 246 242; /* #F7F6F2 warm white */
 
-    --dark-search-background: 32 31 29;   /* #201F1D */
-    --dim-search-background: 38 37 35;    /* #262523 */
+    --dark-search-background: 32 31 29; /* #201F1D */
+    --dim-search-background: 38 37 35; /* #262523 */
     --light-search-background: 239 238 235;
 
-   --dark-sidebar-background: 23 22 20 / 0%;
---dim-sidebar-background: 28 27 25 / 0%;
---light-sidebar-background: 247 246 242 / 0%;
+    --dark-sidebar-background: 23 22 20 / 0%;
+    --dim-sidebar-background: 28 27 25 / 0%;
+    --light-sidebar-background: 247 246 242 / 0%;
 
     /* ── Text ── */
-    --dark-primary: 205 204 202;          /* #CDCCCA */
-    --dark-secondary-text: 121 120 118;   /* #797876 */
-    --light-primary: 40 37 29;            /* #28251D */
-    --light-secondary-text: 100 96 88;    /* #646058 */
+    --dark-primary: 205 204 202; /* #CDCCCA */
+    --dark-secondary-text: 121 120 118; /* #797876 */
+    --light-primary: 40 37 29; /* #28251D */
+    --light-secondary-text: 100 96 88; /* #646058 */
 
     /* ── Borders ── */
-    --dark-border-color: 57 56 54;        /* #393836 */
-    --light-border-color: 212 209 202;    /* #D4D1CA */
+    --dark-border-color: 57 56 54; /* #393836 */
+    --light-border-color: 212 209 202; /* #D4D1CA */
 
     /* ── Reply thread line ── */
     --dark-line-reply: 57 56 54;
     --light-line-reply: 212 209 202;
 
     /* ── Accent palette ── */
-    --accent-teal: 1 105 111;             /* #01696F — Villa primary */
-    --accent-teal-hover: 12 78 84;        /* #0C4E54 */
-    --accent-yellow: 217 132 8;           /* amber */
+    --accent-teal: 1 105 111; /* #01696F — Villa primary */
+    --accent-teal-hover: 12 78 84; /* #0C4E54 */
+    --accent-yellow: 217 132 8; /* amber */
     /* Blue remapped to a teal-adjacent value — no Twitter blue in Villa */
-    --accent-blue: 1 105 111;             /* aliased to teal — legacy blue removed */
+    --accent-blue: 1 105 111; /* aliased to teal — legacy blue removed */
     --accent-pink: 249 26 130;
     --accent-purple: 120 87 255;
     --accent-orange: 255 122 0;
     --accent-green: 0 184 122;
 
     /* ── Semantic ── */
-    --color-error: 161 44 123;            /* #A12C7B */
-    --color-success: 67 122 34;           /* #437A22 */
-    --color-warning: 150 66 25;           /* #964219 */
+    --color-error: 161 44 123; /* #A12C7B */
+    --color-success: 67 122 34; /* #437A22 */
+    --color-warning: 150 66 25; /* #964219 */
   }
 
   /* Light theme overrides */

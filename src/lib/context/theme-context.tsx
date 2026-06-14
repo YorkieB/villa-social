@@ -118,8 +118,14 @@ export function ThemeContextProvider({
       else root.classList.remove('dark');
 
       root.style.setProperty('--main-background', `var(--${theme}-background)`);
-      root.style.setProperty('--main-search-background', `var(--${theme}-search-background)`);
-      root.style.setProperty('--main-sidebar-background', `var(--${theme}-sidebar-background)`);
+      root.style.setProperty(
+        '--main-search-background',
+        `var(--${theme}-search-background)`
+      );
+      root.style.setProperty(
+        '--main-sidebar-background',
+        `var(--${theme}-sidebar-background)`
+      );
 
       if (user) {
         localStorage.setItem('theme', theme);
@@ -150,11 +156,13 @@ export function ThemeContextProvider({
     return () => clearTimeout(timeoutId);
   }, [userId, accent]);
 
-  const changeTheme = ({ target: { value } }: ChangeEvent<HTMLInputElement>): void =>
-    setTheme(value as Theme);
+  const changeTheme = ({
+    target: { value }
+  }: ChangeEvent<HTMLInputElement>): void => setTheme(value as Theme);
 
-  const changeAccent = ({ target: { value } }: ChangeEvent<HTMLInputElement>): void =>
-    setAccent(value as Accent);
+  const changeAccent = ({
+    target: { value }
+  }: ChangeEvent<HTMLInputElement>): void => setAccent(value as Accent);
 
   const value: ThemeContext = { theme, accent, changeTheme, changeAccent };
 
@@ -165,6 +173,7 @@ export function ThemeContextProvider({
 
 export function useTheme(): ThemeContext {
   const context = useContext(ThemeContext);
-  if (!context) throw new Error('useTheme must be used within an ThemeContextProvider');
+  if (!context)
+    throw new Error('useTheme must be used within an ThemeContextProvider');
   return context;
 }

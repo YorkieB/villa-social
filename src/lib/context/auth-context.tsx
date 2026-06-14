@@ -68,9 +68,8 @@ export function AuthContextProvider({
 
           randomUsername = `${normalizeName as string}${randomInt}`;
 
-          const isUsernameAvailable = await checkUsernameAvailability(
-            randomUsername
-          );
+          const isUsernameAvailable =
+            await checkUsernameAvailability(randomUsername);
 
           if (isUsernameAvailable) available = true;
         }

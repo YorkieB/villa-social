@@ -33,19 +33,21 @@ export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
 
   return (
     <section
-  className={cn(!inTrendsPage && 'hover-animation rounded-2xl overflow-hidden')}
-  style={
-    !inTrendsPage
-      ? {
-          background: 'rgba(30, 30, 30, 0.6)',
-          backdropFilter: 'blur(24px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-          border: '1px solid rgba(255, 255, 255, 0.125)',
-          boxShadow: '0 8px 32px 0 rgba(0, 0, 0, 0.37)'
-        }
-      : undefined
-  }
->
+      className={cn(
+        !inTrendsPage && 'hover-animation rounded-2xl overflow-hidden'
+      )}
+      style={
+        !inTrendsPage
+          ? {
+              background: 'rgba(30, 30, 30, 0.6)',
+              backdropFilter: 'blur(24px) saturate(180%)',
+              WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+              border: '1px solid rgba(255, 255, 255, 0.125)',
+              boxShadow: '0 8px 32px 0 rgba(0, 0, 0, 0.37)'
+            }
+          : undefined
+      }
+    >
       {loading ? (
         <Loading />
       ) : trends ? (

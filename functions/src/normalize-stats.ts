@@ -30,7 +30,7 @@ export const normalizeStats = regionalFunctions.firestore
         const userStatsRef = db.doc(`users/${userId}/stats/stats`);
         batch.update(userStatsRef, {
           tweets: admin.firestore.FieldValue.arrayRemove(tweetId),
-          likes: admin.firestore.FieldValue.arrayRemove(tweetId),
+          likes: admin.firestore.FieldValue.arrayRemove(tweetId)
         });
       });
 

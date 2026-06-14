@@ -26,7 +26,9 @@ export const notifyEmail = regionalFunctions.firestore
 
       const userSnap = await db.doc(`users/${createdBy}`).get();
       if (!userSnap.exists) {
-        functions.logger.warn(`User ${createdBy} not found for tweet ${tweetId}`);
+        functions.logger.warn(
+          `User ${createdBy} not found for tweet ${tweetId}`
+        );
         return;
       }
 
@@ -36,8 +38,8 @@ export const notifyEmail = regionalFunctions.firestore
         service: 'Gmail',
         auth: {
           user: EMAIL_API.value(),
-          pass: EMAIL_API_PASSWORD.value(),
-        },
+          pass: EMAIL_API_PASSWORD.value()
+        }
       });
 
       const appDomain =
@@ -58,7 +60,7 @@ export const notifyEmail = regionalFunctions.firestore
         from: EMAIL_API.value(),
         to: TARGET_EMAIL.value(),
         subject: emailHeader,
-        text: emailText,
+        text: emailText
       });
 
       functions.logger.info(`Notification email sent for tweet ${tweetId}`);

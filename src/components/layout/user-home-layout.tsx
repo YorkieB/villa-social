@@ -40,9 +40,7 @@ export function UserHomeLayout({ children }: LayoutProps): JSX.Element {
   return (
     <>
       {userData && (
-        <SEO
-          title={`${`${userData.name} (@${userData.username})`} / Villa`}
-        />
+        <SEO title={`${`${userData.name} (@${userData.username})`} / Villa`} />
       )}
       <motion.section {...variants} exit={undefined}>
         {loading ? (

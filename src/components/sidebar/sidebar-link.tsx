@@ -53,7 +53,9 @@ export function SidebarLink({
           <HeroIcon
             className={cn(
               'h-7 w-7 shrink-0 transition-transform duration-200 group-hover:scale-110',
-              isActive ? 'text-main-accent' : 'text-light-primary dark:text-dark-primary'
+              isActive
+                ? 'text-main-accent'
+                : 'text-light-primary dark:text-dark-primary'
             )}
             iconName={iconName}
             solid={isActive}

@@ -77,40 +77,53 @@ export function Input({
     []
   );
 
-  const handleEmojiInsert = useCallback((emoji: string): void => {
-    const textarea = inputRef.current;
-    if (!textarea) {
-      setInputValue(v => v + emoji);
-      return;
-    }
-    const start = textarea.selectionStart ?? inputValue.length;
-    const end = textarea.selectionEnd ?? inputValue.length;
-    const next = inputValue.slice(0, start) + emoji + inputValue.slice(end);
-    setInputValue(next);
-    // Restore cursor after state update
-    requestAnimationFrame(() => {
-      textarea.selectionStart = start + emoji.length;
-      textarea.selectionEnd = start + emoji.length;
-      textarea.focus();
-    });
-  }, [inputValue]);
-
-  const handleGifSelect = useCallback((url: string, previewUrl: string): void => {
-    const gifPreviewItem: ImageData & { id: string } = { id: url, src: previewUrl, alt: 'GIF', type: 'image/gif' };
-    // Add as a "preview" item — GIF URL will be stored directly
-    setImagesPreview(prev => [...prev, gifPreviewItem]);
-    // Store a pseudo-File object so upload handles it
-    fetch(url)
-      .then(r => r.blob())
-      .then(blob => {
-        const file = new File([blob], 'gif.gif', { type: 'image/gif' }) as File & { id: string };
-        file.id = url;
-        setSelectedImages(prev => [...prev, file]);
-      })
-      .catch(() => {
-        toast.error('Could not load GIF');
+  const handleEmojiInsert = useCallback(
+    (emoji: string): void => {
+      const textarea = inputRef.current;
+      if (!textarea) {
+        setInputValue((v) => v + emoji);
+        return;
+      }
+      const start = textarea.selectionStart ?? inputValue.length;
+      const end = textarea.selectionEnd ?? inputValue.length;
+      const next = inputValue.slice(0, start) + emoji + inputValue.slice(end);
+      setInputValue(next);
+      // Restore cursor after state update
+      requestAnimationFrame(() => {
+        textarea.selectionStart = start + emoji.length;
+        textarea.selectionEnd = start + emoji.length;
+        textarea.focus();
       });
-  }, []);
+    },
+    [inputValue]
+  );
+
+  const handleGifSelect = useCallback(
+    (url: string, previewUrl: string): void => {
+      const gifPreviewItem: ImageData & { id: string } = {
+        id: url,
+        src: previewUrl,
+        alt: 'GIF',
+        type: 'image/gif'
+      };
+      // Add as a "preview" item — GIF URL will be stored directly
+      setImagesPreview((prev) => [...prev, gifPreviewItem]);
+      // Store a pseudo-File object so upload handles it
+      fetch(url)
+        .then((r) => r.blob())
+        .then((blob) => {
+          const file = new File([blob], 'gif.gif', {
+            type: 'image/gif'
+          }) as File & { id: string };
+          file.id = url;
+          setSelectedImages((prev) => [...prev, file]);
+        })
+        .catch(() => {
+          toast.error('Could not load GIF');
+        });
+    },
+    []
+  );
 
   const sendTweet = async (): Promise<void> => {
     inputRef.current?.blur();
@@ -202,7 +215,9 @@ export function Input({
     setSelectedImages(selectedImages.filter(({ id }) => id !== targetId));
     setImagesPreview(imagesPreview.filter(({ id }) => id !== targetId));
 
-    const found = imagesPreview.find(({ id }) => id === targetId) as ImageData | undefined;
+    const found = imagesPreview.find(({ id }) => id === targetId) as
+      | ImageData
+      | undefined;
     if (found) URL.revokeObjectURL(found.src);
   };
 
@@ -237,7 +252,10 @@ export function Input({
   const isValidInput = !!inputValue.trim().length;
   const isCharLimitExceeded = inputLength > inputLimit;
   const isValidTweet =
-    !isCharLimitExceeded && (isValidInput || isUploadingImages || !!poll?.options.some(o => o.trim()));
+    !isCharLimitExceeded &&
+    (isValidInput ||
+      isUploadingImages ||
+      !!poll?.options.some((o) => o.trim()));
 
   return (
     <form
@@ -271,8 +289,8 @@ export function Input({
           reply
             ? 'pt-3 pb-1'
             : replyModal
-            ? 'pt-0'
-            : 'border-b-2 border-light-border dark:border-dark-border',
+              ? 'pt-0'
+              : 'border-b-2 border-light-border dark:border-dark-border',
           (disabled || loading) && 'pointer-events-none opacity-50'
         )}
         htmlFor={formId}
@@ -317,7 +335,10 @@ export function Input({
                 onEmojiInsert={handleEmojiInsert}
                 onGifSelect={handleGifSelect}
                 onPollChange={setPoll}
-                onScheduleChange={(v) => { setScheduledAt(v); setShowSchedule(!!v); }}
+                onScheduleChange={(v) => {
+                  setScheduledAt(v);
+                  setShowSchedule(!!v);
+                }}
                 onLocationChange={setLocation}
                 scheduledAt={showSchedule ? scheduledAt : undefined}
                 location={location}

@@ -14,7 +14,9 @@ export function LoginMain(): JSX.Element {
       {/* Left panel — dark brand */}
       <div
         className='relative hidden items-center justify-center lg:flex'
-        style={{ background: 'linear-gradient(135deg, #0a0a0a 0%, #111100 100%)' }}
+        style={{
+          background: 'linear-gradient(135deg, #0a0a0a 0%, #111100 100%)'
+        }}
       >
         <div className='flex flex-col items-center gap-6 p-12'>
           <VillaLogo size={120} />
@@ -24,7 +26,10 @@ export function LoginMain(): JSX.Element {
           >
             VILLA
           </h1>
-          <p className='text-lg font-medium tracking-wide' style={{ color: '#71767B' }}>
+          <p
+            className='text-lg font-medium tracking-wide'
+            style={{ color: '#71767B' }}
+          >
             KM Music Group
           </p>
         </div>
@@ -64,7 +69,11 @@ export function LoginMain(): JSX.Element {
             <Button
               className='flex justify-center gap-2 border font-bold transition-colors
                          hover:bg-white/5 active:bg-white/10'
-              style={{ borderColor: '#3a3a4a', backgroundColor: 'transparent', color: '#E7E9EA' }}
+              style={{
+                borderColor: '#3a3a4a',
+                backgroundColor: 'transparent',
+                color: '#E7E9EA'
+              }}
               onClick={signInWithGoogle}
             >
               <CustomIcon iconName='GoogleIcon' /> Sign up with Google
@@ -87,7 +96,8 @@ export function LoginMain(): JSX.Element {
             </Button>
 
             <p className='text-center text-xs' style={{ color: '#71767B' }}>
-              By signing up, you agree to Villa&apos;s Terms of Service and Privacy Policy.
+              By signing up, you agree to Villa&apos;s Terms of Service and
+              Privacy Policy.
             </p>
           </div>
 
@@ -97,7 +107,11 @@ export function LoginMain(): JSX.Element {
             </p>
             <Button
               className='border font-bold transition hover:bg-amber-500/10 active:bg-amber-500/20'
-              style={{ borderColor: '#f59e0b', color: '#f59e0b', backgroundColor: 'transparent' }}
+              style={{
+                borderColor: '#f59e0b',
+                color: '#f59e0b',
+                backgroundColor: 'transparent'
+              }}
               onClick={signInWithGoogle}
             >
               Sign in

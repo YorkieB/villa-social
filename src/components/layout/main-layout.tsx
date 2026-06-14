@@ -24,12 +24,10 @@ export function MainLayout({ children }: LayoutProps): JSX.Element {
       <WindowContextProvider>
         {/* Column 1: Left Navigation Sidebar */}
         <Sidebar />
-        
+
         {/* Column 2: Central Feed Column */}
         <main className='flex-1 max-w-2xl border-x border-light-border/40 dark:border-dark-border/40 min-h-screen'>
-          <SWRConfig value={{ fetcher: fetchJSON }}>
-            {children}
-          </SWRConfig>
+          <SWRConfig value={{ fetcher: fetchJSON }}>{children}</SWRConfig>
         </main>
 
         {/* Column 3: Right Sidebar with Modern Floating Frosted Cards */}
