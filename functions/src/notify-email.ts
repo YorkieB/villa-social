@@ -1,45 +1,65 @@
 import { createTransport } from 'nodemailer';
-import { firestore, functions, regionalFunctions } from './lib/utils';
+import * as admin from 'firebase-admin';
+import { functions, regionalFunctions } from './lib/utils';
 import { EMAIL_API, EMAIL_API_PASSWORD, TARGET_EMAIL } from './lib/env';
 import type { Tweet, User } from './types';
+
+if (!admin.apps.length) {
+  admin.initializeApp();
+}
+
+const db = admin.firestore();
 
 export const notifyEmail = regionalFunctions.firestore
   .document('tweets/{tweetId}')
   .onCreate(async (snapshot): Promise<void> => {
-    functions.logger.info('Sending notification email.');
+    try {
+      const tweetId = snapshot.id;
+      const tweetData = snapshot.data() as Tweet | undefined;
 
-    const { text, createdBy, images, parent } = snapshot.data() as Tweet;
-
-    const imagesLength = images?.length ?? 0;
-
-    const { name, username } = (
-      await firestore().doc(`users/${createdBy}`).get()
-    ).data() as User;
-
-    const client = createTransport({
-      service: 'Gmail',
-      auth: {
-        user: EMAIL_API.value(),
-        pass: EMAIL_API_PASSWORD.value()
+      if (!tweetData) {
+        functions.logger.warn(`Tweet ${tweetId} data was undefined`);
+        return;
       }
-    });
 
-    const tweetLink = `https://twitter-clone-ccrsxx.vercel.app/tweet/${snapshot.id}`;
+      const { text, createdBy, images, parent } = tweetData;
 
-    const emailHeader = `New Tweet${
-      parent ? ' reply' : ''
-    } from ${name} (@${username})`;
+      // Fetch user safely
+      const userSnap = await db.doc(`users/${createdBy}`).get();
+      if (!userSnap.exists) {
+        functions.logger.warn(`User ${createdBy} not found for tweet ${tweetId}`);
+        return;
+      }
 
-    const emailText = `${text ?? 'No text provided'}${
-      images ? ` (${imagesLength} image${imagesLength > 1 ? 's' : ''})` : ''
-    }\n\nLink to Tweet: ${tweetLink}\n\n- Firebase Function.`;
+      const userData = userSnap.data() as User;
 
-    await client.sendMail({
-      from: EMAIL_API.value(),
-      to: TARGET_EMAIL.value(),
-      subject: emailHeader,
-      text: emailText
-    });
+      const client = createTransport({
+        service: 'Gmail',
+        auth: {
+          user: EMAIL_API.value(),
+          pass: EMAIL_API_PASSWORD.value(),
+        },
+      });
 
-    functions.logger.info('Notification email sent.');
+      // Use environment variable for the domain (much better than hardcoded)
+      const appDomain = process.env.NEXT_PUBLIC_APP_URL || 'https://your-domain.com';
+      const tweetLink = `${appDomain}/tweet/${tweetId}`;
+
+      const imagesLength = images?.length ?? 0;
+      const emailHeader = `New Tweet${parent ? ' reply' : ''} from ${userData.name} (@${userData.username})`;
+      const emailText = `${text ?? 'No text provided'}${
+        imagesLength > 0 ? ` (${imagesLength} image${imagesLength > 1 ? 's' : ''})` : ''
+      }\n\nLink to Tweet: ${tweetLink}\n\n- Firebase Function.`;
+
+      await client.sendMail({
+        from: EMAIL_API.value(),
+        to: TARGET_EMAIL.value(),
+        subject: emailHeader,
+        text: emailText,
+      });
+
+      functions.logger.info(`Notification email sent for tweet ${tweetId}`);
+    } catch (error) {
+      functions.logger.error('Error in notifyEmail', error);
+    }
   });
