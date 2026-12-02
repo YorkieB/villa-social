@@ -15,6 +15,8 @@ import {
 } from 'firebase/auth';
 import cn from 'clsx';
 import { auth } from '@lib/firebase/app';
+import { doc, updateDoc } from 'firebase/firestore';
+import { usersCollection } from '@lib/firebase/collections';
 import {
   updateUserData,
   updateUsername,
@@ -42,6 +44,7 @@ import {
   loadAgeSafetyState,
   saveAgeSafetyState
 } from '@lib/safety/age-safety';
+import { resolveTrustTier } from '@lib/safety/signup-guard';
 import { AgeCheckModal } from '@components/modal/age-check-modal';
 import { useModal } from '@lib/hooks/useModal';
 import type { AgeSafetyState } from '@lib/safety/age-safety';
@@ -357,6 +360,8 @@ export default function SettingsPage(): JSX.Element {
   const [ageSafety, setAgeSafety] = useState<AgeSafetyState>(
     DEFAULT_AGE_SAFETY_STATE
   );
+  const [yotiVerifiedLocal, setYotiVerifiedLocal] = useState(false);
+  const [yotiLoading, setYotiLoading] = useState(false);
   const {
     open: ageCheckOpen,
     openModal: openAgeCheckModal,
@@ -943,6 +948,80 @@ export default function SettingsPage(): JSX.Element {
                     Open Trust &amp; Safety
                   </a>
                 </Link>
+              </div>
+              <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-light-border bg-main-background/70 p-3 dark:border-dark-border'>
+                <div>
+                  <p className='text-xs font-extrabold'>
+                    Yoti Identity &amp; Trust Verification{' '}
+                    <span className='ml-1 rounded-full bg-main-accent/15 px-2 py-0.5 text-[10px] text-main-accent'>
+                      {yotiVerifiedLocal || currentUser?.identityVerified
+                        ? 'Trusted (Yoti Verified)'
+                        : resolveTrustTier(currentUser) === 'trusted'
+                          ? 'Trusted'
+                          : 'Probation'}
+                    </span>
+                  </p>
+                  <p className='mt-0.5 text-[11px] text-secondary'>
+                    Verify once with Yoti (zero ID photos stored on Villa) to
+                    skip new-account probation and unlock 18+ creator tools.
+                  </p>
+                </div>
+                <button
+                  type='button'
+                  disabled={
+                    yotiLoading ||
+                    yotiVerifiedLocal ||
+                    Boolean(currentUser?.identityVerified)
+                  }
+                  onClick={async () => {
+                    setYotiLoading(true);
+                    try {
+                      const res = await fetch('/api/auth/yoti-session', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          userId: currentUser?.id,
+                          action: 'verify'
+                        })
+                      });
+                      const data = (await res.json()) as {
+                        ok?: boolean;
+                        verified?: boolean;
+                        subjectHash?: string;
+                      };
+                      if (data.ok && data.verified) {
+                        setYotiVerifiedLocal(true);
+                        const nextAge = saveAgeSafetyState({
+                          ...ageSafety,
+                          ageGroup: 'adult',
+                          ageVerified: true,
+                          ageCheckMethod: 'provider_verified'
+                        });
+                        setAgeSafety(nextAge);
+                        if (currentUser?.id) {
+                          void updateDoc(doc(usersCollection, currentUser.id), {
+                            trustTier: 'trusted',
+                            identityVerified: true,
+                            identityProvider: 'yoti',
+                            ageGroup: 'adult',
+                            ageVerified: true,
+                            ageCheckMethod: 'provider_verified'
+                          }).catch(() => undefined);
+                        }
+                        setPrefsSavedToast(true);
+                      }
+                    } finally {
+                      setYotiLoading(false);
+                    }
+                  }}
+                  className='rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white hover:brightness-95 disabled:opacity-60'
+                >
+                  {yotiVerifiedLocal || currentUser?.identityVerified
+                    ? '✓ Yoti Verified'
+                    : yotiLoading
+                      ? 'Verifying...'
+                      : 'Verify with Yoti'}
+                </button>
               </div>
             </Section>
             <Section

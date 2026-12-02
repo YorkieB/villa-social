@@ -31,7 +31,12 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if request.auth != null;
-      allow create, update, delete: if isAuthorized(userId);
+      allow create: if isAuthorized(userId)
+                    && (isAdmin() || (
+                      request.resource.data.verified == false
+                      && (!('trustTier' in request.resource.data) || request.resource.data.trustTier == 'probation')
+                    ));
+      allow update, delete: if isAuthorized(userId);
 
       match /{subcollection}/{docId} {
         allow read: if request.auth != null;

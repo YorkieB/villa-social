@@ -93,10 +93,13 @@ export function AuthContextProvider({
         let randomUsername = '';
 
         while (!available) {
-          const normalizeName = displayName?.replace(/\s/g, '').toLowerCase();
+          const rawName = (displayName ?? 'member')
+            .replace(/[^a-zA-Z0-9]/g, '')
+            .toLowerCase();
+          const normalizeName = rawName.length >= 3 ? rawName.slice(0, 14) : 'member';
           const randomInt = getRandomInt(1, 10_000);
 
-          randomUsername = `${normalizeName as string}${randomInt}`;
+          randomUsername = `${normalizeName}${randomInt}`;
 
           const isUsernameAvailable =
             await checkUsernameAvailability(randomUsername);
@@ -107,7 +110,7 @@ export function AuthContextProvider({
         const userData: WithFieldValue<User> = {
           id: uid,
           bio: null,
-          name: displayName as string,
+          name: (displayName ?? 'Villa Member').slice(0, 40),
           theme: 'light',
           accent: 'yellow',
           website: null,
@@ -115,6 +118,11 @@ export function AuthContextProvider({
           photoURL: photoURL ?? '/villa-avatar.svg',
           username: randomUsername,
           verified: false,
+          trustTier: 'probation',
+          identityVerified: false,
+          identityProvider: 'none',
+          ageGroup: 'unspecified',
+          ageVerified: false,
           following: [],
           followers: [],
           createdAt: serverTimestamp(),

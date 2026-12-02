@@ -15,7 +15,12 @@ import {
 import { useAuth } from '@lib/context/auth-context';
 import { sleep } from '@lib/utils';
 import { getImagesData } from '@lib/validation';
-import { countMentions, MAX_MENTIONS_PER_POST } from '@lib/safety/scam-detector';
+import {
+  countMentions,
+  extractUrls,
+  MAX_MENTIONS_PER_POST
+} from '@lib/safety/scam-detector';
+import { getTrustPermissions } from '@lib/safety/signup-guard';
 import {
   canPostExplicitContent,
   classifyAgeSafety,
@@ -190,10 +195,23 @@ export function Input({
   );
 
   const sendTweet = async (): Promise<void> => {
+    const trust = getTrustPermissions(user);
+    const mentionCap = Math.min(MAX_MENTIONS_PER_POST, trust.maxMentions);
     const mentionCount = countMentions(inputValue);
-    if (mentionCount > MAX_MENTIONS_PER_POST) {
+    if (mentionCount > mentionCap) {
       toast.error(
-        `Maximum ${MAX_MENTIONS_PER_POST} @mentions per post to prevent tag-bombing spam.`
+        `Maximum ${mentionCap} @mentions per post${
+          trust.tier === 'probation'
+            ? ' during 7-day new-account probation'
+            : ' to prevent tag-bombing spam'
+        }.`
+      );
+      return;
+    }
+
+    if (!trust.allowExternalLinks && extractUrls(inputValue).length > 0) {
+      toast.error(
+        'External links are restricted during 7-day new-account probation. Verify with Yoti in Settings to unlock immediately.'
       );
       return;
     }

@@ -24,6 +24,9 @@ export type User = {
   ageGroup?: 'under_18' | 'adult' | 'unspecified';
   ageVerified?: boolean;
   ageCheckMethod?: 'dob_declared' | 'provider_verified';
+  trustTier?: 'probation' | 'standard' | 'trusted';
+  identityVerified?: boolean;
+  identityProvider?: 'yoti' | 'phone' | 'none';
 };
 
 export type EditableData = Extract<

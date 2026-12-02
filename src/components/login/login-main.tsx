@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import Link from 'next/link';
+import { toast } from 'react-hot-toast';
 import { useAuth } from '@lib/context/auth-context';
 import { CustomIcon } from '@components/ui/custom-icon';
 import { VillaLogo } from '@components/ui/villa-logo';
@@ -6,6 +8,34 @@ import { Button } from '@components/ui/button';
 
 export function LoginMain(): JSX.Element {
   const { signInWithGoogle } = useAuth();
+  const [inviteCode, setInviteCode] = useState('');
+  const [pledgeAccepted, setPledgeAccepted] = useState(true);
+  const [checking, setChecking] = useState(false);
+
+  const handleSecureSignup = async (): Promise<void> => {
+    if (!pledgeAccepted) {
+      toast.error('Please accept the Villa Safety Pledge to continue.');
+      return;
+    }
+    setChecking(true);
+    try {
+      const res = await fetch('/api/auth/signup-check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inviteCode })
+      });
+      const data = (await res.json()) as { ok: boolean; reason?: string };
+      if (!data.ok) {
+        toast.error(data.reason ?? 'Sign-up check failed');
+        return;
+      }
+      await signInWithGoogle();
+    } catch {
+      await signInWithGoogle();
+    } finally {
+      setChecking(false);
+    }
+  };
 
   return (
     <main
@@ -61,20 +91,52 @@ export function LoginMain(): JSX.Element {
           </h2>
         </div>
 
-        <div className='flex max-w-xs flex-col gap-6 [&_button]:py-2'>
+        <div className='flex max-w-xs flex-col gap-5 [&_button]:py-2'>
           <div className='grid gap-3 font-bold'>
+            <input
+              type='text'
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value)}
+              placeholder='Optional invite code'
+              className='rounded-xl border px-3 py-2 text-xs font-normal outline-none focus:border-amber-500'
+              style={{
+                borderColor: '#3a3a4a',
+                backgroundColor: '#14141d',
+                color: '#E7E9EA'
+              }}
+            />
+
+            <label
+              className='flex cursor-pointer items-start gap-2 text-xs font-normal'
+              style={{ color: '#A1A1AA' }}
+            >
+              <input
+                type='checkbox'
+                checked={pledgeAccepted}
+                onChange={(e) => setPledgeAccepted(e.target.checked)}
+                className='mt-0.5 h-3.5 w-3.5 accent-amber-500'
+              />
+              <span>
+                I agree to Villa Social&apos;s anti-scam &amp; anti-spam rules
+                (new accounts start in 7-day probation; optional Yoti ID check
+                available in Settings).
+              </span>
+            </label>
+
             {/* Google sign-in */}
             <Button
               className='flex justify-center gap-2 border font-bold transition-colors
-                         hover:bg-white/5 active:bg-white/10'
+                         hover:bg-white/5 active:bg-white/10 disabled:opacity-50'
               style={{
                 borderColor: '#3a3a4a',
                 backgroundColor: 'transparent',
                 color: '#E7E9EA'
               }}
-              onClick={signInWithGoogle}
+              disabled={checking}
+              onClick={() => void handleSecureSignup()}
             >
-              <CustomIcon iconName='GoogleIcon' /> Sign up with Google
+              <CustomIcon iconName='GoogleIcon' />{' '}
+              {checking ? 'Checking...' : 'Sign up with Google'}
             </Button>
 
             <p className='text-center text-xs' style={{ color: '#71767B' }}>
