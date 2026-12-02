@@ -23,6 +23,7 @@ import { TweetActions } from './tweet-actions';
 import { TweetStatus } from './tweet-status';
 import { TweetStats } from './tweet-stats';
 import { TweetDate } from './tweet-date';
+import { RichPostText } from './rich-post-text';
 import type { Variants } from 'framer-motion';
 import type { Tweet as TweetType } from '@lib/types/tweet';
 import type { User } from '@lib/types/user';
@@ -280,11 +281,7 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                       </Link>
                     </p>
                   )}
-                  {text && (
-                    <p className='whitespace-pre-line break-words text-[1rem] leading-[1.55] text-light-primary dark:text-dark-primary'>
-                      {text}
-                    </p>
-                  )}
+                  {text && <RichPostText text={text} />}
                 </>
               )}
               <div className='mt-1 flex flex-col gap-2'>

@@ -491,6 +491,12 @@ export function Input({
             discardTweet={discardTweet}
             handleChange={handleChange}
             handleImageUpload={handleImageUpload}
+            onSelectSuggestion={(replacement) => {
+              setInputValue((prev) =>
+                prev.replace(/([@#][a-zA-Z0-9_.-]*)$/, replacement)
+              );
+              inputRef.current?.focus();
+            }}
           >
             {isUploadingImages && (
               <ImagePreview

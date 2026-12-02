@@ -36,7 +36,25 @@ type InputFormProps = {
   handleImageUpload: (
     e: ChangeEvent<HTMLInputElement> | ClipboardEvent<HTMLTextAreaElement>
   ) => void;
+  onSelectSuggestion?: (replacement: string) => void;
 };
+
+const MENTION_SUGGESTIONS = [
+  { username: 'kayleighmerez', name: 'Kayleigh Merez' },
+  { username: 'leahcarter', name: 'Leah Carter' },
+  { username: 'samreid', name: 'Sam Reid' },
+  { username: 'yorkiebrown159', name: 'Yorkie Brown' }
+];
+
+const HASHTAG_SUGGESTIONS = [
+  'KMRecords',
+  'TonightSingle',
+  'VillaRadio',
+  'Acoustic',
+  'Songwriting',
+  'NewMusic',
+  'LiveGigs'
+];
 
 const variants: Variants[] = [
   {
@@ -67,7 +85,8 @@ export function InputForm({
   handleFocus,
   discardTweet,
   handleChange,
-  handleImageUpload
+  handleImageUpload,
+  onSelectSuggestion
 }: InputFormProps): JSX.Element {
   const { open, openModal, closeModal } = useModal();
   const [audience, setAudience] = useState<'Everyone' | 'Connected' | 'Circle Members'>('Everyone');
@@ -113,6 +132,22 @@ export function InputForm({
   };
 
   const isVisibilityShown = visited && !reply && !replyModal && !loading;
+
+  const activeTokenMatch = inputValue.match(/(^|\s)([@#][a-zA-Z0-9_.-]*)$/);
+  const activeToken = activeTokenMatch ? activeTokenMatch[2] : '';
+  const mentionMatches = activeToken.startsWith('@')
+    ? MENTION_SUGGESTIONS.filter(
+        (u) =>
+          u.username.toLowerCase().includes(activeToken.slice(1).toLowerCase()) ||
+          u.name.toLowerCase().includes(activeToken.slice(1).toLowerCase())
+      )
+    : [];
+  const hashtagMatches = activeToken.startsWith('#')
+    ? HASHTAG_SUGGESTIONS.filter((t) =>
+        t.toLowerCase().includes(activeToken.slice(1).toLowerCase())
+      )
+    : [];
+  const detectedTags = inputValue.match(/(#[a-zA-Z0-9_]+|@[a-zA-Z0-9_.-]+)/g) ?? [];
 
   return (
     <div className='flex min-h-[48px] w-full flex-col justify-center gap-4'>
@@ -178,31 +213,79 @@ export function InputForm({
             )}
           </div>
         )}
-        <div className='flex items-center gap-3'>
-          <TextArea
-            id={formId}
-            className='w-full min-w-0 resize-none bg-transparent text-xl outline-none
-                       placeholder:text-light-secondary dark:placeholder:text-dark-secondary'
-            value={inputValue}
-            placeholder={
-              reply || replyModal ? 'Post your reply' : "What's on your mind?"
-            }
-            onBlur={handleShowHideNav(true)}
-            minRows={loading ? 1 : modal && !isUploadingImages ? 3 : 1}
-            maxRows={isUploadingImages ? 5 : 15}
-            onFocus={handleFormFocus}
-            onPaste={handleImageUpload}
-            onKeyUp={handleKeyboardShortcut}
-            onChange={handleChange}
-            ref={inputRef}
-          />
-          {reply && !visited && (
-            <Button
-              className='cursor-pointer bg-main-accent px-4 py-1.5 font-bold text-white opacity-50'
-              onClick={handleFocus}
-            >
-              Reply
-            </Button>
+        <div className='relative flex flex-col gap-1.5'>
+          <div className='flex items-center gap-3'>
+            <TextArea
+              id={formId}
+              className='w-full min-w-0 resize-none bg-transparent text-xl outline-none
+                         placeholder:text-light-secondary dark:placeholder:text-dark-secondary'
+              value={inputValue}
+              placeholder={
+                reply || replyModal ? 'Post your reply' : "What's on your mind?"
+              }
+              onBlur={handleShowHideNav(true)}
+              minRows={loading ? 1 : modal && !isUploadingImages ? 3 : 1}
+              maxRows={isUploadingImages ? 5 : 15}
+              onFocus={handleFormFocus}
+              onPaste={handleImageUpload}
+              onKeyUp={handleKeyboardShortcut}
+              onChange={handleChange}
+              ref={inputRef}
+            />
+            {reply && !visited && (
+              <Button
+                className='cursor-pointer bg-main-accent px-4 py-1.5 font-bold text-white opacity-50'
+                onClick={handleFocus}
+              >
+                Reply
+              </Button>
+            )}
+          </div>
+
+          {onSelectSuggestion &&
+            (mentionMatches.length > 0 || hashtagMatches.length > 0) && (
+              <div className='z-40 flex flex-wrap gap-1.5 rounded-xl border border-light-border bg-main-background p-2 shadow-sm dark:border-dark-border'>
+                {mentionMatches.map((u) => (
+                  <button
+                    key={u.username}
+                    type='button'
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      onSelectSuggestion(`@${u.username} `);
+                    }}
+                    className='inline-flex items-center gap-1 rounded-full border border-main-accent/40 bg-main-accent/10 px-2.5 py-1 text-xs font-bold text-main-accent hover:bg-main-accent hover:text-white'
+                  >
+                    <span>@{u.username}</span>
+                    <span className='opacity-75'>({u.name})</span>
+                  </button>
+                ))}
+                {hashtagMatches.map((tag) => (
+                  <button
+                    key={tag}
+                    type='button'
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      onSelectSuggestion(`#${tag} `);
+                    }}
+                    className='inline-flex items-center rounded-full border border-main-accent/40 bg-main-accent/10 px-2.5 py-1 text-xs font-bold text-main-accent hover:bg-main-accent hover:text-white'
+                  >
+                    #{tag}
+                  </button>
+                ))}
+              </div>
+            )}
+
+          {detectedTags.length > 0 && (
+            <div className='flex flex-wrap gap-1.5'>
+              {Array.from(new Set(detectedTags)).map((tok) => (
+                <span
+                  key={tok}
+                  className='rounded-full bg-main-accent/15 px-2.5 py-0.5 text-[11px] font-bold text-main-accent'
+                >
+                  {tok}
+                </span>
+              ))}
+            </div>
           )}
         </div>
       </div>

@@ -14,6 +14,7 @@ import { variants } from '@components/tweet/tweet';
 import { TweetActions } from '@components/tweet/tweet-actions';
 import { TweetStats } from '@components/tweet/tweet-stats';
 import { TweetDate } from '@components/tweet/tweet-date';
+import { RichPostText } from '@components/tweet/rich-post-text';
 import { Input } from '@components/input/input';
 import type { RefObject } from 'react';
 import type { User } from '@lib/types/user';
@@ -126,7 +127,10 @@ export function ViewTweet(tweet: ViewTweetProps): JSX.Element {
       )}
       <div>
         {text && (
-          <p className='whitespace-pre-line break-words text-2xl'>{text}</p>
+          <RichPostText
+            text={text}
+            className='whitespace-pre-line break-words text-2xl'
+          />
         )}
         {images && (
           <ImagePreview

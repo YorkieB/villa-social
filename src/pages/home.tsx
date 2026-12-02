@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/router';
+import Link from 'next/link';
 import { AnimatePresence } from 'framer-motion';
 import { orderBy, Timestamp } from 'firebase/firestore';
 import { useAuth } from '@lib/context/auth-context';
@@ -217,6 +219,9 @@ const DEMO_TWEETS: TweetWithUser[] = [
 
 export default function Home(): JSX.Element {
   const { user } = useAuth();
+  const { query: routeQuery } = useRouter();
+  const activeHashtag =
+    typeof routeQuery.tag === 'string' ? routeQuery.tag.trim() : '';
   const { isMobile } = useWindow();
   const [mounted, setMounted] = useState(false);
   const [feedTab, setFeedTab] = useState<'forYou' | 'following'>('forYou');
@@ -295,13 +300,25 @@ export default function Home(): JSX.Element {
   );
   const rawData = useMemo(() => {
     const combined = baseData ? [...dedupedLocal, ...baseData] : dedupedLocal;
-    return combined.filter(
+    const safetyFiltered = combined.filter(
       (p) =>
         !blockedIds.includes(p.createdBy) &&
         !reportedTweetIds.includes(p.id) &&
         !hiddenPostIds.includes(p.id)
     );
-  }, [baseData, dedupedLocal, blockedIds, reportedTweetIds, hiddenPostIds]);
+    if (!activeHashtag) return safetyFiltered;
+    const needle = `#${activeHashtag.toLowerCase()}`;
+    return safetyFiltered.filter((p) =>
+      (p.text ?? '').toLowerCase().includes(needle)
+    );
+  }, [
+    baseData,
+    dedupedLocal,
+    blockedIds,
+    reportedTweetIds,
+    hiddenPostIds,
+    activeHashtag
+  ]);
 
   const data: RankedTweet[] = useMemo(() => {
     if (feedTab === 'following') {
@@ -617,6 +634,16 @@ export default function Home(): JSX.Element {
       {!isMobile && (
         <div className='border-b border-light-border dark:border-dark-border'>
           <Input />
+        </div>
+      )}
+      {activeHashtag && (
+        <div className='flex items-center justify-between border-b border-light-border bg-main-accent/10 px-4 py-2 text-xs font-bold text-main-accent dark:border-dark-border'>
+          <span>Filtering timeline by #{activeHashtag}</span>
+          <Link href='/home'>
+            <a className='rounded-full border border-main-accent/40 px-2.5 py-0.5 hover:bg-main-accent hover:text-white'>
+              Clear filter
+            </a>
+          </Link>
         </div>
       )}
       <section className='mt-0'>
