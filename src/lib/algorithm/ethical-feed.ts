@@ -2,6 +2,7 @@ import type { User } from '../types/user';
 import type { TweetWithUser } from '../types/tweet';
 import type { FeedPreferences, RankedTweet } from '../types/algorithm';
 import { DEFAULT_FEED_PREFERENCES } from '../types/algorithm';
+import { analyzePostSafety } from '../safety/scam-detector';
 
 export const FEED_PREFS_STORAGE_KEY = 'villa_social_feed_prefs_v1';
 
@@ -87,6 +88,10 @@ export function rankEthicalFeed(
     .filter(Boolean);
 
   const filtered = posts.filter((post) => {
+    const safety = analyzePostSafety(post, post.user);
+    if (safety.level === 'high_risk' && post.createdBy !== currentUser?.id) {
+      return false;
+    }
     if (!muted.length) return true;
     const haystack = `${post.text ?? ''} ${post.user?.name ?? ''} ${
       post.user?.username ?? ''

@@ -1,6 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { db } from '@lib/firebase/app';
+import {
+  blockUserId,
+  saveSafetyReport
+} from '@lib/safety/scam-detector';
+import type { ReportReason } from '@lib/safety/scam-detector';
 import { Popover } from '@headlessui/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import cn from 'clsx';
@@ -42,6 +48,8 @@ type TweetActionsProps = Pick<Tweet, 'createdBy'> & {
   ownerId: string;
   tweetId: string;
   username: string;
+  tweetText?: string;
+  autoSignals?: string[];
   parentId?: string;
   hasImages: boolean;
   viewTweet?: boolean;
@@ -70,12 +78,24 @@ export function TweetActions({
   tweetId,
   parentId,
   username,
+  tweetText = '',
+  autoSignals = [],
   hasImages,
   viewTweet,
   createdBy
 }: TweetActionsProps): JSX.Element {
   const { user, isAdmin } = useAuth();
   const { push } = useRouter();
+  const [reportReason, setReportReason] = useState<ReportReason>(
+    'Scam / Fake Crowdfunding'
+  );
+  const [reportDetails, setReportDetails] = useState('');
+
+  const {
+    open: reportOpen,
+    openModal: reportOpenModal,
+    closeModal: reportCloseModal
+  } = useModal();
 
   const {
     open: removeOpen,
@@ -93,6 +113,50 @@ export function TweetActions({
 
   const isInAdminControl = isAdmin && !isOwner;
   const tweetIsPinned = pinnedTweet === tweetId;
+
+  const handleSubmitReport = async (): Promise<void> => {
+    const reportId = `rep-${Date.now()}`;
+    saveSafetyReport({
+      id: reportId,
+      tweetId,
+      targetUserId: createdBy,
+      targetUsername: username,
+      tweetText,
+      reason: reportReason,
+      details: reportDetails.trim() || undefined,
+      reportedBy: userId,
+      reportedByUsername: user?.username ?? 'member',
+      createdAt: new Date().toLocaleString(),
+      status: 'open',
+      autoSignals
+    });
+    try {
+      await addDoc(collection(db, 'reports'), {
+        tweetId,
+        targetUserId: createdBy,
+        targetUsername: username,
+        tweetText,
+        reason: reportReason,
+        details: reportDetails.trim() || null,
+        reportedBy: userId,
+        reportedByUsername: user?.username ?? 'member',
+        status: 'open',
+        autoSignals,
+        createdAt: serverTimestamp()
+      });
+    } catch {
+      // local safety queue already recorded
+    }
+    setReportDetails('');
+    reportCloseModal();
+    toast.success(`Reported @${username} to Trust & Safety`);
+  };
+
+  const handleBlockUser = (closeMenu: () => void) => (): void => {
+    closeMenu();
+    blockUserId(createdBy);
+    toast.success(`Blocked @${username}. Their posts are now hidden.`);
+  };
 
   const handleRemove = async (): Promise<void> => {
     if (viewTweet)
@@ -184,6 +248,71 @@ export function TweetActions({
           closeModal={pinCloseModal}
         />
       </Modal>
+      <Modal
+        modalClassName='max-w-sm bg-main-sidebar-background w-full p-6 rounded-2xl border border-light-border dark:border-dark-border'
+        open={reportOpen}
+        closeModal={reportCloseModal}
+      >
+        <div className='flex flex-col gap-3'>
+          <div className='flex items-center gap-2 text-base font-extrabold text-light-primary dark:text-dark-primary'>
+            <HeroIcon
+              className='h-5 w-5 text-accent-red'
+              iconName='ShieldExclamationIcon'
+            />
+            Report @{username}
+          </div>
+          <p className='text-xs text-light-secondary dark:text-dark-secondary'>
+            Help keep Villa Social safe. This post will be hidden for you
+            immediately and sent to Trust &amp; Safety.
+          </p>
+          <div className='flex flex-col gap-1.5'>
+            {(
+              [
+                'Scam / Fake Crowdfunding',
+                'Mass-Mention Spam',
+                'Impersonation',
+                'Harassment or Abuse'
+              ] as ReportReason[]
+            ).map((reason) => (
+              <button
+                key={reason}
+                type='button'
+                onClick={() => setReportReason(reason)}
+                className={`rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors ${
+                  reportReason === reason
+                    ? 'border-main-accent bg-main-accent/10 text-main-accent'
+                    : 'border-light-border dark:border-dark-border'
+                }`}
+              >
+                {reason}
+              </button>
+            ))}
+          </div>
+          <textarea
+            rows={2}
+            value={reportDetails}
+            onChange={(e) => setReportDetails(e.target.value)}
+            placeholder='Optional details...'
+            className='rounded-xl border border-light-border bg-main-background p-2.5 text-xs outline-none focus:border-main-accent dark:border-dark-border'
+          />
+          <div className='flex justify-end gap-2'>
+            <button
+              type='button'
+              onClick={reportCloseModal}
+              className='rounded-full border border-light-border px-4 py-1.5 text-xs font-bold dark:border-dark-border'
+            >
+              Cancel
+            </button>
+            <button
+              type='button'
+              onClick={() => void handleSubmitReport()}
+              className='rounded-full bg-accent-red px-4 py-1.5 text-xs font-bold text-white'
+            >
+              Submit Report
+            </button>
+          </div>
+        </div>
+      </Modal>
       <Popover>
         {({ open, close }): JSX.Element => (
           <>
@@ -252,7 +381,7 @@ export function TweetActions({
                       )}
                     >
                       <HeroIcon iconName='UserMinusIcon' />
-                      Unfollow @{username}
+                      Disconnect @{username}
                     </Popover.Button>
                   ) : (
                     <Popover.Button
@@ -263,8 +392,31 @@ export function TweetActions({
                       )}
                     >
                       <HeroIcon iconName='UserPlusIcon' />
-                      Follow @{username}
+                      Connect @{username}
                     </Popover.Button>
+                  )}
+                  {!isOwner && (
+                    <>
+                      <Popover.Button
+                        className='accent-tab flex w-full gap-3 rounded-md p-4 text-amber-700 hover:bg-main-sidebar-background dark:text-amber-300'
+                        as={Button}
+                        onClick={preventBubbling(() => {
+                          close();
+                          reportOpenModal();
+                        })}
+                      >
+                        <HeroIcon iconName='FlagIcon' />
+                        Report post
+                      </Popover.Button>
+                      <Popover.Button
+                        className='accent-tab flex w-full gap-3 rounded-md rounded-t-none p-4 text-accent-red hover:bg-main-sidebar-background'
+                        as={Button}
+                        onClick={preventBubbling(handleBlockUser(close))}
+                      >
+                        <HeroIcon iconName='NoSymbolIcon' />
+                        Block @{username}
+                      </Popover.Button>
+                    </>
                   )}
                 </Popover.Panel>
               )}

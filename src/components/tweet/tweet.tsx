@@ -1,10 +1,11 @@
-import { forwardRef } from 'react';
+import { forwardRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import cn from 'clsx';
 import { useAuth } from '@lib/context/auth-context';
 import { useModal } from '@lib/hooks/useModal';
 import { delayScroll } from '@lib/utils';
+import { analyzePostSafety } from '@lib/safety/scam-detector';
 import { Modal } from '@components/modal/modal';
 import { TweetReplyModal } from '@components/modal/tweet-reply-modal';
 import { ImagePreview } from '@components/input/image-preview';
@@ -68,6 +69,10 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
   const { user } = useAuth();
 
   const { open, openModal, closeModal } = useModal();
+  const [revealShielded, setRevealShielded] = useState(false);
+
+  const safety = analyzePostSafety({ text, attachments }, tweetUserData);
+  const isShielded = safety.level === 'high_risk' && !revealShielded && !modal;
 
   const tweetLink = `/tweet/${tweetId}`;
 
@@ -179,31 +184,74 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                       tweetId={tweetId}
                       parentId={parentId}
                       username={username}
+                      tweetText={text ?? ''}
+                      autoSignals={safety.signals}
                       hasImages={!!images}
                       createdBy={createdBy}
                     />
                   )}
                 </div>
               </div>
-              {(reply || modal) && (
-                <p
-                  className={cn(
-                    'text-light-secondary dark:text-dark-secondary',
-                    modal && 'order-1 my-2'
-                  )}
+              {isShielded ? (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className='my-2 flex flex-col gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs'
                 >
-                  Replying to{' '}
-                  <Link href={`/user/${parentUsername}`}>
-                    <a className='custom-underline text-main-accent'>
-                      @{parentUsername}
-                    </a>
-                  </Link>
-                </p>
-              )}
-              {text && (
-                <p className='whitespace-pre-line break-words text-[1rem] leading-[1.55] text-light-primary dark:text-dark-primary'>
-                  {text}
-                </p>
+                  <div className='flex items-center justify-between gap-2'>
+                    <div className='flex items-center gap-2 font-bold text-amber-800 dark:text-amber-300'>
+                      <HeroIcon
+                        className='h-4 w-4 shrink-0'
+                        iconName='ShieldExclamationIcon'
+                      />
+                      <span>Hidden: Potential Scam or Mass-Mention Spam</span>
+                    </div>
+                    <button
+                      type='button'
+                      onClick={() => setRevealShielded(true)}
+                      className='shrink-0 rounded-full border border-amber-600/40 px-3 py-1 font-bold text-amber-800 hover:bg-amber-500/15 dark:text-amber-200'
+                    >
+                      Show anyway
+                    </button>
+                  </div>
+                  <p className='text-[11px] text-light-secondary dark:text-dark-secondary'>
+                    Flagged signals: {safety.signals.join(' · ')}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {safety.level !== 'safe' && !modal && (
+                    <div className='my-1 flex items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-800 dark:text-amber-200'>
+                      <HeroIcon
+                        className='h-4 w-4 shrink-0'
+                        iconName='ExclamationTriangleIcon'
+                      />
+                      <span>
+                        Safety notice: {safety.signals.join(' · ')}. Verify
+                        independently before clicking external payment links.
+                      </span>
+                    </div>
+                  )}
+                  {(reply || modal) && (
+                    <p
+                      className={cn(
+                        'text-light-secondary dark:text-dark-secondary',
+                        modal && 'order-1 my-2'
+                      )}
+                    >
+                      Replying to{' '}
+                      <Link href={`/user/${parentUsername}`}>
+                        <a className='custom-underline text-main-accent'>
+                          @{parentUsername}
+                        </a>
+                      </Link>
+                    </p>
+                  )}
+                  {text && (
+                    <p className='whitespace-pre-line break-words text-[1rem] leading-[1.55] text-light-primary dark:text-dark-primary'>
+                      {text}
+                    </p>
+                  )}
+                </>
               )}
               <div className='mt-1 flex flex-col gap-2'>
                 {images && (

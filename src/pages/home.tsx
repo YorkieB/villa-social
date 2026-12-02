@@ -11,6 +11,10 @@ import {
   saveFeedPreferences
 } from '@lib/algorithm/ethical-feed';
 import {
+  loadBlockedUsers,
+  loadSafetyReports
+} from '@lib/safety/scam-detector';
+import {
   DEFAULT_FEED_PREFERENCES,
   SUGGESTED_INTEREST_TOPICS
 } from '@lib/types/algorithm';
@@ -145,10 +149,14 @@ export default function Home(): JSX.Element {
   );
   const [showFeedControls, setShowFeedControls] = useState(false);
   const [topicInput, setTopicInput] = useState('');
+  const [blockedIds, setBlockedIds] = useState<string[]>([]);
+  const [reportedTweetIds, setReportedTweetIds] = useState<string[]>([]);
 
   useEffect(() => {
     setMounted(true);
     setFeedPrefs(loadFeedPreferences());
+    setBlockedIds(loadBlockedUsers());
+    setReportedTweetIds(loadSafetyReports().map((r) => r.tweetId));
     const onLocalPost = (e: Event): void => {
       const detail = (e as CustomEvent<TweetWithUser>).detail;
       if (!detail) return;
@@ -159,11 +167,17 @@ export default function Home(): JSX.Element {
     const onPrefsUpdated = (): void => {
       setFeedPrefs(loadFeedPreferences());
     };
+    const onSafetyUpdated = (): void => {
+      setBlockedIds(loadBlockedUsers());
+      setReportedTweetIds(loadSafetyReports().map((r) => r.tweetId));
+    };
     window.addEventListener('villa-local-post', onLocalPost);
     window.addEventListener('villa-feed-prefs-updated', onPrefsUpdated);
+    window.addEventListener('villa-safety-updated', onSafetyUpdated);
     return () => {
       window.removeEventListener('villa-local-post', onLocalPost);
       window.removeEventListener('villa-feed-prefs-updated', onPrefsUpdated);
+      window.removeEventListener('villa-safety-updated', onSafetyUpdated);
     };
   }, []);
 
@@ -189,10 +203,13 @@ export default function Home(): JSX.Element {
   const dedupedLocal = localPosts.filter(
     (lp) => !(baseData ?? []).some((bp) => bp.id === lp.id)
   );
-  const rawData = useMemo(
-    () => (baseData ? [...dedupedLocal, ...baseData] : dedupedLocal),
-    [baseData, dedupedLocal]
-  );
+  const rawData = useMemo(() => {
+    const combined = baseData ? [...dedupedLocal, ...baseData] : dedupedLocal;
+    return combined.filter(
+      (p) =>
+        !blockedIds.includes(p.createdBy) && !reportedTweetIds.includes(p.id)
+    );
+  }, [baseData, dedupedLocal, blockedIds, reportedTweetIds]);
 
   const data: RankedTweet[] = useMemo(() => {
     if (feedTab === 'following') {

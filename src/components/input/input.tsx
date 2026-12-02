@@ -15,6 +15,7 @@ import {
 import { useAuth } from '@lib/context/auth-context';
 import { sleep } from '@lib/utils';
 import { getImagesData } from '@lib/validation';
+import { countMentions, MAX_MENTIONS_PER_POST } from '@lib/safety/scam-detector';
 import { UserAvatar } from '@components/user/user-avatar';
 import { HeroIcon } from '@components/ui/hero-icon';
 import { InputForm, fromTop } from './input-form';
@@ -175,6 +176,14 @@ export function Input({
   );
 
   const sendTweet = async (): Promise<void> => {
+    const mentionCount = countMentions(inputValue);
+    if (mentionCount > MAX_MENTIONS_PER_POST) {
+      toast.error(
+        `Maximum ${MAX_MENTIONS_PER_POST} @mentions per post to prevent tag-bombing spam.`
+      );
+      return;
+    }
+
     inputRef.current?.blur();
     setLoading(true);
 

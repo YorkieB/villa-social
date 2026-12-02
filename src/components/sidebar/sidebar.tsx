@@ -70,7 +70,7 @@ const navLinks: Readonly<NavLink[]> = [
 ];
 
 export function Sidebar(): JSX.Element {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { isMobile } = useWindow();
   const { open, openModal, closeModal } = useModal();
   const username = user?.username as string;
@@ -122,6 +122,13 @@ export function Sidebar(): JSX.Element {
               .map(({ ...linkData }) => (
                 <SidebarLink {...linkData} key={linkData.href} />
               ))}
+            {isAdmin && (
+              <SidebarLink
+                href='/safety'
+                linkName='Safety'
+                iconName='ShieldCheckIcon'
+              />
+            )}
             <SidebarLink
               href={`/user/${username}`}
               username={username}
