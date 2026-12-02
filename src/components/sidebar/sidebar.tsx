@@ -32,6 +32,11 @@ const navLinks: Readonly<NavLink[]> = [
     iconName: 'FilmIcon'
   },
   {
+    href: '/studio',
+    linkName: 'Studio',
+    iconName: 'VideoCameraIcon'
+  },
+  {
     href: '/explore',
     linkName: 'Explore',
     iconName: 'MagnifyingGlassIcon',

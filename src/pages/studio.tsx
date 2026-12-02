@@ -1,0 +1,428 @@
+import { useState, useRef, useEffect } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import { toast } from 'react-hot-toast';
+import { useAuth } from '@lib/context/auth-context';
+import { HomeLayout, ProtectedLayout } from '@components/layout/common-layout';
+import { MainLayout } from '@components/layout/main-layout';
+import { SEO } from '@components/common/seo';
+import { MainContainer } from '@components/home/main-container';
+import { MainHeader } from '@components/home/main-header';
+import { HeroIcon } from '@components/ui/hero-icon';
+import type { ReactElement, ReactNode, ChangeEvent } from 'react';
+
+export const PUBLISHED_REELS_KEY = 'villa_social_published_reels_v1';
+const STUDIO_DRAFTS_KEY = 'villa_social_studio_drafts_v1';
+
+type VideoFilter = {
+  id: string;
+  label: string;
+  css: string;
+};
+
+const FILTERS: VideoFilter[] = [
+  { id: 'none', label: 'Original', css: 'none' },
+  {
+    id: 'warm',
+    label: 'Warm Bento',
+    css: 'sepia(0.18) saturate(1.25) contrast(1.04)'
+  },
+  {
+    id: 'golden',
+    label: 'Golden Hour',
+    css: 'sepia(0.28) brightness(1.06) saturate(1.35)'
+  },
+  {
+    id: 'vintage',
+    label: 'Vintage Film',
+    css: 'contrast(1.12) saturate(0.85) sepia(0.22)'
+  },
+  { id: 'mono', label: 'Crisp Mono', css: 'grayscale(1) contrast(1.15)' }
+];
+
+type StudioDraft = {
+  id: string;
+  caption: string;
+  soundTitle: string;
+  filterId: string;
+  updatedAt: string;
+};
+
+export default function StudioPage(): JSX.Element {
+  const { user } = useAuth();
+  const router = useRouter();
+
+  const [videoUrl, setVideoUrl] = useState<string>('');
+  const [videoName, setVideoName] = useState<string>('');
+  const [audioUrl, setAudioUrl] = useState<string>('');
+  const [audioName, setAudioName] = useState<string>('');
+  const [soundTitle, setSoundTitle] = useState<string>('');
+  const [caption, setCaption] = useState<string>('');
+  const [selectedFilter, setSelectedFilter] = useState<string>('none');
+  const [trimStart, setTrimStart] = useState<number>(0);
+  const [trimEnd, setTrimEnd] = useState<number>(60);
+  const [isRecording, setIsRecording] = useState<boolean>(false);
+  const [drafts, setDrafts] = useState<StudioDraft[]>([]);
+
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const audioInputRef = useRef<HTMLInputElement>(null);
+  const livePreviewRef = useRef<HTMLVideoElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STUDIO_DRAFTS_KEY);
+      if (raw) setDrafts(JSON.parse(raw) as StudioDraft[]);
+    } catch {
+      // ignore storage errors
+    }
+    return () => {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
+
+  const handleVideoUpload = (e: ChangeEvent<HTMLInputElement>): void => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setVideoUrl(URL.createObjectURL(file));
+    setVideoName(file.name);
+    e.target.value = '';
+  };
+
+  const handleAudioUpload = (e: ChangeEvent<HTMLInputElement>): void => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAudioUrl(URL.createObjectURL(file));
+    setAudioName(file.name);
+    if (!soundTitle) setSoundTitle(file.name.replace(/\.[^.]+$/, ''));
+    e.target.value = '';
+  };
+
+  const startCameraRecording = async (): Promise<void> => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: true
+      });
+      streamRef.current = stream;
+      if (livePreviewRef.current) {
+        livePreviewRef.current.srcObject = stream;
+        void livePreviewRef.current.play();
+      }
+      const recorder = new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunksRef.current.push(ev.data);
+      };
+      recorder.onstop = () => {
+        const blob = new Blob(chunksRef.current, { type: 'video/webm' });
+        setVideoUrl(URL.createObjectURL(blob));
+        setVideoName('studio-recording.webm');
+        stream.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+      };
+      recorder.start();
+      recorderRef.current = recorder;
+      setIsRecording(true);
+      toast.success('Recording started');
+    } catch {
+      toast.error(
+        'Camera/microphone access unavailable — upload a video file instead.'
+      );
+    }
+  };
+
+  const stopCameraRecording = (): void => {
+    recorderRef.current?.stop();
+    setIsRecording(false);
+    toast.success('Recording saved to Studio preview');
+  };
+
+  const handleSaveDraft = (): void => {
+    const draft: StudioDraft = {
+      id: `sd-${Date.now()}`,
+      caption: caption.trim() || 'Untitled Reel Draft',
+      soundTitle: soundTitle.trim() || 'Original Sound',
+      filterId: selectedFilter,
+      updatedAt: new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    };
+    const next = [draft, ...drafts];
+    setDrafts(next);
+    try {
+      localStorage.setItem(STUDIO_DRAFTS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+    toast.success('Studio draft saved');
+  };
+
+  const handlePublishToReels = (e: React.FormEvent): void => {
+    e.preventDefault();
+    if (!videoUrl) {
+      toast.error('Upload or record a video before publishing');
+      return;
+    }
+    const newReel = {
+      id: `reel-${Date.now()}`,
+      authorName: user?.name ?? 'Villa Member',
+      authorHandle: user?.username ?? 'member',
+      avatar: user?.photoURL ?? '/villa-avatar.svg',
+      caption: caption.trim() || 'Created in Villa Studio',
+      soundTitle:
+        soundTitle.trim() ||
+        `Original Sound — ${user?.name ?? 'Villa Member'}`,
+      videoUrl,
+      filterCss: activeFilter.css,
+      likes: 0,
+      comments: []
+    };
+    try {
+      const existingRaw = localStorage.getItem(PUBLISHED_REELS_KEY);
+      const existing = existingRaw ? (JSON.parse(existingRaw) as unknown[]) : [];
+      localStorage.setItem(
+        PUBLISHED_REELS_KEY,
+        JSON.stringify([newReel, ...existing])
+      );
+    } catch {
+      // ignore storage errors
+    }
+    toast.success('Published to Villa Reels!');
+    void router.push('/reels');
+  };
+
+  const activeFilter =
+    FILTERS.find((f) => f.id === selectedFilter) ?? FILTERS[0];
+
+  return (
+    <MainContainer>
+      <SEO title='Creator Studio / Villa Social' />
+      <MainHeader
+        useMobileSidebar
+        title='Creator Studio'
+        className='flex items-center justify-between border-b border-light-border px-4 py-3 dark:border-dark-border'
+      >
+        <Link href='/reels'>
+          <a className='rounded-full border border-light-border bg-main-background px-3.5 py-1.5 text-xs font-bold hover:border-main-accent/50 dark:border-dark-border'>
+            View Reels
+          </a>
+        </Link>
+      </MainHeader>
+
+      <div className='grid gap-6 p-5 md:grid-cols-[260px,1fr]'>
+        {/* Left: 9:16 Vertical Preview Monitor */}
+        <div className='flex flex-col items-center gap-3'>
+          <div className='relative flex h-[440px] w-full max-w-[260px] items-center justify-center overflow-hidden rounded-3xl border border-light-border bg-black shadow-lg dark:border-dark-border'>
+            {isRecording ? (
+              <video
+                ref={livePreviewRef}
+                muted
+                playsInline
+                className='h-full w-full object-cover'
+                style={{ filter: activeFilter.css }}
+              />
+            ) : videoUrl ? (
+              <video
+                src={videoUrl}
+                controls
+                loop
+                playsInline
+                className='h-full w-full object-cover'
+                style={{ filter: activeFilter.css }}
+              />
+            ) : (
+              <div className='flex flex-col items-center gap-2 p-6 text-center text-white/75'>
+                <HeroIcon className='h-10 w-10 text-main-accent' iconName='FilmIcon' />
+                <p className='text-xs font-bold'>9:16 Studio Monitor</p>
+                <p className='text-[11px] text-white/60'>
+                  Upload a video or record with your camera to preview here.
+                </p>
+              </div>
+            )}
+            {isRecording && (
+              <span className='absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-accent-red px-2.5 py-0.5 text-[10px] font-bold text-white'>
+                ● REC
+              </span>
+            )}
+          </div>
+          {audioUrl && (
+            <div className='w-full rounded-2xl border border-light-border bg-main-background p-2.5 dark:border-dark-border'>
+              <p className='mb-1 truncate text-[11px] font-bold text-main-accent'>
+                ♪ {audioName}
+              </p>
+              <audio controls src={audioUrl} className='h-8 w-full' />
+            </div>
+          )}
+        </div>
+
+        {/* Right: Studio Controls */}
+        <form onSubmit={handlePublishToReels} className='flex flex-col gap-4'>
+          <div>
+            <p className='mb-2 text-xs font-extrabold uppercase tracking-wide text-light-secondary'>
+              1. Video Source
+            </p>
+            <input
+              ref={videoInputRef}
+              type='file'
+              accept='video/mp4,video/webm,video/quicktime,video/*'
+              className='hidden'
+              onChange={handleVideoUpload}
+            />
+            <div className='flex flex-wrap gap-2'>
+              <button
+                type='button'
+                onClick={() => videoInputRef.current?.click()}
+                className='inline-flex items-center gap-2 rounded-xl border border-dashed border-main-accent/60 bg-main-accent/10 px-4 py-2 text-xs font-bold text-main-accent hover:bg-main-accent/20'
+              >
+                <HeroIcon className='h-4 w-4' iconName='ArrowUpTrayIcon' />
+                {videoName ? `✓ ${videoName}` : 'Upload Video (.mp4 / .mov)'}
+              </button>
+              {isRecording ? (
+                <button
+                  type='button'
+                  onClick={stopCameraRecording}
+                  className='inline-flex items-center gap-2 rounded-xl bg-accent-red px-4 py-2 text-xs font-bold text-white'
+                >
+                  Stop Recording
+                </button>
+              ) : (
+                <button
+                  type='button'
+                  onClick={() => void startCameraRecording()}
+                  className='inline-flex items-center gap-2 rounded-xl border border-light-border bg-main-background px-4 py-2 text-xs font-bold hover:border-main-accent/50 dark:border-dark-border'
+                >
+                  <HeroIcon className='h-4 w-4 text-main-accent' iconName='VideoCameraIcon' />
+                  Record Camera
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <p className='mb-2 text-xs font-extrabold uppercase tracking-wide text-light-secondary'>
+              2. Visual Look &amp; Filter
+            </p>
+            <div className='flex flex-wrap gap-1.5'>
+              {FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type='button'
+                  onClick={() => setSelectedFilter(f.id)}
+                  className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
+                    selectedFilter === f.id
+                      ? 'border-main-accent bg-main-accent text-white'
+                      : 'border-light-border bg-main-background text-light-secondary dark:border-dark-border'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className='grid gap-3 sm:grid-cols-2'>
+            <div>
+              <label className='mb-1 flex justify-between text-xs font-bold'>
+                <span>Trim Start</span>
+                <span className='text-main-accent'>{trimStart}s</span>
+              </label>
+              <input
+                type='range'
+                min={0}
+                max={30}
+                value={trimStart}
+                onChange={(e) => setTrimStart(Number(e.target.value))}
+                className='w-full accent-main-accent'
+              />
+            </div>
+            <div>
+              <label className='mb-1 flex justify-between text-xs font-bold'>
+                <span>Trim End</span>
+                <span className='text-main-accent'>{trimEnd}s</span>
+              </label>
+              <input
+                type='range'
+                min={5}
+                max={120}
+                value={trimEnd}
+                onChange={(e) => setTrimEnd(Number(e.target.value))}
+                className='w-full accent-main-accent'
+              />
+            </div>
+          </div>
+
+          <div>
+            <p className='mb-2 text-xs font-extrabold uppercase tracking-wide text-light-secondary'>
+              3. Sound / MP3 Backing Track
+            </p>
+            <input
+              ref={audioInputRef}
+              type='file'
+              accept='audio/*,.mp3,.wav,.m4a'
+              className='hidden'
+              onChange={handleAudioUpload}
+            />
+            <div className='flex flex-wrap gap-2'>
+              <button
+                type='button'
+                onClick={() => audioInputRef.current?.click()}
+                className='inline-flex items-center gap-1.5 rounded-xl border border-light-border bg-main-background px-3 py-2 text-xs font-bold hover:border-main-accent/50 dark:border-dark-border'
+              >
+                <HeroIcon className='h-4 w-4 text-main-accent' iconName='MusicalNoteIcon' />
+                {audioName ? 'Change MP3' : 'Attach MP3 / Audio'}
+              </button>
+              <input
+                type='text'
+                value={soundTitle}
+                onChange={(e) => setSoundTitle(e.target.value)}
+                placeholder='Track / Sound title...'
+                className='min-w-0 flex-1 rounded-xl border border-light-border bg-main-background px-3 py-2 text-xs outline-none focus:border-main-accent dark:border-dark-border'
+              />
+            </div>
+          </div>
+
+          <div>
+            <p className='mb-2 text-xs font-extrabold uppercase tracking-wide text-light-secondary'>
+              4. Caption &amp; Hashtags
+            </p>
+            <textarea
+              rows={3}
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              placeholder='Describe your video, tag collaborators @username, and add #hashtags...'
+              className='w-full rounded-2xl border border-light-border bg-main-background p-3 text-sm outline-none focus:border-main-accent dark:border-dark-border'
+            />
+          </div>
+
+          <div className='flex flex-wrap items-center justify-end gap-2 border-t border-light-border pt-3 dark:border-dark-border'>
+            <button
+              type='button'
+              onClick={handleSaveDraft}
+              className='rounded-full border border-light-border bg-main-background px-4 py-2 text-xs font-bold hover:border-main-accent/50 dark:border-dark-border'
+            >
+              Save Draft ({drafts.length})
+            </button>
+            <button
+              type='submit'
+              className='rounded-full bg-main-accent px-5 py-2 text-xs font-bold text-white hover:brightness-95'
+            >
+              Publish to Reels
+            </button>
+          </div>
+        </form>
+      </div>
+    </MainContainer>
+  );
+}
+
+StudioPage.getLayout = (page: ReactElement): ReactNode => (
+  <ProtectedLayout>
+    <MainLayout>
+      <HomeLayout>{page}</HomeLayout>
+    </MainLayout>
+  </ProtectedLayout>
+);

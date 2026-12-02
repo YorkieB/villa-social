@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '@lib/context/auth-context';
@@ -84,6 +84,20 @@ const INITIAL_REELS: ReelItem[] = [
 export default function ReelsPage(): JSX.Element {
   const { user } = useAuth();
   const [reels, setReels] = useState<ReelItem[]>(INITIAL_REELS);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('villa_social_published_reels_v1');
+      if (raw) {
+        const published = JSON.parse(raw) as ReelItem[];
+        if (Array.isArray(published) && published.length > 0) {
+          setReels([...published, ...INITIAL_REELS]);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
   const [muted, setMuted] = useState(true);
   const [activeCommentReelId, setActiveCommentReelId] = useState<string | null>(
     null
@@ -194,6 +208,11 @@ export default function ReelsPage(): JSX.Element {
           >
             {muted ? 'Muted' : 'Sound On'}
           </button>
+          <Link href='/studio'>
+            <a className='rounded-full border border-main-accent/40 bg-main-accent/10 px-3 py-1 text-xs font-bold text-main-accent hover:bg-main-accent/20'>
+              Open Studio
+            </a>
+          </Link>
           <button
             type='button'
             onClick={() => setShowUpload((v) => !v)}
