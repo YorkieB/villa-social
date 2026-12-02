@@ -57,40 +57,42 @@ export function UserDetails({
       </div>
       <div className='flex flex-col gap-2'>
         {bio && <p className='whitespace-pre-line break-words'>{bio}</p>}
-        <div className='flex flex-wrap gap-x-3 gap-y-1 text-light-secondary dark:text-dark-secondary'>
-          {detailIcons.map(
-            ([detail, icon], index) =>
-              detail && (
-                <div className='flex items-center gap-1' key={icon}>
-                  <i>
-                    <HeroIcon className='h-5 w-5' iconName={icon} />
-                  </i>
-                  {index === 1 ? (
-                    <a
-                      className='custom-underline text-main-accent'
-                      href={`https://${detail}`}
-                      target='_blank'
-                      rel='noreferrer'
-                    >
-                      {detail}
-                    </a>
-                  ) : index === 2 ? (
-                    <button className='custom-underline group relative'>
-                      {detail}
-                      <ToolTip
-                        className='translate-y-1'
-                        tip={formatDate(createdAt, 'full')}
-                      />
-                    </button>
-                  ) : (
-                    <p>{detail}</p>
-                  )}
-                </div>
-              )
-          )}
+        <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
+          <div className='flex flex-wrap gap-x-3 gap-y-1 text-light-secondary dark:text-dark-secondary'>
+            {detailIcons.map(
+              ([detail, icon], index) =>
+                detail && (
+                  <div className='flex items-center gap-1' key={icon}>
+                    <i>
+                      <HeroIcon className='h-5 w-5' iconName={icon} />
+                    </i>
+                    {index === 1 ? (
+                      <a
+                        className='custom-underline text-main-accent'
+                        href={`https://${detail}`}
+                        target='_blank'
+                        rel='noreferrer'
+                      >
+                        {detail}
+                      </a>
+                    ) : index === 2 ? (
+                      <button className='custom-underline group relative'>
+                        {detail}
+                        <ToolTip
+                          className='translate-y-1'
+                          tip={formatDate(createdAt, 'full')}
+                        />
+                      </button>
+                    ) : (
+                      <p>{detail}</p>
+                    )}
+                  </div>
+                )
+            )}
+          </div>
+          <UserFollowStats following={following} followers={followers} />
         </div>
       </div>
-      <UserFollowStats following={following} followers={followers} />
     </>
   );
 }
