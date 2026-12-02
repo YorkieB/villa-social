@@ -380,7 +380,7 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                     userLikes={userLikes}
                     userReplies={userReplies}
                     userRetweets={userRetweets}
-                    openModal={!parent ? openModal : undefined}
+                    openModal={openModal}
                   />
                 )}
               </div>
