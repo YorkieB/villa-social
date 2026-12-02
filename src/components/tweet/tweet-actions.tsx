@@ -566,16 +566,14 @@ export function TweetActions({
                     <span>{isSavedLocal ? 'Saved ✓' : 'Save'}</span>
                     <HeroIcon className='h-4 w-4 text-light-secondary' iconName='BookmarkIcon' />
                   </Popover.Button>
-                  {!isOwner && (
-                    <Popover.Button
-                      className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 hover:bg-main-sidebar-background'
-                      as={Button}
-                      onClick={preventBubbling(handleNotInterested(close))}
-                    >
-                      <span>Not interested</span>
-                      <HeroIcon className='h-4 w-4 text-light-secondary' iconName='EyeSlashIcon' />
-                    </Popover.Button>
-                  )}
+                  <Popover.Button
+                    className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 hover:bg-main-sidebar-background'
+                    as={Button}
+                    onClick={preventBubbling(handleNotInterested(close))}
+                  >
+                    <span>Not interested</span>
+                    <HeroIcon className='h-4 w-4 text-light-secondary' iconName='EyeSlashIcon' />
+                  </Popover.Button>
                   <Popover.Button
                     className='accent-tab flex w-full items-center justify-between gap-4 border-y border-light-border/70 px-4 py-2.5 hover:bg-main-sidebar-background dark:border-dark-border/70'
                     as={Button}
@@ -584,9 +582,68 @@ export function TweetActions({
                     <span>Add to feed</span>
                     <HeroIcon className='h-4 w-4 text-light-secondary' iconName='ChevronRightIcon' />
                   </Popover.Button>
-                  {isOwner ? (
+                  <Popover.Button
+                    className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 hover:bg-main-sidebar-background'
+                    as={Button}
+                    onClick={preventBubbling(handleNotifyMe(close))}
+                  >
+                    <span>{isNotified ? 'Notifications on ✓' : 'Notify me'}</span>
+                    <HeroIcon className='h-4 w-4 text-light-secondary' iconName='BellIcon' />
+                  </Popover.Button>
+                  <Popover.Button
+                    className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 hover:bg-main-sidebar-background'
+                    as={Button}
+                    onClick={preventBubbling(handleMuteUser(close))}
+                  >
+                    <span>Mute</span>
+                    <HeroIcon className='h-4 w-4 text-light-secondary' iconName='SpeakerXMarkIcon' />
+                  </Popover.Button>
+                  <Popover.Button
+                    className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 hover:bg-main-sidebar-background'
+                    as={Button}
+                    onClick={preventBubbling(handleRestrictUser(close))}
+                  >
+                    <span>{isRestricted ? 'Restricted ✓' : 'Restrict'}</span>
+                    <HeroIcon className='h-4 w-4 text-light-secondary' iconName='ShieldExclamationIcon' />
+                  </Popover.Button>
+                  {!isOwner &&
+                    (userIsFollowed ? (
+                      <Popover.Button
+                        className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 hover:bg-main-sidebar-background'
+                        as={Button}
+                        onClick={preventBubbling(
+                          handleFollow(close, 'unfollow', userId, createdBy)
+                        )}
+                      >
+                        <span>Disconnect</span>
+                        <HeroIcon className='h-4 w-4 text-light-secondary' iconName='UserMinusIcon' />
+                      </Popover.Button>
+                    ) : (
+                      <Popover.Button
+                        className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 hover:bg-main-sidebar-background'
+                        as={Button}
+                        onClick={preventBubbling(
+                          handleFollow(close, 'follow', userId, createdBy)
+                        )}
+                      >
+                        <span>Connect</span>
+                        <HeroIcon className='h-4 w-4 text-light-secondary' iconName='UserPlusIcon' />
+                      </Popover.Button>
+                    ))}
+                  <Popover.Button
+                    className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 text-accent-red hover:bg-main-sidebar-background'
+                    as={Button}
+                    onClick={preventBubbling(() => {
+                      close();
+                      reportOpenModal();
+                    })}
+                  >
+                    <span>Report</span>
+                    <HeroIcon className='h-4 w-4' iconName='FlagIcon' />
+                  </Popover.Button>
+                  {isOwner && (
                     <Popover.Button
-                      className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 hover:bg-main-sidebar-background'
+                      className='accent-tab flex w-full items-center justify-between gap-4 border-t border-light-border/70 px-4 py-2.5 hover:bg-main-sidebar-background dark:border-dark-border/70'
                       as={Button}
                       onClick={preventBubbling(pinOpenModal)}
                     >
@@ -602,75 +659,16 @@ export function TweetActions({
                         </>
                       )}
                     </Popover.Button>
-                  ) : (
-                    <>
-                      <Popover.Button
-                        className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 hover:bg-main-sidebar-background'
-                        as={Button}
-                        onClick={preventBubbling(handleNotifyMe(close))}
-                      >
-                        <span>{isNotified ? 'Notifications on ✓' : 'Notify me'}</span>
-                        <HeroIcon className='h-4 w-4 text-light-secondary' iconName='BellIcon' />
-                      </Popover.Button>
-                      <Popover.Button
-                        className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 hover:bg-main-sidebar-background'
-                        as={Button}
-                        onClick={preventBubbling(handleMuteUser(close))}
-                      >
-                        <span>Mute</span>
-                        <HeroIcon className='h-4 w-4 text-light-secondary' iconName='SpeakerXMarkIcon' />
-                      </Popover.Button>
-                      <Popover.Button
-                        className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 hover:bg-main-sidebar-background'
-                        as={Button}
-                        onClick={preventBubbling(handleRestrictUser(close))}
-                      >
-                        <span>{isRestricted ? 'Restricted ✓' : 'Restrict'}</span>
-                        <HeroIcon className='h-4 w-4 text-light-secondary' iconName='ShieldExclamationIcon' />
-                      </Popover.Button>
-                      {userIsFollowed ? (
-                        <Popover.Button
-                          className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 hover:bg-main-sidebar-background'
-                          as={Button}
-                          onClick={preventBubbling(
-                            handleFollow(close, 'unfollow', userId, createdBy)
-                          )}
-                        >
-                          <span>Disconnect</span>
-                          <HeroIcon className='h-4 w-4 text-light-secondary' iconName='UserMinusIcon' />
-                        </Popover.Button>
-                      ) : (
-                        <Popover.Button
-                          className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 hover:bg-main-sidebar-background'
-                          as={Button}
-                          onClick={preventBubbling(
-                            handleFollow(close, 'follow', userId, createdBy)
-                          )}
-                        >
-                          <span>Connect</span>
-                          <HeroIcon className='h-4 w-4 text-light-secondary' iconName='UserPlusIcon' />
-                        </Popover.Button>
-                      )}
-                      <Popover.Button
-                        className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 text-accent-red hover:bg-main-sidebar-background'
-                        as={Button}
-                        onClick={preventBubbling(() => {
-                          close();
-                          reportOpenModal();
-                        })}
-                      >
-                        <span>Report</span>
-                        <HeroIcon className='h-4 w-4' iconName='FlagIcon' />
-                      </Popover.Button>
-                      <Popover.Button
-                        className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 text-accent-red hover:bg-main-sidebar-background'
-                        as={Button}
-                        onClick={preventBubbling(handleBlockUser(close))}
-                      >
-                        <span>Block @{username}</span>
-                        <HeroIcon className='h-4 w-4' iconName='NoSymbolIcon' />
-                      </Popover.Button>
-                    </>
+                  )}
+                  {!isOwner && (
+                    <Popover.Button
+                      className='accent-tab flex w-full items-center justify-between gap-4 px-4 py-2.5 text-accent-red hover:bg-main-sidebar-background'
+                      as={Button}
+                      onClick={preventBubbling(handleBlockUser(close))}
+                    >
+                      <span>Block @{username}</span>
+                      <HeroIcon className='h-4 w-4' iconName='NoSymbolIcon' />
+                    </Popover.Button>
                   )}
                   {(isAdmin || isOwner) && (
                     <Popover.Button
