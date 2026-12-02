@@ -36,7 +36,8 @@ import { Modal } from '@components/modal/modal';
 import { useModal } from '@lib/hooks/useModal';
 import {
   loadCustomFeeds,
-  createCustomFeed
+  createCustomFeed,
+  toggleCustomFeedPin
 } from '@lib/safety/post-menu-actions';
 import type { CustomFeed } from '@lib/safety/post-menu-actions';
 import { Tweet } from '@components/tweet/tweet';
@@ -244,6 +245,7 @@ export default function Home(): JSX.Element {
     null
   );
   const [newCustomFeedName, setNewCustomFeedName] = useState('');
+  const [pinNewFeedToHeader, setPinNewFeedToHeader] = useState(true);
   const {
     open: customFeedsOpen,
     openModal: openCustomFeedsModal,
@@ -448,51 +450,82 @@ export default function Home(): JSX.Element {
               {!activeCustomFeedId && <span>Active</span>}
             </button>
             {customFeeds.map((f) => (
-              <button
+              <div
                 key={f.id}
-                type='button'
-                onClick={() => {
-                  setActiveCustomFeedId(f.id);
-                  closeCustomFeedsModal();
-                }}
-                className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-bold ${
+                className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${
                   activeCustomFeedId === f.id
                     ? 'border-main-accent bg-main-accent/10 text-main-accent'
                     : 'border-light-border dark:border-dark-border'
                 }`}
               >
-                <span>{f.name}</span>
-                <span className='text-light-secondary dark:text-dark-secondary'>
-                  {f.postIds.length} posts
-                </span>
-              </button>
+                <button
+                  type='button'
+                  onClick={() => {
+                    setActiveCustomFeedId(f.id);
+                    closeCustomFeedsModal();
+                  }}
+                  className='flex min-w-0 flex-1 items-center justify-between text-left'
+                >
+                  <span className='truncate'>{f.name}</span>
+                  <span className='ml-2 shrink-0 text-light-secondary dark:text-dark-secondary'>
+                    {f.postIds.length} posts
+                  </span>
+                </button>
+                <label
+                  title='Show in header bar'
+                  className='flex shrink-0 cursor-pointer items-center gap-1 border-l border-light-border pl-2 text-[11px] font-semibold text-light-secondary dark:border-dark-border'
+                >
+                  <input
+                    type='checkbox'
+                    checked={Boolean(f.pinToHeader)}
+                    onChange={() => setCustomFeeds(toggleCustomFeedPin(f.id))}
+                    className='h-3.5 w-3.5 accent-main-accent'
+                  />
+                  <span>Tab</span>
+                </label>
+              </div>
             ))}
           </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
               if (!newCustomFeedName.trim()) return;
-              const next = createCustomFeed(newCustomFeedName);
+              const next = createCustomFeed(
+                newCustomFeedName,
+                undefined,
+                pinNewFeedToHeader
+              );
               setCustomFeeds(next);
               const created = next[next.length - 1];
               if (created) setActiveCustomFeedId(created.id);
               setNewCustomFeedName('');
             }}
-            className='flex gap-2 border-t border-light-border pt-3 dark:border-dark-border'
+            className='flex flex-col gap-2 border-t border-light-border pt-3 dark:border-dark-border'
           >
-            <input
-              type='text'
-              value={newCustomFeedName}
-              onChange={(e) => setNewCustomFeedName(e.target.value)}
-              placeholder='New custom feed name...'
-              className='min-w-0 flex-1 rounded-xl border border-light-border bg-main-background px-3 py-1.5 text-xs outline-none focus:border-main-accent dark:border-dark-border'
-            />
-            <button
-              type='submit'
-              className='rounded-xl bg-main-accent px-3 py-1.5 text-xs font-bold text-white'
-            >
-              Add Feed
-            </button>
+            <div className='flex gap-2'>
+              <input
+                type='text'
+                value={newCustomFeedName}
+                onChange={(e) => setNewCustomFeedName(e.target.value)}
+                placeholder='New custom feed name...'
+                className='min-w-0 flex-1 rounded-xl border border-light-border bg-main-background px-3 py-1.5 text-xs outline-none focus:border-main-accent dark:border-dark-border'
+              />
+              <button
+                type='submit'
+                className='rounded-xl bg-main-accent px-3 py-1.5 text-xs font-bold text-white'
+              >
+                Add Feed
+              </button>
+            </div>
+            <label className='flex cursor-pointer items-center gap-2 text-xs font-semibold text-light-secondary dark:text-dark-secondary'>
+              <input
+                type='checkbox'
+                checked={pinNewFeedToHeader}
+                onChange={(e) => setPinNewFeedToHeader(e.target.checked)}
+                className='h-3.5 w-3.5 accent-main-accent'
+              />
+              Show this feed in the header tab bar
+            </label>
           </form>
         </div>
       </Modal>
@@ -502,12 +535,15 @@ export default function Home(): JSX.Element {
         className='relative flex items-center justify-between border-b border-light-border px-4 py-3 dark:border-dark-border'
       >
         <div className='flex items-center gap-2'>
-          <div className='inline-flex rounded-full bg-main-background p-0.5 border border-light-border dark:border-dark-border'>
+          <div className='inline-flex max-w-[300px] items-center overflow-x-auto rounded-full bg-main-background p-0.5 border border-light-border dark:border-dark-border sm:max-w-[380px]'>
             <button
               type='button'
-              onClick={() => setFeedTab('forYou')}
-              className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
-                feedTab === 'forYou'
+              onClick={() => {
+                setActiveCustomFeedId(null);
+                setFeedTab('forYou');
+              }}
+              className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                !activeCustomFeedId && feedTab === 'forYou'
                   ? 'bg-main-accent text-white'
                   : 'text-light-secondary dark:text-dark-secondary hover:text-light-primary'
               }`}
@@ -516,15 +552,34 @@ export default function Home(): JSX.Element {
             </button>
             <button
               type='button'
-              onClick={() => setFeedTab('following')}
-              className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
-                feedTab === 'following'
+              onClick={() => {
+                setActiveCustomFeedId(null);
+                setFeedTab('following');
+              }}
+              className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                !activeCustomFeedId && feedTab === 'following'
                   ? 'bg-main-accent text-white'
                   : 'text-light-secondary dark:text-dark-secondary hover:text-light-primary'
               }`}
             >
               Connected
             </button>
+            {customFeeds
+              .filter((f) => f.pinToHeader)
+              .map((f) => (
+                <button
+                  key={f.id}
+                  type='button'
+                  onClick={() => setActiveCustomFeedId(f.id)}
+                  className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                    activeCustomFeedId === f.id
+                      ? 'bg-main-accent text-white'
+                      : 'text-light-secondary dark:text-dark-secondary hover:text-light-primary'
+                  }`}
+                >
+                  {f.name}
+                </button>
+              ))}
           </div>
           <div className='relative'>
             <button

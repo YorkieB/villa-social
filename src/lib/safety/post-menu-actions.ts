@@ -2,6 +2,7 @@ export type CustomFeed = {
   id: string;
   name: string;
   postIds: string[];
+  pinToHeader?: boolean;
 };
 
 const HIDDEN_POSTS_KEY = 'villa_social_hidden_posts_v1';
@@ -100,14 +101,29 @@ export function togglePostInCustomFeed(
   return { feeds: next, added };
 }
 
-export function createCustomFeed(name: string, initialPostId?: string): CustomFeed[] {
+export function createCustomFeed(
+  name: string,
+  initialPostId?: string,
+  pinToHeader = true
+): CustomFeed[] {
   const feeds = loadCustomFeeds();
   const created: CustomFeed = {
     id: `feed-${Date.now()}`,
     name: name.trim(),
-    postIds: initialPostId ? [initialPostId] : []
+    postIds: initialPostId ? [initialPostId] : [],
+    pinToHeader
   };
   const next = [...feeds, created];
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(CUSTOM_FEEDS_KEY, JSON.stringify(next));
+  }
+  return next;
+}
+
+export function toggleCustomFeedPin(feedId: string): CustomFeed[] {
+  const next = loadCustomFeeds().map((f) =>
+    f.id === feedId ? { ...f, pinToHeader: !f.pinToHeader } : f
+  );
   if (typeof window !== 'undefined') {
     localStorage.setItem(CUSTOM_FEEDS_KEY, JSON.stringify(next));
   }
