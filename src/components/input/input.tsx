@@ -20,6 +20,7 @@ import { HeroIcon } from '@components/ui/hero-icon';
 import { InputForm, fromTop } from './input-form';
 import { ImagePreview } from './image-preview';
 import { InputOptions } from './input-options';
+import type { PostDraft } from './input-options';
 import type { ReactNode, FormEvent, ChangeEvent, ClipboardEvent } from 'react';
 import type { WithFieldValue } from 'firebase/firestore';
 import type { Variants } from 'framer-motion';
@@ -66,6 +67,7 @@ export function Input({
   const [scheduledAt, setScheduledAt] = useState<string>('');
   const [location, setLocation] = useState<string>('');
   const [showSchedule, setShowSchedule] = useState(false);
+  const [postDrafts, setPostDrafts] = useState<PostDraft[]>([]);
 
   const { user, isAdmin } = useAuth();
   const { name, username, photoURL } = user as User;
@@ -74,6 +76,55 @@ export function Input({
 
   const previewCount = imagesPreview.length;
   const isUploadingImages = !!previewCount;
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('villa_social_post_drafts_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved) as PostDraft[];
+        if (Array.isArray(parsed)) setPostDrafts(parsed);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const persistPostDrafts = (next: PostDraft[]): void => {
+    setPostDrafts(next);
+    try {
+      localStorage.setItem('villa_social_post_drafts_v1', JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleSavePostDraft = (): void => {
+    if (!inputValue.trim() && !location) return;
+    const draft: PostDraft = {
+      id: `pd-${Date.now()}`,
+      text: inputValue.trim(),
+      location: location || undefined,
+      updatedAt: new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    };
+    persistPostDrafts([draft, ...postDrafts]);
+    discardTweet();
+    setLocation('');
+    toast.success('Post saved to Drafts');
+  };
+
+  const handleLoadPostDraft = (draft: PostDraft): void => {
+    setInputValue(draft.text);
+    setLocation(draft.location ?? '');
+    inputRef.current?.focus();
+  };
+
+  const handleDeletePostDraft = (id: string): void => {
+    persistPostDrafts(postDrafts.filter((d) => d.id !== id));
+    toast.success('Draft deleted');
+  };
 
   useEffect(
     () => {
@@ -458,6 +509,10 @@ export function Input({
                 onLocationChange={setLocation}
                 scheduledAt={showSchedule ? scheduledAt : undefined}
                 location={location}
+                drafts={postDrafts}
+                onSaveDraft={handleSavePostDraft}
+                onLoadDraft={handleLoadPostDraft}
+                onDeleteDraft={handleDeletePostDraft}
               />
             )}
           </AnimatePresence>

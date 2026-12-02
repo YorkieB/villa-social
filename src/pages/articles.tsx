@@ -69,6 +69,18 @@ const INITIAL_ARTICLES: Article[] = [
 ];
 
 const STORAGE_KEY = 'villa_social_articles_v2';
+const DRAFTS_STORAGE_KEY = 'villa_social_article_drafts_v1';
+
+type ArticleDraft = {
+  id: string;
+  title: string;
+  subtitle: string;
+  tag: string;
+  coverImage?: string;
+  bodyHtml: string;
+  isPremium?: boolean;
+  updatedAt: string;
+};
 
 function stripHtml(html: string): string {
   return html
@@ -102,8 +114,10 @@ function readFileAsDataUrl(file: File): Promise<string> {
 export default function ArticlesPage(): JSX.Element {
   const { user } = useAuth();
   const [articles, setArticles] = useState<Article[]>(INITIAL_ARTICLES);
-  const [mode, setMode] = useState<'list' | 'write' | 'read'>('list');
+  const [drafts, setDrafts] = useState<ArticleDraft[]>([]);
+  const [mode, setMode] = useState<'list' | 'drafts' | 'write' | 'read'>('list');
   const [activeArticleId, setActiveArticleId] = useState<string | null>(null);
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
 
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
@@ -125,15 +139,35 @@ export default function ArticlesPage(): JSX.Element {
         const parsed = JSON.parse(saved) as Article[];
         if (Array.isArray(parsed) && parsed.length > 0) setArticles(parsed);
       }
+      const savedDrafts = localStorage.getItem(DRAFTS_STORAGE_KEY);
+      if (savedDrafts) {
+        const parsedDrafts = JSON.parse(savedDrafts) as ArticleDraft[];
+        if (Array.isArray(parsedDrafts)) setDrafts(parsedDrafts);
+      }
     } catch {
       // ignore storage errors
     }
   }, []);
 
+  useEffect(() => {
+    if (mode === 'write' && editorRef.current && bodyHtml && !editorRef.current.innerHTML) {
+      editorRef.current.innerHTML = bodyHtml;
+    }
+  }, [mode, bodyHtml]);
+
   const persist = (next: Article[]): void => {
     setArticles(next);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const persistDrafts = (next: ArticleDraft[]): void => {
+    setDrafts(next);
+    try {
+      localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(next));
     } catch {
       // ignore storage errors
     }
@@ -209,6 +243,65 @@ export default function ArticlesPage(): JSX.Element {
     execFormat('createLink', url);
   };
 
+  const resetEditor = (): void => {
+    setTitle('');
+    setSubtitle('');
+    setTag('Liner Notes');
+    setCoverImage('');
+    setBodyHtml('');
+    setAttachments([]);
+    setIsPremium(false);
+    setEditingDraftId(null);
+    if (editorRef.current) editorRef.current.innerHTML = '';
+  };
+
+  const handleSaveDraft = (): void => {
+    const currentHtml = editorRef.current?.innerHTML ?? bodyHtml;
+    const plain = stripHtml(currentHtml);
+    if (!title.trim() && !plain && !coverImage) {
+      toast.error('Write a title or body before saving a draft');
+      return;
+    }
+    const draftId = editingDraftId ?? `draft-${Date.now()}`;
+    const draft: ArticleDraft = {
+      id: draftId,
+      title: title.trim() || 'Untitled Draft',
+      subtitle: subtitle.trim(),
+      tag: tag.trim() || 'Liner Notes',
+      coverImage: coverImage || undefined,
+      bodyHtml: sanitizeHtml(currentHtml),
+      isPremium,
+      updatedAt: new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    };
+    const nextDrafts = [
+      draft,
+      ...drafts.filter((d) => d.id !== draftId)
+    ];
+    persistDrafts(nextDrafts);
+    resetEditor();
+    setMode('drafts');
+    toast.success('Article draft saved');
+  };
+
+  const openDraft = (draft: ArticleDraft): void => {
+    setEditingDraftId(draft.id);
+    setTitle(draft.title === 'Untitled Draft' ? '' : draft.title);
+    setSubtitle(draft.subtitle);
+    setTag(draft.tag);
+    setCoverImage(draft.coverImage ?? '');
+    setBodyHtml(draft.bodyHtml);
+    setIsPremium(!!draft.isPremium);
+    setMode('write');
+  };
+
+  const deleteDraft = (id: string): void => {
+    persistDrafts(drafts.filter((d) => d.id !== id));
+    toast.success('Draft deleted');
+  };
+
   const handlePublish = (e: React.FormEvent): void => {
     e.preventDefault();
     const currentHtml = editorRef.current?.innerHTML ?? bodyHtml;
@@ -233,13 +326,10 @@ export default function ArticlesPage(): JSX.Element {
     };
     const next = [created, ...articles];
     persist(next);
-    setTitle('');
-    setSubtitle('');
-    setCoverImage('');
-    setBodyHtml('');
-    setAttachments([]);
-    setIsPremium(false);
-    if (editorRef.current) editorRef.current.innerHTML = '';
+    if (editingDraftId) {
+      persistDrafts(drafts.filter((d) => d.id !== editingDraftId));
+    }
+    resetEditor();
     setActiveArticleId(created.id);
     setMode('read');
     toast.success('Article published!');
@@ -267,18 +357,41 @@ export default function ArticlesPage(): JSX.Element {
         className='flex items-center justify-between border-b border-light-border px-4 py-3 dark:border-dark-border'
       >
         <div className='flex items-center gap-2'>
-          {mode !== 'list' && (
+          <div className='inline-flex rounded-full border border-light-border bg-main-background p-0.5 dark:border-dark-border'>
             <button
               type='button'
               onClick={() => setMode('list')}
-              className='rounded-full border border-light-border px-3 py-1.5 text-xs font-bold hover:border-main-accent/50 dark:border-dark-border'
+              className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                mode === 'list' || mode === 'read'
+                  ? 'bg-main-accent text-white'
+                  : 'text-light-secondary hover:text-light-primary dark:text-dark-secondary'
+              }`}
             >
-              All Articles
+              Published
             </button>
-          )}
+            <button
+              type='button'
+              onClick={() => setMode('drafts')}
+              className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                mode === 'drafts'
+                  ? 'bg-main-accent text-white'
+                  : 'text-light-secondary hover:text-light-primary dark:text-dark-secondary'
+              }`}
+            >
+              Drafts ({drafts.length})
+            </button>
+          </div>
           <button
             type='button'
-            onClick={() => setMode(mode === 'write' ? 'list' : 'write')}
+            onClick={() => {
+              if (mode === 'write') {
+                resetEditor();
+                setMode('list');
+              } else {
+                resetEditor();
+                setMode('write');
+              }
+            }}
             className='rounded-full bg-main-accent px-3.5 py-1.5 text-xs font-bold text-white hover:brightness-95'
           >
             {mode === 'write' ? 'Cancel' : '+ Write Article'}
@@ -578,12 +691,21 @@ export default function ArticlesPage(): JSX.Element {
               />
               Mark as Villa+ Subscriber Article
             </label>
-            <button
-              type='submit'
-              className='rounded-full bg-main-accent px-5 py-2 text-sm font-bold text-white hover:brightness-95'
-            >
-              Publish Article
-            </button>
+            <div className='flex items-center gap-2'>
+              <button
+                type='button'
+                onClick={handleSaveDraft}
+                className='rounded-full border border-light-border bg-main-background px-4 py-2 text-sm font-bold text-light-primary hover:border-main-accent/50 dark:border-dark-border dark:text-dark-primary'
+              >
+                Save Draft
+              </button>
+              <button
+                type='submit'
+                className='rounded-full bg-main-accent px-5 py-2 text-sm font-bold text-white hover:brightness-95'
+              >
+                Publish Article
+              </button>
+            </div>
           </div>
         </form>
       )}
@@ -689,6 +811,61 @@ export default function ArticlesPage(): JSX.Element {
             </div>
           )}
         </article>
+      )}
+
+      {mode === 'drafts' && (
+        <section className='divide-y divide-light-border dark:divide-dark-border'>
+          {drafts.length === 0 ? (
+            <div className='p-10 text-center'>
+              <p className='text-sm font-bold text-light-primary dark:text-dark-primary'>
+                No article drafts yet
+              </p>
+              <p className='mt-1 text-xs text-light-secondary dark:text-dark-secondary'>
+                Start writing an article and click Save Draft to continue it later.
+              </p>
+            </div>
+          ) : (
+            drafts.map((draft) => (
+              <article
+                key={draft.id}
+                className='flex items-start justify-between gap-4 p-5'
+              >
+                <div className='min-w-0 flex-1'>
+                  <div className='flex items-center gap-2 text-xs'>
+                    <span className='rounded-full bg-main-accent/15 px-2.5 py-0.5 font-bold text-main-accent'>
+                      Draft · {draft.tag}
+                    </span>
+                    <span className='text-light-secondary dark:text-dark-secondary'>
+                      Saved {draft.updatedAt}
+                    </span>
+                  </div>
+                  <h2 className='mt-2 truncate text-base font-extrabold text-light-primary dark:text-dark-primary'>
+                    {draft.title}
+                  </h2>
+                  <p className='mt-1 line-clamp-2 text-sm text-light-secondary dark:text-dark-secondary'>
+                    {stripHtml(draft.bodyHtml) || 'No body text yet'}
+                  </p>
+                </div>
+                <div className='flex shrink-0 items-center gap-2'>
+                  <button
+                    type='button'
+                    onClick={() => openDraft(draft)}
+                    className='rounded-full bg-main-accent px-3.5 py-1.5 text-xs font-bold text-white hover:brightness-95'
+                  >
+                    Resume
+                  </button>
+                  <button
+                    type='button'
+                    onClick={() => deleteDraft(draft.id)}
+                    className='rounded-full border border-light-border px-3 py-1.5 text-xs font-bold text-light-secondary hover:border-accent-red hover:text-accent-red dark:border-dark-border'
+                  >
+                    Delete
+                  </button>
+                </div>
+              </article>
+            ))
+          )}
+        </section>
       )}
 
       {mode === 'list' && (

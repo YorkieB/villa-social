@@ -11,6 +11,13 @@ import { PollInput } from './poll-input';
 import type { ChangeEvent, ClipboardEvent } from 'react';
 import type { PollData } from './poll-input';
 
+export type PostDraft = {
+  id: string;
+  text: string;
+  location?: string;
+  updatedAt: string;
+};
+
 type InputOptionsProps = {
   reply?: boolean;
   modal?: boolean;
@@ -29,6 +36,10 @@ type InputOptionsProps = {
   onLocationChange?: (location: string) => void;
   scheduledAt?: string;
   location?: string;
+  drafts?: PostDraft[];
+  onSaveDraft?: () => void;
+  onLoadDraft?: (draft: PostDraft) => void;
+  onDeleteDraft?: (id: string) => void;
 };
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
@@ -47,13 +58,18 @@ export function InputOptions({
   onScheduleChange,
   onLocationChange,
   scheduledAt,
-  location
+  location,
+  drafts = [],
+  onSaveDraft,
+  onLoadDraft,
+  onDeleteDraft
 }: InputOptionsProps) {
   const inputFileRef = useRef<HTMLInputElement>(null);
   const attachFileRef = useRef<HTMLInputElement>(null);
   const [showEmoji, setShowEmoji] = useState(false);
   const [showGif, setShowGif] = useState(false);
   const [showPoll, setShowPoll] = useState(false);
+  const [showDrafts, setShowDrafts] = useState(false);
 
   const handleMediaClick = (): void => inputFileRef.current?.click();
 
@@ -305,6 +321,77 @@ export function InputOptions({
               </>
             )}
           </motion.div>
+
+          {!reply && (
+            <div className='relative'>
+              <button
+                type='button'
+                onClick={() => setShowDrafts((v) => !v)}
+                className='rounded-xl border border-light-border bg-main-background px-3 py-2 text-xs font-bold text-light-secondary transition-colors hover:border-main-accent/50 hover:text-main-accent dark:border-dark-border dark:text-dark-secondary'
+              >
+                Drafts{drafts.length > 0 ? ` (${drafts.length})` : ''}
+              </button>
+              {showDrafts && (
+                <div className='absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl border border-light-border bg-main-sidebar-background p-3 shadow-xl dark:border-dark-border'>
+                  <div className='mb-2 flex items-center justify-between'>
+                    <span className='text-xs font-extrabold text-light-primary dark:text-dark-primary'>
+                      Post Drafts
+                    </span>
+                    {isValidTweet && onSaveDraft && (
+                      <button
+                        type='button'
+                        onClick={() => {
+                          onSaveDraft();
+                          setShowDrafts(false);
+                        }}
+                        className='rounded-full bg-main-accent px-2.5 py-1 text-[11px] font-bold text-white hover:brightness-95'
+                      >
+                        + Save Current
+                      </button>
+                    )}
+                  </div>
+                  {drafts.length === 0 ? (
+                    <p className='py-3 text-center text-xs text-light-secondary dark:text-dark-secondary'>
+                      No saved drafts yet.
+                    </p>
+                  ) : (
+                    <div className='flex max-h-52 flex-col gap-1.5 overflow-y-auto'>
+                      {drafts.map((d) => (
+                        <div
+                          key={d.id}
+                          className='flex items-start justify-between gap-2 rounded-xl border border-light-border bg-main-background/70 p-2 text-xs dark:border-dark-border'
+                        >
+                          <button
+                            type='button'
+                            onClick={() => {
+                              onLoadDraft?.(d);
+                              setShowDrafts(false);
+                            }}
+                            className='min-w-0 flex-1 text-left'
+                          >
+                            <p className='truncate font-semibold text-light-primary dark:text-dark-primary'>
+                              {d.text || '(Empty text)'}
+                            </p>
+                            <p className='text-[10px] text-light-secondary dark:text-dark-secondary'>
+                              Saved {d.updatedAt}
+                            </p>
+                          </button>
+                          <button
+                            type='button'
+                            onClick={() => onDeleteDraft?.(d.id)}
+                            className='px-1 text-light-secondary hover:text-accent-red'
+                            title='Delete draft'
+                          >
+                            &times;
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           <Button
             type='submit'
