@@ -207,7 +207,11 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                     </div>
                     <button
                       type='button'
-                      onClick={() => setRevealShielded(true)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setRevealShielded(true);
+                      }}
                       className='shrink-0 rounded-full border border-amber-600/40 px-3 py-1 font-bold text-amber-800 hover:bg-amber-500/15 dark:text-amber-200'
                     >
                       Show anyway
