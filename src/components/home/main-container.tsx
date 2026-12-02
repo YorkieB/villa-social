@@ -13,8 +13,9 @@ export function MainContainer({
   return (
     <main
       className={cn(
-        `hover-animation flex min-h-screen w-full max-w-xl flex-col border-x-0
-         border-light-border pb-96 dark:border-dark-border xs:border-x`,
+        `hover-animation flex min-h-screen min-w-0 flex-1 max-w-2xl flex-col
+         overflow-hidden rounded-2xl border border-light-border bg-main-sidebar-background
+         shadow-sm dark:border-dark-border`,
         className
       )}
     >

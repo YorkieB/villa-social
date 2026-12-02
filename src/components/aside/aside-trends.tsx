@@ -4,9 +4,6 @@ import { motion } from 'framer-motion';
 import { formatNumber } from '@lib/date';
 import { useTrends } from '@lib/api/trends';
 import { Error } from '@components/ui/error';
-import { HeroIcon } from '@components/ui/hero-icon';
-import { Button } from '@components/ui/button';
-import { ToolTip } from '@components/ui/tooltip';
 import { Loading } from '@components/ui/loading';
 import type { Variants } from 'framer-motion';
 
@@ -24,29 +21,14 @@ export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
     refreshInterval: 30000
   });
 
-  const { trends, location } = data ?? {};
-
-  const handleButtonClick = (e: React.MouseEvent): void => {
-    e.stopPropagation();
-    e.preventDefault();
-  };
+  const { trends } = data ?? {};
 
   return (
     <section
       className={cn(
-        !inTrendsPage && 'hover-animation rounded-2xl overflow-hidden'
+        !inTrendsPage &&
+          'hover-animation overflow-hidden rounded-2xl border border-light-border bg-main-sidebar-background shadow-sm dark:border-dark-border'
       )}
-      style={
-        !inTrendsPage
-          ? {
-              background: 'rgba(30, 30, 30, 0.6)',
-              backdropFilter: 'blur(24px) saturate(180%)',
-              WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-              border: '1px solid rgba(255, 255, 255, 0.125)',
-              boxShadow: '0 8px 32px 0 rgba(0, 0, 0, 0.37)'
-            }
-          : undefined
-      }
     >
       {loading ? (
         <Loading />
@@ -58,40 +40,28 @@ export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
           {!inTrendsPage && (
             <h2 className='text-xl font-extrabold'>Trends for you</h2>
           )}
-          {trends.map(({ name, query, tweet_volume, url }) => (
-            <Link
-              href={url}
-              key={query}
-              className='hover-animation accent-tab hover-card relative flex flex-col gap-0.5'
-            >
-              <>
-                <div className='absolute right-2 top-2'>
-                  <Button
-                    className='hover-animation group relative p-2 hover:bg-main-accent/10 focus-visible:bg-main-accent/20 focus-visible:!ring-main-accent/80'
-                    onClick={handleButtonClick}
-                  >
-                    <HeroIcon
-                      className='h-5 w-5 text-light-secondary group-hover:text-main-accent group-focus-visible:text-main-accent dark:text-dark-secondary'
-                      iconName='EllipsisHorizontalIcon'
+          {trends
+            .slice(0, inTrendsPage ? trends.length : 5)
+            .map(({ name, query, tweet_volume, url }, idx) => (
+              <Link href={url} key={query}>
+                <a className='hover-animation accent-tab hover-card relative flex items-center justify-between gap-2 border-t border-light-border/60 dark:border-dark-border/60'>
+                  <span className='flex items-center gap-2.5 truncate'>
+                    <span
+                      className={cn(
+                        'h-5 w-1 shrink-0 rounded-full',
+                        idx % 2 === 0 ? 'bg-main-accent' : 'bg-emerald-600'
+                      )}
                     />
-                    <ToolTip tip='More' />
-                  </Button>
-                </div>
-                <p className='text-sm text-light-secondary dark:text-dark-secondary'>
-                  Trending{' '}
-                  {location === 'Worldwide' || !location
-                    ? 'Worldwide'
-                    : `in ${location}`}
-                </p>
-                <p className='font-bold'>{name}</p>
-                {tweet_volume && (
-                  <p className='text-sm text-light-secondary dark:text-dark-secondary'>
-                    {formatNumber(tweet_volume)} tweets
-                  </p>
-                )}
-              </>
-            </Link>
-          ))}
+                    <span className='truncate font-bold'>{name}</span>
+                  </span>
+                  {tweet_volume && (
+                    <span className='shrink-0 text-xs font-medium text-light-secondary dark:text-dark-secondary'>
+                      {formatNumber(tweet_volume)} posts
+                    </span>
+                  )}
+                </a>
+              </Link>
+            ))}
           {!inTrendsPage && (
             <Link
               href='/trends'

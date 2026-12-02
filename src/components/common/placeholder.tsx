@@ -1,16 +1,16 @@
-import { CustomIcon } from '@components/ui/custom-icon';
+import { VillaLogo } from '@components/ui/villa-logo';
 import { SEO } from './seo';
 
 export function Placeholder(): JSX.Element {
   return (
     <main className='flex min-h-screen items-center justify-center'>
       <SEO
-        title='Villa'
-        description='Your place in the music. Join Villa by KM Music Group.'
+        title='Villa Social'
+        description='Your place in the music. Join Villa Social by KM Music Group.'
         image='/home.png'
       />
       <i>
-        <CustomIcon className='h-20 w-20' iconName='TwitterIcon' />
+        <VillaLogo size={80} />
       </i>
     </main>
   );

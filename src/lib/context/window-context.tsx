@@ -20,8 +20,8 @@ export function WindowContextProvider({
   children
 }: WindowContextProviderProps): JSX.Element {
   const [windowSize, setWindowSize] = useState<WindowSize>({
-    width: window.innerWidth,
-    height: window.innerHeight
+    width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    height: typeof window !== 'undefined' ? window.innerHeight : 720
   });
 
   useEffect(() => {
@@ -31,6 +31,7 @@ export function WindowContextProvider({
         height: window.innerHeight
       });
 
+    handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);

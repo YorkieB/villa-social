@@ -67,12 +67,11 @@ export function Sidebar(): JSX.Element {
   return (
     <header
       id='sidebar'
-      className='flex w-0 shrink-0 transition-opacity duration-200 xs:w-20 md:w-24
-                 lg:max-w-none xl:-mr-4 xl:w-full xl:max-w-[280px] xl:justify-end'
+      className='flex w-0 shrink-0 xs:w-20 xl:w-[250px]'
     >
       <Modal
         className='flex items-start justify-center'
-        modalClassName='bg-main-background rounded-2xl max-w-xl w-full mt-8 overflow-hidden'
+        modalClassName='bg-main-sidebar-background rounded-2xl max-w-xl w-full mt-8 overflow-hidden border border-light-border dark:border-dark-border'
         open={open}
         closeModal={closeModal}
       >
@@ -80,40 +79,38 @@ export function Sidebar(): JSX.Element {
       </Modal>
 
       <div
-        className='fixed bottom-0 z-10 flex w-full flex-col justify-between
-                   border-t border-light-border/60 bg-main-sidebar-background py-0
-                   dark:border-dark-border/60 dark:bg-main-sidebar-background
-                   xs:top-0 xs:h-full xs:w-auto xs:border-0 xs:border-r
-                   xs:border-light-border/40 dark:xs:border-dark-border/40
-                   xs:bg-main-sidebar-background xs:px-3 xs:py-4
-                   xl:w-[280px] xl:px-4'
+        className='fixed bottom-0 left-0 z-20 flex w-full flex-row items-center justify-between
+                   border-t border-light-border bg-main-sidebar-background px-3 py-1.5 shadow-sm
+                   dark:border-dark-border xs:sticky xs:top-4 xs:bottom-auto xs:left-auto
+                   xs:h-auto xs:w-full xs:flex-col xs:items-stretch xs:gap-3
+                   xs:border-0 xs:bg-transparent xs:p-0 xs:shadow-none'
       >
-        {/* ── Logo ── */}
-        <section className='flex flex-col gap-1 xs:items-center xl:items-stretch'>
-          <h1 className='hidden xs:flex mb-2 xl:mb-4'>
+        {/* ── Card 1: Brand + Boxed Nav + CTA ── */}
+        <section className='flex w-full flex-row items-center justify-around gap-1 xs:flex-col xs:items-stretch xs:gap-2 xs:rounded-2xl xs:border xs:border-light-border xs:bg-main-sidebar-background xs:p-3.5 xs:shadow-sm dark:xs:border-dark-border'>
+          <h1 className='hidden xs:flex mb-1'>
             <Link href='/home'>
-              <a
-                className='group flex items-center gap-3 rounded-xl px-3 py-2.5
-                           transition-colors duration-200
-                           hover:bg-main-accent/10 focus-visible:bg-main-accent/10
-                           focus-visible:ring-2 focus-visible:ring-main-accent/40 outline-none'
-              >
-                <VillaLogo className='h-7 w-7 text-main-accent' />
-                <span
-                  className='hidden xl:block text-xl font-bold tracking-tight
-                                 text-light-primary dark:text-dark-primary'
-                >
-                  Villa
+              <a className='group flex w-full items-center gap-3 rounded-xl px-1.5 py-1.5 outline-none transition-colors duration-150 hover:bg-main-accent/5'>
+                <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-main-accent text-white shadow-sm'>
+                  <VillaLogo className='h-6 w-6 text-white' />
+                </span>
+                <span className='hidden flex-col xl:flex'>
+                  <span className='text-base font-extrabold leading-tight tracking-tight text-light-primary dark:text-dark-primary'>
+                    Villa Social
+                  </span>
+                  <span className='text-xs font-medium text-light-secondary dark:text-dark-secondary'>
+                    KM Music Group
+                  </span>
                 </span>
               </a>
             </Link>
           </h1>
 
-          {/* ── Nav ── */}
-          <nav className='flex items-center justify-around xs:flex-col xs:justify-center xl:block xl:space-y-0.5'>
-            {navLinks.map(({ ...linkData }) => (
-              <SidebarLink {...linkData} key={linkData.href} />
-            ))}
+          <nav className='flex w-full items-center justify-around gap-1.5 xs:flex-col xs:items-stretch'>
+            {navLinks
+              .filter((l) => !l.disabled)
+              .map(({ ...linkData }) => (
+                <SidebarLink {...linkData} key={linkData.href} />
+              ))}
             <SidebarLink
               href={`/user/${username}`}
               username={username}
@@ -123,21 +120,27 @@ export function Sidebar(): JSX.Element {
             {!isMobile && <MoreSettings />}
           </nav>
 
-          {/* ── Post CTA ── */}
           <Button
-            className='accent-tab mt-3 flex items-center justify-center gap-2 rounded-xl
-                       bg-main-accent px-4 py-3 font-semibold text-white outline-none
-                       transition-all duration-150 hover:brightness-110 active:scale-[0.97]
-                       xs:mt-2 xl:mt-4 xl:w-full'
+            className='accent-tab hidden xs:flex mt-2 w-full items-center justify-center gap-2 rounded-xl bg-main-accent px-4 py-2.5 text-sm font-bold text-white shadow-sm outline-none transition-all duration-150 hover:brightness-110 active:scale-[0.97]'
             onClick={openModal}
           >
-            {/* Icon-only on narrow sidebar, full label on xl */}
-            <span className='text-xl xl:hidden'>+</span>
-            <span className='hidden xl:block'>Post</span>
+            <span className='text-lg xl:hidden'>+</span>
+            <span className='hidden xl:inline'>+ New Post</span>
           </Button>
         </section>
 
-        {!isMobile && <SidebarProfile />}
+        {/* ── Card 2: Separate Profile Bento Card ── */}
+        {!isMobile && (
+          <div className='hidden xs:block rounded-2xl border border-light-border bg-main-sidebar-background p-2 shadow-sm dark:border-dark-border'>
+            <SidebarProfile />
+            <div className='mt-1 hidden px-2 pb-1 xl:flex'>
+              <span className='inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300'>
+                <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' />
+                In Studio
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );

@@ -3,9 +3,6 @@ import { Toaster } from 'react-hot-toast';
 import { fetchJSON } from '@lib/fetch';
 import { WindowContextProvider } from '@lib/context/window-context';
 import { Sidebar } from '@components/sidebar/sidebar';
-import { Aside } from '@components/aside/aside';
-import { AsideTrends } from '@components/aside/aside-trends';
-import { Suggestions } from '@components/aside/suggestions';
 import type { DefaultToastOptions } from 'react-hot-toast';
 import type { LayoutProps } from './common-layout';
 
@@ -20,23 +17,13 @@ const toastOptions: DefaultToastOptions = {
 
 export function MainLayout({ children }: LayoutProps): JSX.Element {
   return (
-    <div className='flex w-full justify-center gap-0 lg:gap-4 bg-main-background min-h-screen'>
+    <div className='min-h-screen w-full bg-main-background text-light-primary dark:text-dark-primary'>
       <WindowContextProvider>
-        {/* Column 1: Left Navigation Sidebar */}
-        <Sidebar />
-
-        {/* Column 2: Central Feed Column */}
-        <main className='flex-1 max-w-2xl border-x border-light-border/40 dark:border-dark-border/40 min-h-screen'>
+        {/* 3-Column Bento Daylight Layout (Left Bento Rail + Joined Center Feed + Right Bento Widgets) */}
+        <div className='mx-auto flex w-full max-w-[1280px] justify-center gap-5 px-3 py-4 sm:px-5'>
+          <Sidebar />
           <SWRConfig value={{ fetcher: fetchJSON }}>{children}</SWRConfig>
-        </main>
-
-        {/* Column 3: Right Sidebar with Modern Floating Frosted Cards */}
-        <Aside>
-          <div className='flex flex-col gap-4 bg-transparent'>
-            <AsideTrends />
-            <Suggestions />
-          </div>
-        </Aside>
+        </div>
       </WindowContextProvider>
 
       <Toaster

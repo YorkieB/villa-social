@@ -4,7 +4,7 @@ export function AsideFooter(): JSX.Element {
       className='sticky top-16 flex flex-col gap-3 text-center text-sm 
                  text-light-secondary dark:text-dark-secondary'
     >
-      <p>© 2026 KM Music Group · Villa</p>
+      <p>© 2026 KM Music Group · Villa Social</p>
     </footer>
   );
 }

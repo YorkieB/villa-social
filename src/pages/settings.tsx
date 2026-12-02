@@ -416,7 +416,7 @@ export default function SettingsPage(): JSX.Element {
 
   return (
     <>
-      <SEO title='Settings / Villa' />
+      <SEO title='Settings / Villa Social' />
       <main className='hover-animation flex min-h-screen w-full max-w-xl flex-col border-x-0 border-light-border pb-16 dark:border-dark-border xs:border-x'>
         <MainHeader
           title='Settings and privacy'

@@ -1,3 +1,4 @@
+import { forwardRef } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import cn from 'clsx';
@@ -16,10 +17,10 @@ import { TweetStatus } from './tweet-status';
 import { TweetStats } from './tweet-stats';
 import { TweetDate } from './tweet-date';
 import type { Variants } from 'framer-motion';
-import type { Tweet } from '@lib/types/tweet';
+import type { Tweet as TweetType } from '@lib/types/tweet';
 import type { User } from '@lib/types/user';
 
-export type TweetProps = Tweet & {
+export type TweetProps = TweetType & {
   user: User;
   modal?: boolean;
   pinned?: boolean;
@@ -37,7 +38,10 @@ export const variants: Variants = {
   exit: { opacity: 0, transition: { duration: 0.15 } }
 };
 
-export function Tweet(tweet: TweetProps): JSX.Element {
+export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
+  tweet,
+  ref
+): JSX.Element {
   const {
     id: tweetId,
     text,
@@ -80,6 +84,7 @@ export function Tweet(tweet: TweetProps): JSX.Element {
 
   return (
     <motion.article
+      ref={ref}
       {...(!modal ? { ...variants, layout: 'position' } : {})}
       animate={{
         ...variants.animate,
@@ -102,7 +107,7 @@ export function Tweet(tweet: TweetProps): JSX.Element {
              hover:bg-main-accent/[0.04] dark:hover:bg-main-accent/[0.04]`,
             parentTweet
               ? 'mt-0.5 pt-2.5 pb-0'
-              : 'border-b border-light-border/50 dark:border-dark-border/60'
+              : 'border-b border-light-border dark:border-dark-border'
           )}
           draggable={false}
           onClick={delayScroll(200)}
@@ -111,14 +116,14 @@ export function Tweet(tweet: TweetProps): JSX.Element {
             <AnimatePresence initial={false}>
               {modal ? null : pinned ? (
                 <TweetStatus type='pin'>
-                  <p className='text-sm font-bold'>Pinned Tweet</p>
+                  <p className='text-sm font-bold'>Pinned Post</p>
                 </TweetStatus>
               ) : (
                 tweetIsRetweeted && (
                   <TweetStatus type='tweet'>
                     <Link href={profileUsername as string}>
                       <a className='custom-underline truncate text-sm font-bold'>
-                        {userId === profileId ? 'You' : profileName} Retweeted
+                        {userId === profileId ? 'You' : profileName} Reposted
                       </a>
                     </Link>
                   </TweetStatus>
@@ -132,6 +137,7 @@ export function Tweet(tweet: TweetProps): JSX.Element {
                   src={photoURL}
                   alt={name}
                   username={username}
+                  noLink
                   shape='square'
                 />
               </UserTooltip>
@@ -216,4 +222,4 @@ export function Tweet(tweet: TweetProps): JSX.Element {
       </Link>
     </motion.article>
   );
-}
+});

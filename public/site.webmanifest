@@ -1,6 +1,6 @@
 {
-  "name": "Villa",
-  "short_name": "Villa",
+  "name": "Villa Social",
+  "short_name": "Villa Social",
   "description": "Your place in the music. A social platform by KM Music Group.",
   "display": "standalone",
   "start_url": "/",

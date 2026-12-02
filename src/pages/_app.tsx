@@ -34,24 +34,24 @@ export default function App({
             (function() {
               try {
                 var root = document.documentElement;
-                // Always add dark class — Villa is dark by default
-                root.classList.add('dark');
-                // Force Villa amber accent
+                // Default to Warm Daylight Bento theme unless user explicitly chose dark/dim
                 root.style.setProperty('--main-accent', 'var(--accent-yellow)');
-                root.style.setProperty('--main-background', 'var(--dark-background)');
-                root.style.setProperty('--main-search-background', 'var(--dark-search-background)');
-                root.style.setProperty('--main-sidebar-background', 'var(--dark-sidebar-background)');
-                // Respect saved theme if user explicitly chose one
+                root.style.setProperty('--main-background', 'var(--light-background)');
+                root.style.setProperty('--main-search-background', 'var(--light-search-background)');
+                root.style.setProperty('--main-sidebar-background', 'var(--light-sidebar-background)');
                 var saved = localStorage.getItem('theme');
-                if (saved === 'light') {
-                  root.classList.remove('dark');
-                  root.style.setProperty('--main-background', 'var(--light-background)');
-                  root.style.setProperty('--main-search-background', 'var(--light-search-background)');
-                  root.style.setProperty('--main-sidebar-background', 'var(--light-sidebar-background)');
+                if (saved === 'dark') {
+                  root.classList.add('dark');
+                  root.style.setProperty('--main-background', 'var(--dark-background)');
+                  root.style.setProperty('--main-search-background', 'var(--dark-search-background)');
+                  root.style.setProperty('--main-sidebar-background', 'var(--dark-sidebar-background)');
                 } else if (saved === 'dim') {
+                  root.classList.add('dark');
                   root.style.setProperty('--main-background', 'var(--dim-background)');
                   root.style.setProperty('--main-search-background', 'var(--dim-search-background)');
                   root.style.setProperty('--main-sidebar-background', 'var(--dim-sidebar-background)');
+                } else {
+                  root.classList.remove('dark');
                 }
                 // Respect saved accent
                 var accent = localStorage.getItem('accent') || 'yellow';

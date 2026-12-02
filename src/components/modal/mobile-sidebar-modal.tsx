@@ -45,14 +45,7 @@ const bottomNavLinks: Readonly<MobileNavLink[]> = [
   {
     href: '/settings',
     linkName: 'Settings and privacy',
-    iconName: 'Cog8ToothIcon',
-    disabled: true
-  },
-  {
-    href: '/help-center',
-    linkName: 'Help center',
-    iconName: 'QuestionMarkCircleIcon',
-    disabled: true
+    iconName: 'Cog8ToothIcon'
   }
 ];
 
@@ -195,9 +188,11 @@ export function MobileSidebarModal({
               iconName='UserIcon'
               linkName='Profile'
             />
-            {topNavLinks.map((linkData) => (
-              <MobileSidebarLink {...linkData} key={linkData.href} />
-            ))}
+            {topNavLinks
+              .filter((l) => !l.disabled)
+              .map((linkData) => (
+                <MobileSidebarLink {...linkData} key={linkData.href} />
+              ))}
           </nav>
           <i className='h-0.5 bg-light-line-reply dark:bg-dark-line-reply' />
           <nav className='flex flex-col'>

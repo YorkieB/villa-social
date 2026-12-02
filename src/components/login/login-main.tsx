@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useAuth } from '@lib/context/auth-context';
 import { CustomIcon } from '@components/ui/custom-icon';
 import { VillaLogo } from '@components/ui/villa-logo';
@@ -21,10 +22,10 @@ export function LoginMain(): JSX.Element {
         <div className='flex flex-col items-center gap-6 p-12'>
           <VillaLogo size={120} />
           <h1
-            className='text-6xl font-black tracking-widest'
+            className='text-5xl font-black tracking-widest'
             style={{ color: '#f59e0b', fontFamily: 'Inter, sans-serif' }}
           >
-            VILLA
+            VILLA SOCIAL
           </h1>
           <p
             className='text-lg font-medium tracking-wide'
@@ -42,10 +43,7 @@ export function LoginMain(): JSX.Element {
       >
         {/* Mobile logo */}
         <i className='mb-0 self-center lg:mb-10 lg:self-auto'>
-          <CustomIcon
-            className='-mt-4 h-6 w-6 text-amber-500 lg:h-12 lg:w-12'
-            iconName='TwitterIcon'
-          />
+          <VillaLogo size={42} />
         </i>
 
         <div className='flex max-w-xs flex-col gap-4 font-inter lg:max-w-none lg:gap-16'>
@@ -59,7 +57,7 @@ export function LoginMain(): JSX.Element {
             className='hidden text-xl font-bold lg:block lg:text-3xl'
             style={{ color: '#E7E9EA' }}
           >
-            Join Villa today.
+            Join Villa Social today.
           </h2>
         </div>
 
@@ -79,25 +77,18 @@ export function LoginMain(): JSX.Element {
               <CustomIcon iconName='GoogleIcon' /> Sign up with Google
             </Button>
 
-            {/* Divider */}
-            <div className='grid w-full grid-cols-[1fr,auto,1fr] items-center gap-2'>
-              <i className='border-b' style={{ borderColor: '#2F3336' }} />
-              <p style={{ color: '#71767B' }}>or</p>
-              <i className='border-b' style={{ borderColor: '#2F3336' }} />
-            </div>
-
-            {/* Email placeholder */}
-            <Button
-              className='cursor-not-allowed font-bold text-white transition hover:brightness-90
-                         active:brightness-75'
-              style={{ backgroundColor: '#f59e0b' }}
-            >
-              Sign up with phone or email
-            </Button>
-
             <p className='text-center text-xs' style={{ color: '#71767B' }}>
-              By signing up, you agree to Villa&apos;s Terms of Service and
-              Privacy Policy.
+              By signing up, you agree to Villa Social&apos;s{' '}
+              <Link href='/terms'>
+                <a className='underline hover:text-amber-400'>
+                  Terms of Service
+                </a>
+              </Link>{' '}
+              and{' '}
+              <Link href='/privacy'>
+                <a className='underline hover:text-amber-400'>Privacy Policy</a>
+              </Link>
+              .
             </p>
           </div>
 

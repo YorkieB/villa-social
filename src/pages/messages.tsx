@@ -498,7 +498,7 @@ export default function MessagesPage(): JSX.Element {
 
   return (
     <>
-      <SEO title='Messages / Villa' />
+      <SEO title='Messages / Villa Social' />
       {showNewDM && (
         <NewDMModal
           currentUser={currentUser}

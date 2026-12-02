@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator } from 'firebase/auth';
-import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
+import { getFirestore, connectFirestoreEmulator, disableNetwork } from 'firebase/firestore';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 import { isUsingEmulator } from '@lib/env';
@@ -25,6 +25,9 @@ function initialize(): Firebase {
   const auth = getAuth(firebaseApp);
   const storage = getStorage(firebaseApp);
   const firestore = getFirestore(firebaseApp);
+  if (process.env.NEXT_PUBLIC_API_KEY === 'demo-api-key') {
+    void disableNetwork(firestore);
+  }
   const functions = getFunctions(firebaseApp);
 
   return { firebaseApp, auth, firestore, storage, functions };

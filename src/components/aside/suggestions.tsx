@@ -20,9 +20,9 @@ import { variants } from './aside-trends';
 export function Suggestions(): JSX.Element {
   const { randomSeed } = useAuth();
 
-  // Kayleigh Merez — KM Music Group admin account
+  // Yorkie Brown — Villa Social admin account
   const { data: adminData, loading: adminLoading } = useDocument(
-    doc(usersCollection, 'hxqrHizX9LcfMq7kqEKrTuSxZrl1'),
+    doc(usersCollection, 'zRnHS9YzSDZvxF5hNsSqXeEw3hu2'),
     { allowNull: true }
   );
 
@@ -36,8 +36,21 @@ export function Suggestions(): JSX.Element {
     { allowNull: true }
   );
 
+  if (process.env.NEXT_PUBLIC_API_KEY === 'demo-api-key') {
+    return (
+      <section className='hover-animation rounded-2xl bg-main-sidebar-background'>
+        <div className='inner:px-4 inner:py-3'>
+          <h2 className='text-xl font-bold'>Who to follow</h2>
+          <p className='text-sm text-light-secondary dark:text-dark-secondary'>
+            Demo mode — friend &amp; community discovery coming next!
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <section className='hover-animation rounded-2xl bg-main-sidebar-background'>
+    <section className='hover-animation rounded-2xl border border-light-border bg-main-sidebar-background shadow-sm dark:border-dark-border'>
       {adminLoading || suggestionsLoading ? (
         <Loading className='flex h-52 items-center justify-center p-4' />
       ) : suggestionsData ? (
@@ -57,7 +70,12 @@ export function Suggestions(): JSX.Element {
           </Link>
         </motion.div>
       ) : (
-        <Error />
+        <div className='inner:px-4 inner:py-3'>
+          <h2 className='text-xl font-bold'>Who to follow</h2>
+          <p className='text-sm text-light-secondary dark:text-dark-secondary'>
+            Invite members to see suggestions here.
+          </p>
+        </div>
       )}
     </section>
   );

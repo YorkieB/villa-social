@@ -40,6 +40,7 @@ export async function checkUsernameAvailability(
 export async function getCollectionCount<T>(
   collection: Query<T>
 ): Promise<number> {
+  if (process.env.NEXT_PUBLIC_API_KEY === 'demo-api-key') return 0;
   const snapshot = await getCountFromServer(collection);
   return snapshot.data().count;
 }

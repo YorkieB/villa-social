@@ -10,7 +10,8 @@ import {
   getDoc,
   setDoc,
   onSnapshot,
-  serverTimestamp
+  serverTimestamp,
+  Timestamp
 } from 'firebase/firestore';
 import { auth } from '@lib/firebase/app';
 import {
@@ -44,15 +45,44 @@ type AuthContextProviderProps = {
   children: ReactNode;
 };
 
+const IS_DEMO_MODE = process.env.NEXT_PUBLIC_API_KEY === 'demo-api-key';
+
+const DEMO_TS = Timestamp.fromMillis(1764691200000);
+
+const DEMO_USER: User = {
+  id: 'demo-user-kayleigh',
+  bio: 'Guitarist, songwriter & founder of KM Records. Building Villa Social for real music friendships.',
+  name: 'Kayleigh Merez',
+  theme: 'dark',
+  accent: 'orange',
+  website: 'https://kmrecords.uk',
+  location: 'Penzance, Cornwall',
+  username: 'kayleighmerez',
+  photoURL: '/villa-avatar.svg',
+  verified: true,
+  following: ['demo-leah', 'demo-sarah'],
+  followers: ['demo-leah', 'demo-sarah', 'demo-sam'],
+  createdAt: DEMO_TS,
+  updatedAt: DEMO_TS,
+  totalTweets: 3,
+  totalPhotos: 0,
+  pinnedTweet: null,
+  coverPhotoURL: null,
+  isPrivate: false
+};
+
 export function AuthContextProvider({
   children
 }: AuthContextProviderProps): JSX.Element {
-  const [user, setUser] = useState<User | null>(null);
-  const [userBookmarks, setUserBookmarks] = useState<Bookmark[] | null>(null);
+  const [user, setUser] = useState<User | null>(IS_DEMO_MODE ? DEMO_USER : null);
+  const [userBookmarks, setUserBookmarks] = useState<Bookmark[] | null>(
+    IS_DEMO_MODE ? [] : null
+  );
   const [error, setError] = useState<Error | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!IS_DEMO_MODE);
 
   useEffect(() => {
+    if (IS_DEMO_MODE) return;
     const manageUser = async (authUser: AuthUser): Promise<void> => {
       const { uid, displayName, photoURL } = authUser;
 
@@ -78,11 +108,11 @@ export function AuthContextProvider({
           id: uid,
           bio: null,
           name: displayName as string,
-          theme: 'dark',
+          theme: 'light',
           accent: 'yellow',
           website: null,
           location: null,
-          photoURL: photoURL ?? '/assets/twitter-avatar.jpg',
+          photoURL: photoURL ?? '/villa-avatar.svg',
           username: randomUsername,
           verified: false,
           following: [],
@@ -135,7 +165,7 @@ export function AuthContextProvider({
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (IS_DEMO_MODE || !user) return;
 
     const { id } = user;
 

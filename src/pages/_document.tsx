@@ -2,8 +2,8 @@ import { Html, Head, Main, NextScript } from 'next/document';
 
 export default function Document(): JSX.Element {
   return (
-    // Villa defaults to dark mode — class set server-side to prevent flash of white
-    <Html lang='en' className='dark'>
+    // Villa Social defaults to Warm Daylight Bento theme
+    <Html lang='en'>
       <Head />
       <body>
         <Main />

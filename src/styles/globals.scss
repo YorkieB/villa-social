@@ -12,37 +12,37 @@
        Font: Satoshi (Fontshare CDN)
     ────────────────────────────────────────────────────────── */
 
-    /* Default theme tokens (dark) */
-    --main-background: var(--dark-background);
-    --main-search-background: var(--dark-search-background);
-    --main-sidebar-background: var(--dark-sidebar-background);
-    --main-accent: var(--accent-teal);
-    --main-primary: var(--dark-primary);
-    --main-secondary: var(--dark-secondary-text);
-    --main-border: var(--dark-border-color);
+    /* Default theme tokens (Warm Daylight Bento) */
+    --main-background: var(--light-background);
+    --main-search-background: var(--light-search-background);
+    --main-sidebar-background: var(--light-sidebar-background);
+    --main-accent: var(--accent-yellow);
+    --main-primary: var(--light-primary);
+    --main-secondary: var(--light-secondary-text);
+    --main-border: var(--light-border-color);
 
     /* ── Dark palette (warm near-black) ── */
     --dark-background: 23 22 20; /* #171614 */
     --dim-background: 28 27 25; /* #1C1B19 */
-    --light-background: 247 246 242; /* #F7F6F2 warm white */
+    --light-background: 246 243 238; /* #F6F3EE warm cream linen */
 
     --dark-search-background: 32 31 29; /* #201F1D */
     --dim-search-background: 38 37 35; /* #262523 */
-    --light-search-background: 239 238 235;
+    --light-search-background: 255 255 255;
 
-    --dark-sidebar-background: 23 22 20 / 0%;
-    --dim-sidebar-background: 28 27 25 / 0%;
-    --light-sidebar-background: 247 246 242 / 0%;
+    --dark-sidebar-background: 32 31 29;
+    --dim-sidebar-background: 38 37 35;
+    --light-sidebar-background: 255 255 255; /* crisp white bento panels */
 
     /* ── Text ── */
     --dark-primary: 205 204 202; /* #CDCCCA */
     --dark-secondary-text: 121 120 118; /* #797876 */
-    --light-primary: 40 37 29; /* #28251D */
-    --light-secondary-text: 100 96 88; /* #646058 */
+    --light-primary: 31 26 23; /* #1F1A17 espresso */
+    --light-secondary-text: 107 98 90; /* #6B625A */
 
     /* ── Borders ── */
     --dark-border-color: 57 56 54; /* #393836 */
-    --light-border-color: 212 209 202; /* #D4D1CA */
+    --light-border-color: 229 223 213; /* #E5DFD5 warm stone */
 
     /* ── Reply thread line ── */
     --dark-line-reply: 57 56 54;

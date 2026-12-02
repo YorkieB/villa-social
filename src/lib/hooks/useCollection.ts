@@ -46,8 +46,10 @@ export function useCollection<T>(
 
   const { includeUser, allowNull, disabled, preserve } = options ?? {};
 
+const IS_DEMO_MODE = process.env.NEXT_PUBLIC_API_KEY === 'demo-api-key';
+
   useEffect(() => {
-    if (disabled) {
+    if (disabled || IS_DEMO_MODE) {
       setLoading(false);
       return;
     }

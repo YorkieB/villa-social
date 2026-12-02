@@ -8,8 +8,8 @@ export default function Login(): JSX.Element {
   return (
     <div className='grid min-h-screen grid-rows-[1fr,auto]'>
       <SEO
-        title='Villa — Your place in the music'
-        description='Join Villa by KM Music Group. Your place in the music.'
+        title='Villa Social — Your place in the music'
+        description='Join Villa Social by KM Music Group. Your place in the music.'
       />
       <LoginMain />
       <LoginFooter />

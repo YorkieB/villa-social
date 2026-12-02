@@ -285,7 +285,7 @@ export function InputOptions({
 
           <Button
             type='submit'
-            className='accent-tab bg-main-accent px-4 py-1.5 font-bold text-white
+            className='accent-tab rounded-xl bg-main-accent px-5 py-2 text-sm font-bold text-white shadow-sm
                        enabled:hover:bg-main-accent/90 enabled:active:bg-main-accent/75'
             disabled={!isValidTweet}
           >

@@ -13,8 +13,10 @@ export function Aside({ children }: AsideProps): JSX.Element | null {
   if (width < 1024) return null;
 
   return (
-    <aside className='flex w-96 flex-col gap-4 px-4 py-3 pt-1'>
-      <SearchBar />
+    <aside className='flex w-80 shrink-0 flex-col gap-4 lg:w-[330px]'>
+      <div className='rounded-2xl border border-light-border bg-main-sidebar-background p-2 shadow-sm dark:border-dark-border'>
+        <SearchBar />
+      </div>
       {children}
       <AsideFooter />
     </aside>

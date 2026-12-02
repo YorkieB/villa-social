@@ -61,7 +61,7 @@ export function useInfiniteScroll<T>(
   );
 
   useEffect(() => {
-    const checkLimit = tweetsSize ? tweetsLimit >= tweetsSize : false;
+    const checkLimit = tweetsSize !== null ? tweetsLimit >= tweetsSize : false;
     setReachedLimit(checkLimit);
   }, [tweetsSize, tweetsLimit]);
 

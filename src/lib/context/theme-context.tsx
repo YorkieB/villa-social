@@ -24,42 +24,34 @@ type ThemeContextProviderProps = {
 // explicitly chosen a v2-era preference. We track this with a localStorage
 // flag 'villa_v2_migrated'. Once set, we respect their choice.
 
-const MIGRATION_KEY = 'villa_v2_migrated';
+const MIGRATION_KEY = 'villa_bento_daylight_v3';
 
-/** Remap legacy accent values to Villa v2 equivalents */
+/** Remap legacy accent values to Villa Social Bento Daylight equivalents */
 function migrateAccent(accent: Accent | null): Accent {
-  if (!accent) return 'teal';
-  // Blue was the old Twitter-style default — remap to teal
-  if (accent === 'blue') return 'teal';
+  if (!accent || accent === 'blue') return 'yellow';
   return accent;
 }
 
-/** Remap legacy theme values — light → dark for first-time migration */
-function migrateTheme(theme: Theme | null): Theme {
-  if (!theme) return 'dark';
-  // Light was the old Twitter-style default — remap to dark
-  if (theme === 'light') return 'dark';
-  return theme;
+/** Default to Warm Bento Daylight ('light') on initial v3 migration */
+function migrateTheme(_theme: Theme | null): Theme {
+  return 'light';
 }
 
 function setInitialTheme(): Theme {
-  if (typeof window === 'undefined') return 'dark';
+  if (typeof window === 'undefined') return 'light';
 
-  // If already migrated, respect saved preference
   if (localStorage.getItem(MIGRATION_KEY)) {
     const saved = localStorage.getItem('theme') as Theme | null;
-    return saved ?? 'dark';
+    return saved ?? 'light';
   }
 
-  // First visit post-v2: migrate and mark done
-  const saved = localStorage.getItem('theme') as Theme | null;
-  const migrated = migrateTheme(saved);
+  const migrated = migrateTheme(null);
   localStorage.setItem('theme', migrated);
   return migrated;
 }
 
 function setInitialAccent(): Accent {
-  if (typeof window === 'undefined') return 'teal';
+  if (typeof window === 'undefined') return 'yellow';
 
   // If already migrated, respect saved preference
   if (localStorage.getItem(MIGRATION_KEY)) {

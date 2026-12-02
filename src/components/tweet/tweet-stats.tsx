@@ -86,12 +86,12 @@ export function TweetStats({
       )}
       <div
         className={cn(
-          'flex text-light-secondary inner:outline-none dark:text-dark-secondary',
+          'flex items-center gap-2 text-light-secondary inner:outline-none dark:text-dark-secondary',
           viewTweet ? 'justify-around py-2' : 'max-w-md justify-between'
         )}
       >
         <TweetOption
-          className='hover:text-main-accent focus-visible:text-main-accent'
+          className='rounded-full border border-light-border px-2.5 py-0.5 hover:border-main-accent/40 hover:text-main-accent focus-visible:text-main-accent dark:border-dark-border'
           iconClassName='group-hover:bg-main-accent/10 group-active:bg-main-accent/20 
                          group-focus-visible:bg-main-accent/10 group-focus-visible:ring-main-accent/80'
           tip='Reply'
@@ -104,12 +104,12 @@ export function TweetStats({
         />
         <TweetOption
           className={cn(
-            'hover:text-accent-green focus-visible:text-accent-green',
-            tweetIsRetweeted && 'text-accent-green [&>i>svg]:[stroke-width:2px]'
+            'rounded-full border border-light-border px-2.5 py-0.5 hover:border-accent-green/40 hover:text-accent-green focus-visible:text-accent-green dark:border-dark-border',
+            tweetIsRetweeted && 'border-accent-green/40 bg-accent-green/10 text-accent-green [&>i>svg]:[stroke-width:2px]'
           )}
           iconClassName='group-hover:bg-accent-green/10 group-active:bg-accent-green/20
                          group-focus-visible:bg-accent-green/10 group-focus-visible:ring-accent-green/80'
-          tip={tweetIsRetweeted ? 'Undo Retweet' : 'Retweet'}
+          tip={tweetIsRetweeted ? 'Undo Repost' : 'Repost'}
           move={tweetMove}
           stats={currentTweets}
           iconName='ArrowPathRoundedSquareIcon'
@@ -122,8 +122,8 @@ export function TweetStats({
         />
         <TweetOption
           className={cn(
-            'hover:text-accent-pink focus-visible:text-accent-pink',
-            tweetIsLiked && 'text-accent-pink [&>i>svg]:fill-accent-pink'
+            'rounded-full border border-light-border px-2.5 py-0.5 hover:border-accent-pink/40 hover:text-accent-pink focus-visible:text-accent-pink dark:border-dark-border',
+            tweetIsLiked && 'border-accent-pink/40 bg-accent-pink/10 text-accent-pink [&>i>svg]:fill-accent-pink'
           )}
           iconClassName='group-hover:bg-accent-pink/10 group-active:bg-accent-pink/20
                          group-focus-visible:bg-accent-pink/10 group-focus-visible:ring-accent-pink/80'
