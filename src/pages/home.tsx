@@ -36,6 +36,40 @@ import type { FeedMode, FeedPreferences, RankedTweet } from '@lib/types/algorith
 const IS_DEMO_MODE = process.env.NEXT_PUBLIC_API_KEY === 'demo-api-key';
 const DEMO_TS = Timestamp.fromMillis(1764691200000);
 
+const DEMO_FLAGGED_POST: TweetWithUser = {
+  id: 'demo-flagged-scam-preview',
+  text: 'One click can save our demo! Help if u can pls: www.chuffed.org/project/demo-example @kmradiouk @user1 @user2 @user3 @user4 @user5',
+  images: null,
+  parent: null,
+  userLikes: [],
+  createdBy: 'demo-scam-example',
+  createdAt: DEMO_TS,
+  updatedAt: null,
+  userReplies: 0,
+  userRetweets: [],
+  user: {
+    id: 'demo-scam-example',
+    bio: 'Example flagged account (demo preview).',
+    name: 'Ønє Clíck Dєmo',
+    theme: 'light',
+    accent: 'orange',
+    website: null,
+    location: 'Unknown',
+    username: 'demo_flagged_example',
+    photoURL: '/villa-avatar.svg',
+    verified: false,
+    following: [],
+    followers: [],
+    createdAt: DEMO_TS,
+    updatedAt: DEMO_TS,
+    totalTweets: 1,
+    totalPhotos: 0,
+    pinnedTweet: null,
+    coverPhotoURL: null,
+    isPrivate: false
+  }
+};
+
 const DEMO_TWEETS: TweetWithUser[] = [
   {
     id: 'demo-1',
@@ -151,6 +185,7 @@ export default function Home(): JSX.Element {
   const [topicInput, setTopicInput] = useState('');
   const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [reportedTweetIds, setReportedTweetIds] = useState<string[]>([]);
+  const [showFlaggedPreview, setShowFlaggedPreview] = useState(true);
 
   useEffect(() => {
     setMounted(true);
@@ -227,8 +262,31 @@ export default function Home(): JSX.Element {
             : undefined
         }));
     }
-    return rankEthicalFeed(rawData, user, feedPrefs);
-  }, [feedTab, rawData, user, feedPrefs]);
+    const ranked = rankEthicalFeed(rawData, user, feedPrefs);
+    const flaggedVisible =
+      showFlaggedPreview &&
+      !blockedIds.includes(DEMO_FLAGGED_POST.createdBy) &&
+      !reportedTweetIds.includes(DEMO_FLAGGED_POST.id);
+    return flaggedVisible
+      ? [
+          ...ranked,
+          {
+            ...DEMO_FLAGGED_POST,
+            algorithmReason: feedPrefs.showWhySeeingThis
+              ? 'Safety Demo · Auto-shielded example'
+              : undefined
+          }
+        ]
+      : ranked;
+  }, [
+    feedTab,
+    rawData,
+    user,
+    feedPrefs,
+    showFlaggedPreview,
+    blockedIds,
+    reportedTweetIds
+  ]);
 
   const loading = IS_DEMO_MODE ? !mounted : liveLoading;
 
@@ -361,6 +419,16 @@ export default function Home(): JSX.Element {
                     onChange={(e) =>
                       updatePrefs({ audioCraftBoost: e.target.checked })
                     }
+                    className='h-4 w-4 accent-main-accent'
+                  />
+                </label>
+
+                <label className='mt-2 flex cursor-pointer items-center justify-between text-xs font-semibold'>
+                  <span>Show flagged post demo</span>
+                  <input
+                    type='checkbox'
+                    checked={showFlaggedPreview}
+                    onChange={(e) => setShowFlaggedPreview(e.target.checked)}
                     className='h-4 w-4 accent-main-accent'
                   />
                 </label>
