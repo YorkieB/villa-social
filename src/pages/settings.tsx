@@ -5,6 +5,7 @@
 /* eslint-disable curly */
 /* eslint-disable import/no-duplicates */
 import { useState, useCallback, useEffect } from 'react';
+import Link from 'next/link';
 import {
   updatePassword,
   reauthenticateWithCredential,
@@ -344,7 +345,7 @@ const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
 ];
 
 export default function SettingsPage(): JSX.Element {
-  const { user, signOut } = useAuth();
+  const { user, isAdmin, signOut } = useAuth();
   const currentUser = user as User;
   const [activeTab, setActiveTab] = useState<SettingsTab>('account');
   const [prefs, setPrefs] = useState<VillaPrefs>(DEFAULT_PREFS);
@@ -927,6 +928,22 @@ export default function SettingsPage(): JSX.Element {
                   }}
                 />
               )}
+              <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-light-border bg-main-background/70 p-3 dark:border-dark-border'>
+                <div>
+                  <p className='text-xs font-extrabold'>
+                    Trust &amp; Safety {isAdmin ? 'Moderation Queue' : 'Overview'}
+                  </p>
+                  <p className='text-[11px] text-secondary'>
+                    Manage blocked accounts, automated anti-scam rules
+                    {isAdmin ? ', and reported posts' : ''}.
+                  </p>
+                </div>
+                <Link href='/safety'>
+                  <a className='rounded-full border border-main-accent/40 bg-main-accent/10 px-4 py-1.5 text-xs font-bold text-main-accent hover:bg-main-accent/20'>
+                    Open Trust &amp; Safety
+                  </a>
+                </Link>
+              </div>
             </Section>
             <Section
               title='Audience, tagging &amp; DMs'
@@ -1643,6 +1660,23 @@ export default function SettingsPage(): JSX.Element {
                 <option>Evenings</option>
                 <option>The Late Show (Jake Ellis)</option>
               </select>
+            </Row>
+            <Row label='Fediverse (ActivityPub)'>
+              <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-light-border bg-main-background/70 p-3 dark:border-dark-border'>
+                <div>
+                  <p className='text-xs font-extrabold'>
+                    Open Fediverse Sharing (@{currentUser?.username}@villasocial.uk)
+                  </p>
+                  <p className='text-[11px] text-secondary'>
+                    Connect with Mastodon, Threads, and Pixelfed via ActivityPub &amp; WebFinger.
+                  </p>
+                </div>
+                <Link href='/fediverse'>
+                  <a className='rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white hover:brightness-95'>
+                    Manage Fediverse
+                  </a>
+                </Link>
+              </div>
             </Row>
             <Row label='Your music &amp; vibe tags'>
               <div className='flex flex-wrap gap-2'>

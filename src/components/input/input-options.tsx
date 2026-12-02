@@ -296,33 +296,6 @@ export function InputOptions({
             <HeroIcon className='h-5 w-5' iconName='MapPinIcon' />
             <ToolTip tip='Location' modal={modal} />
           </Button>
-
-          {!reply && onContentRatingChange && (
-            <button
-              type='button'
-              onClick={() => {
-                const next: ContentRating =
-                  contentRating === 'general'
-                    ? 'explicit'
-                    : contentRating === 'explicit'
-                      ? 'mature_18'
-                      : 'general';
-                onContentRatingChange(next);
-              }}
-              title='Set post age / content rating'
-              className={`ml-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                contentRating === 'general'
-                  ? 'border-light-border bg-main-background text-light-secondary hover:border-main-accent/40 dark:border-dark-border'
-                  : 'border-amber-500/50 bg-amber-500/15 text-amber-800 dark:text-amber-300'
-              }`}
-            >
-              {contentRating === 'general'
-                ? 'All Ages'
-                : contentRating === 'explicit'
-                  ? 'Explicit'
-                  : '18+ Mature'}
-            </button>
-          )}
         </div>
 
         <div className='flex shrink-0 items-center gap-2'>

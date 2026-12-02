@@ -61,11 +61,6 @@ const navLinks: Readonly<NavLink[]> = [
     iconName: 'DocumentTextIcon'
   },
   {
-    href: '/fediverse',
-    linkName: 'Fediverse',
-    iconName: 'GlobeAltIcon'
-  },
-  {
     href: '/lists',
     linkName: 'Lists',
     iconName: 'Bars3BottomLeftIcon',
@@ -127,13 +122,6 @@ export function Sidebar(): JSX.Element {
               .map(({ ...linkData }) => (
                 <SidebarLink {...linkData} key={linkData.href} />
               ))}
-            {isAdmin && (
-              <SidebarLink
-                href='/safety'
-                linkName='Safety'
-                iconName='ShieldCheckIcon'
-              />
-            )}
             <SidebarLink
               href={`/user/${username}`}
               username={username}
