@@ -61,6 +61,11 @@ const navLinks: Readonly<NavLink[]> = [
     iconName: 'DocumentTextIcon'
   },
   {
+    href: '/fediverse',
+    linkName: 'Fediverse',
+    iconName: 'GlobeAltIcon'
+  },
+  {
     href: '/lists',
     linkName: 'Lists',
     iconName: 'Bars3BottomLeftIcon',

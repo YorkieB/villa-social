@@ -77,6 +77,41 @@ const DEMO_FLAGGED_POST: TweetWithUser = {
   }
 };
 
+const DEMO_18PLUS_POST: TweetWithUser = {
+  id: 'demo-18plus-preview',
+  text: 'Late-night studio outtakes & uncensored tour stories (18+ / Explicit Demo).',
+  contentRating: 'mature_18',
+  images: null,
+  parent: null,
+  userLikes: [],
+  createdBy: 'demo-adult-creator',
+  createdAt: DEMO_TS,
+  updatedAt: null,
+  userReplies: 0,
+  userRetweets: [],
+  user: {
+    id: 'demo-adult-creator',
+    bio: 'Example 18+ creator account (demo preview).',
+    name: 'Midnight Studio (18+ Demo)',
+    theme: 'light',
+    accent: 'orange',
+    website: null,
+    location: 'London, UK',
+    username: 'demo_18plus_example',
+    photoURL: '/villa-avatar.svg',
+    verified: false,
+    following: [],
+    followers: ['f1'],
+    createdAt: DEMO_TS,
+    updatedAt: DEMO_TS,
+    totalTweets: 4,
+    totalPhotos: 0,
+    pinnedTweet: null,
+    coverPhotoURL: null,
+    isPrivate: false
+  }
+};
+
 const DEMO_TWEETS: TweetWithUser[] = [
   {
     id: 'demo-1',
@@ -296,17 +331,29 @@ export default function Home(): JSX.Element {
       showFlaggedPreview &&
       !blockedIds.includes(DEMO_FLAGGED_POST.createdBy) &&
       !reportedTweetIds.includes(DEMO_FLAGGED_POST.id);
-    return flaggedVisible
-      ? [
-          ...ranked,
-          {
-            ...DEMO_FLAGGED_POST,
-            algorithmReason: feedPrefs.showWhySeeingThis
-              ? 'Safety Demo · Auto-shielded example'
-              : undefined
-          }
-        ]
-      : ranked;
+    const adultDemoVisible =
+      showFlaggedPreview &&
+      !blockedIds.includes(DEMO_18PLUS_POST.createdBy) &&
+      !reportedTweetIds.includes(DEMO_18PLUS_POST.id);
+
+    const extras: RankedTweet[] = [];
+    if (flaggedVisible) {
+      extras.push({
+        ...DEMO_FLAGGED_POST,
+        algorithmReason: feedPrefs.showWhySeeingThis
+          ? 'Safety Demo · Auto-shielded scam example'
+          : undefined
+      });
+    }
+    if (adultDemoVisible) {
+      extras.push({
+        ...DEMO_18PLUS_POST,
+        algorithmReason: feedPrefs.showWhySeeingThis
+          ? 'Age-Check Demo · 18+ Shielded (Adults only)'
+          : undefined
+      });
+    }
+    return extras.length ? [...ranked, ...extras] : ranked;
   }, [
     feedTab,
     rawData,
