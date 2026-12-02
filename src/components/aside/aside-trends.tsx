@@ -42,8 +42,12 @@ export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
           )}
           {trends
             .slice(0, inTrendsPage ? trends.length : 5)
-            .map(({ name, query, tweet_volume, url }, idx) => (
-              <Link href={url} key={query}>
+            .map(({ name, query, tweet_volume, url }, idx) => {
+              const targetHref = name.startsWith('#')
+                ? `/hashtag/${encodeURIComponent(name.slice(1))}`
+                : `/hashtag/${encodeURIComponent(name.replace(/\s+/g, ''))}`;
+              return (
+              <Link href={targetHref || url} key={query}>
                 <a className='hover-animation accent-tab hover-card relative flex items-center justify-between gap-2 border-t border-light-border/60 dark:border-dark-border/60'>
                   <span className='flex items-center gap-2.5 truncate'>
                     <span
@@ -61,7 +65,8 @@ export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
                   )}
                 </a>
               </Link>
-            ))}
+              );
+            })}
           {!inTrendsPage && (
             <Link
               href='/trends'

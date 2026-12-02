@@ -21,7 +21,7 @@ export function RichPostText({
         if (part.startsWith('#') && part.length > 1) {
           const tag = part.slice(1);
           return (
-            <Link href={`/home?tag=${encodeURIComponent(tag)}`} key={idx}>
+            <Link href={`/hashtag/${encodeURIComponent(tag)}`} key={idx}>
               <a
                 onClick={(e) => e.stopPropagation()}
                 className='font-semibold text-main-accent hover:underline'
