@@ -40,7 +40,7 @@ export function EmojiPicker({
   return (
     <div
       ref={ref}
-      className='absolute bottom-12 left-0 z-50 rounded-2xl shadow-xl'
+      className='absolute top-10 left-0 z-50 rounded-2xl border border-light-border bg-main-sidebar-background shadow-xl dark:border-dark-border'
     >
       <EmojiPickerLib
         onEmojiClick={handleEmojiClick}

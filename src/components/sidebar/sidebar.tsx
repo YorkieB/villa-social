@@ -82,7 +82,7 @@ export function Sidebar(): JSX.Element {
     >
       <Modal
         className='flex items-start justify-center'
-        modalClassName='bg-main-sidebar-background rounded-2xl max-w-xl w-full mt-8 overflow-hidden border border-light-border dark:border-dark-border'
+        modalClassName='bg-main-sidebar-background rounded-2xl max-w-xl w-full mt-8 overflow-visible border border-light-border dark:border-dark-border'
         open={open}
         closeModal={closeModal}
       >

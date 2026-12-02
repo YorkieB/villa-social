@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import TextArea from 'react-textarea-autosize';
 import { motion } from 'framer-motion';
 import { useModal } from '@lib/hooks/useModal';
@@ -70,6 +70,10 @@ export function InputForm({
   handleImageUpload
 }: InputFormProps): JSX.Element {
   const { open, openModal, closeModal } = useModal();
+  const [audience, setAudience] = useState<'Everyone' | 'Connected' | 'Circle Members'>('Everyone');
+  const [showAudienceMenu, setShowAudienceMenu] = useState(false);
+  const [replyRule, setReplyRule] = useState<'Everyone can reply' | 'Connected people' | 'Only people you mention'>('Everyone can reply');
+  const [showReplyMenu, setShowReplyMenu] = useState(false);
 
   useEffect(() => handleShowHideNav(true), []);
 
@@ -128,16 +132,51 @@ export function InputForm({
       </Modal>
       <div className='flex flex-col gap-6'>
         {isVisibilityShown && (
-          <motion.button
-            type='button'
-            className='custom-button accent-tab accent-bg-tab flex cursor-not-allowed items-center gap-1
-                       self-start border border-light-line-reply py-0 px-3 text-main-accent
-                       hover:bg-main-accent/10 active:bg-main-accent/20 dark:border-light-secondary'
-            {...fromTop}
-          >
-            <p className='font-bold'>Everyone</p>
-            <HeroIcon className='h-4 w-4' iconName='ChevronDownIcon' />
-          </motion.button>
+          <div className='relative self-start'>
+            <motion.button
+              type='button'
+              onClick={() => {
+                setShowAudienceMenu((v) => !v);
+                setShowReplyMenu(false);
+              }}
+              className='custom-button accent-tab accent-bg-tab flex cursor-pointer items-center gap-1
+                         border border-light-line-reply py-0.5 px-3 text-main-accent
+                         hover:bg-main-accent/10 active:bg-main-accent/20 dark:border-light-secondary'
+              {...fromTop}
+            >
+              <p className='font-bold'>{audience}</p>
+              <HeroIcon className='h-4 w-4' iconName='ChevronDownIcon' />
+            </motion.button>
+            {showAudienceMenu && (
+              <div className='absolute left-0 top-full z-50 mt-1.5 w-48 rounded-2xl border border-light-border bg-main-sidebar-background p-1.5 shadow-xl dark:border-dark-border'>
+                <p className='px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-light-secondary'>
+                  Choose audience
+                </p>
+                {(['Everyone', 'Connected', 'Circle Members'] as const).map(
+                  (opt) => (
+                    <button
+                      key={opt}
+                      type='button'
+                      onClick={() => {
+                        setAudience(opt);
+                        setShowAudienceMenu(false);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs font-bold transition-colors hover:bg-main-accent/10 ${
+                        audience === opt
+                          ? 'text-main-accent'
+                          : 'text-light-primary dark:text-dark-primary'
+                      }`}
+                    >
+                      <span>{opt}</span>
+                      {audience === opt && (
+                        <HeroIcon className='h-3.5 w-3.5' iconName='CheckIcon' />
+                      )}
+                    </button>
+                  )
+                )}
+              </div>
+            )}
+          </div>
         )}
         <div className='flex items-center gap-3'>
           <TextArea
@@ -170,17 +209,55 @@ export function InputForm({
       {children}
       {isVisibilityShown && (
         <motion.div
-          className='flex border-b border-light-border pb-2 dark:border-dark-border'
+          className='relative flex border-b border-light-border pb-2 dark:border-dark-border'
           {...fromBottom}
         >
           <button
             type='button'
-            className='custom-button accent-tab accent-bg-tab flex cursor-not-allowed items-center gap-1 py-0
+            onClick={() => {
+              setShowReplyMenu((v) => !v);
+              setShowAudienceMenu(false);
+            }}
+            className='custom-button accent-tab accent-bg-tab flex cursor-pointer items-center gap-1 py-0.5
                        px-3 text-main-accent hover:bg-main-accent/10 active:bg-main-accent/20'
           >
             <HeroIcon className='h-4 w-4' iconName='GlobeAmericasIcon' />
-            <p className='font-bold'>Everyone can reply</p>
+            <p className='font-bold'>{replyRule}</p>
+            <HeroIcon className='h-3.5 w-3.5' iconName='ChevronDownIcon' />
           </button>
+          {showReplyMenu && (
+            <div className='absolute left-0 top-full z-50 mt-1 w-56 rounded-2xl border border-light-border bg-main-sidebar-background p-1.5 shadow-xl dark:border-dark-border'>
+              <p className='px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-light-secondary'>
+                Who can reply?
+              </p>
+              {(
+                [
+                  'Everyone can reply',
+                  'Connected people',
+                  'Only people you mention'
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt}
+                  type='button'
+                  onClick={() => {
+                    setReplyRule(opt);
+                    setShowReplyMenu(false);
+                  }}
+                  className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs font-bold transition-colors hover:bg-main-accent/10 ${
+                    replyRule === opt
+                      ? 'text-main-accent'
+                      : 'text-light-primary dark:text-dark-primary'
+                  }`}
+                >
+                  <span>{opt}</span>
+                  {replyRule === opt && (
+                    <HeroIcon className='h-3.5 w-3.5' iconName='CheckIcon' />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
         </motion.div>
       )}
     </div>

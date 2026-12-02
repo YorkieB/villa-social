@@ -175,8 +175,8 @@ export function InputOptions({
         </div>
       )}
 
-      <div className='flex justify-between'>
-        <div className='relative flex text-main-accent xs:[&>button:nth-child(n+6)]:hidden md:[&>button]:!block [&>button:nth-child(n+4)]:hidden'>
+      <div className='flex items-center justify-between gap-2'>
+        <div className='relative flex items-center gap-0.5 text-main-accent xs:[&>button:nth-child(n+6)]:hidden md:[&>button]:!flex [&>button:nth-child(n+4)]:hidden'>
           <input
             className='hidden'
             type='file'
@@ -217,9 +217,9 @@ export function InputOptions({
           )}
 
           {/* GIF */}
-          <div className='relative'>
+          <div className='relative flex items-center'>
             <Button
-              className='accent-tab accent-bg-tab group relative rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
+              className='accent-tab accent-bg-tab group relative flex h-9 w-9 items-center justify-center rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
               onClick={() => {
                 setShowGif((v) => !v);
                 setShowEmoji(false);
@@ -250,9 +250,9 @@ export function InputOptions({
           )}
 
           {/* Emoji */}
-          <div className='relative'>
+          <div className='relative flex items-center'>
             <Button
-              className='accent-tab accent-bg-tab group relative rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
+              className='accent-tab accent-bg-tab group relative flex h-9 w-9 items-center justify-center rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
               onClick={() => {
                 setShowEmoji((v) => !v);
                 setShowGif(false);

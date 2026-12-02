@@ -78,12 +78,20 @@ export function ThemeContextProvider({
   const { user } = useAuth();
   const { id: userId, theme: userTheme, accent: userAccent } = user ?? {};
 
-  // Sync from Firebase — apply migration before trusting saved values
+  // Sync from Firebase — only migrate on first pre-v3 visit
   useEffect(() => {
     if (user && userTheme) {
+      if (typeof window !== 'undefined' && localStorage.getItem(MIGRATION_KEY)) {
+        setTheme(userTheme);
+        localStorage.setItem('theme', userTheme);
+        return;
+      }
       const migrated = migrateTheme(userTheme);
       setTheme(migrated);
-      // If migration changed the value, persist it back to Firebase
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('theme', migrated);
+        localStorage.setItem(MIGRATION_KEY, '1');
+      }
       if (migrated !== userTheme) {
         void updateUserTheme(user.id, { theme: migrated });
       }
