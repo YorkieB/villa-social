@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import cn from 'clsx';
 import { useWindow } from '@lib/context/window-context';
@@ -44,8 +45,16 @@ export function UserTooltip({
   coverPhotoURL
 }: UserTooltipProps): JSX.Element {
   const { isMobile } = useWindow();
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [alignRight, setAlignRight] = useState(false);
 
   if (isMobile || modal) return <>{children}</>;
+
+  const handleMouseEnter = (): void => {
+    const rect = wrapperRef.current?.getBoundingClientRect();
+    if (!rect || typeof window === 'undefined') return;
+    setAlignRight(rect.left + 300 > window.innerWidth);
+  };
 
   const userLink = `/user/${username}`;
 
@@ -56,6 +65,8 @@ export function UserTooltip({
 
   return (
     <div
+      ref={wrapperRef}
+      onMouseEnter={handleMouseEnter}
       className={cn(
         'group relative self-start text-light-primary dark:text-dark-primary',
         avatar ? '[&>div]:translate-y-2' : 'grid [&>div]:translate-y-7'
@@ -63,10 +74,13 @@ export function UserTooltip({
     >
       {children}
       <div
-        className='menu-container invisible absolute left-0 top-full z-50 mt-2 w-72 rounded-2xl 
-                   border border-light-border bg-main-sidebar-background shadow-xl
-                   opacity-0 [transition:visibility_0ms_ease_400ms,opacity_200ms_ease_200ms] group-hover:visible 
-                   group-hover:opacity-100 group-hover:delay-500 dark:border-dark-border'
+        className={cn(
+          `menu-container invisible absolute top-full z-50 mt-2 w-72 rounded-2xl 
+           border border-light-border bg-main-sidebar-background shadow-xl
+           opacity-0 [transition:visibility_0ms_ease_400ms,opacity_200ms_ease_200ms] group-hover:visible 
+           group-hover:opacity-100 group-hover:delay-500 dark:border-dark-border`,
+          alignRight ? 'right-0' : 'left-0'
+        )}
       >
         <div className='flex flex-col gap-3 p-4'>
           <div className='flex flex-col gap-2'>
@@ -89,7 +103,7 @@ export function UserTooltip({
               )}
             </div>
             <div className='flex flex-col items-start gap-2'>
-              <div className='mb-6'>
+              <div className='mb-8'>
                 <UserAvatar
                   className='absolute -translate-y-1/2 bg-main-background p-1 
                              hover:brightness-100 [&>figure>span]:[transition:200ms]
