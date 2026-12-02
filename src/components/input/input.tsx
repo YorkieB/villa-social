@@ -15,6 +15,7 @@ import { useAuth } from '@lib/context/auth-context';
 import { sleep } from '@lib/utils';
 import { getImagesData } from '@lib/validation';
 import { UserAvatar } from '@components/user/user-avatar';
+import { HeroIcon } from '@components/ui/hero-icon';
 import { InputForm, fromTop } from './input-form';
 import { ImagePreview } from './image-preview';
 import { InputOptions } from './input-options';
@@ -22,7 +23,7 @@ import type { ReactNode, FormEvent, ChangeEvent, ClipboardEvent } from 'react';
 import type { WithFieldValue } from 'firebase/firestore';
 import type { Variants } from 'framer-motion';
 import type { User } from '@lib/types/user';
-import type { Tweet } from '@lib/types/tweet';
+import type { Tweet, AttachmentFile } from '@lib/types/tweet';
 import type { FilesWithId, ImagesPreview, ImageData } from '@lib/types/file';
 import type { PollData } from './poll-input';
 
@@ -52,6 +53,7 @@ export function Input({
 }: InputProps): JSX.Element {
   const [selectedImages, setSelectedImages] = useState<FilesWithId>([]);
   const [imagesPreview, setImagesPreview] = useState<ImagesPreview>([]);
+  const [attachedFiles, setAttachedFiles] = useState<AttachmentFile[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [loading, setLoading] = useState(false);
   const [visited, setVisited] = useState(false);
@@ -136,6 +138,7 @@ export function Input({
       text: inputValue.trim() || null,
       parent: isReplying && parent ? parent : null,
       images: await uploadImages(userId, selectedImages),
+      ...(attachedFiles.length ? { attachments: attachedFiles } : {}),
       userLikes: [],
       createdBy: userId,
       createdAt: serverTimestamp(),
@@ -227,10 +230,29 @@ export function Input({
     setImagesPreview([]);
   };
 
+  const handleFileUpload = (e: ChangeEvent<HTMLInputElement>): void => {
+    const files = Array.from(e.target.files ?? []);
+    if (!files.length) return;
+    const next: AttachmentFile[] = files
+      .filter((f) => f.size <= 20 * 1024 * 1024)
+      .map((f, i) => ({
+        id: `${Date.now()}-${i}`,
+        name: f.name,
+        size: f.size,
+        type: f.type || 'application/octet-stream'
+      }));
+    if (next.length < files.length) {
+      toast.error('Files over 20 MB were skipped.');
+    }
+    setAttachedFiles((prev) => [...prev, ...next].slice(0, 4));
+    e.target.value = '';
+  };
+
   const discardTweet = (): void => {
     setInputValue('');
     setVisited(false);
     cleanImage();
+    setAttachedFiles([]);
     inputRef.current?.blur();
   };
 
@@ -255,6 +277,7 @@ export function Input({
     !isCharLimitExceeded &&
     (isValidInput ||
       isUploadingImages ||
+      attachedFiles.length > 0 ||
       !!poll?.options.some((o) => o.trim()));
 
   return (
@@ -321,6 +344,36 @@ export function Input({
                 removeImage={!loading ? removeImage : undefined}
               />
             )}
+            {attachedFiles.length > 0 && (
+              <div className='mt-2 flex flex-wrap gap-2'>
+                {attachedFiles.map((f) => (
+                  <span
+                    key={f.id}
+                    className='inline-flex items-center gap-1.5 rounded-xl border border-light-border bg-main-background px-3 py-1.5 text-xs font-semibold dark:border-dark-border'
+                  >
+                    <HeroIcon
+                      className='h-4 w-4 text-main-accent'
+                      iconName='PaperClipIcon'
+                    />
+                    <span className='max-w-[180px] truncate'>{f.name}</span>
+                    <span className='text-light-secondary dark:text-dark-secondary'>
+                      ({Math.max(1, Math.round(f.size / 1024))} KB)
+                    </span>
+                    <button
+                      type='button'
+                      onClick={() =>
+                        setAttachedFiles((prev) =>
+                          prev.filter((x) => x.id !== f.id)
+                        )
+                      }
+                      className='ml-1 text-light-secondary hover:text-accent-red'
+                    >
+                      &times;
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
           </InputForm>
           <AnimatePresence initial={false}>
             {(reply ? reply && visited && !loading : !loading) && (
@@ -332,6 +385,7 @@ export function Input({
                 isValidTweet={isValidTweet}
                 isCharLimitExceeded={isCharLimitExceeded}
                 handleImageUpload={handleImageUpload}
+                handleFileUpload={handleFileUpload}
                 onEmojiInsert={handleEmojiInsert}
                 onGifSelect={handleGifSelect}
                 onPollChange={setPoll}

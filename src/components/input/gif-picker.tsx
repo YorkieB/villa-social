@@ -40,10 +40,7 @@ export function GifPicker({ onGifSelect, onClose }: GifPickerProps) {
   const fetchGifs = async (q: string): Promise<void> => {
     setLoading(true);
     try {
-      const endpoint = q
-        ? `https://tenor.googleapis.com/v2/search?q=${encodeURIComponent(q)}&key=${TENOR_KEY}&limit=20&media_filter=tinygif,gif`
-        : `https://tenor.googleapis.com/v2/featured?key=${TENOR_KEY}&limit=20&media_filter=tinygif,gif`;
-      const res = await fetch(endpoint);
+      const res = await fetch(`/api/gifs?q=${encodeURIComponent(q)}`);
       const data = (await res.json()) as { results: GifResult[] };
       setGifs(data.results ?? []);
     } catch {
@@ -62,17 +59,16 @@ export function GifPicker({ onGifSelect, onClose }: GifPickerProps) {
   return (
     <div
       ref={ref}
-      className='absolute bottom-12 left-0 z-50 flex w-80 flex-col rounded-2xl border border-[#2f2f3a] bg-[#0e0e14]'
-      style={{ boxShadow: '0 4px 24px rgba(245,158,11,0.15)' }}
+      className='absolute top-10 left-0 z-50 flex w-80 flex-col rounded-2xl border border-light-border bg-main-sidebar-background shadow-xl dark:border-dark-border'
     >
       {/* Search */}
-      <div className='flex items-center gap-2 border-b border-[#2f2f3a] px-3 py-2'>
+      <div className='flex items-center gap-2 border-b border-light-border px-3 py-2 dark:border-dark-border'>
         <HeroIcon
-          className='h-4 w-4 text-amber-500'
+          className='h-4 w-4 text-main-accent'
           iconName='MagnifyingGlassIcon'
         />
         <input
-          className='flex-1 bg-transparent text-sm text-white placeholder-[#71767B] outline-none'
+          className='flex-1 bg-transparent text-sm text-light-primary placeholder-light-secondary outline-none dark:text-dark-primary dark:placeholder-dark-secondary'
           placeholder='Search GIFs…'
           value={query}
           onChange={handleSearch}

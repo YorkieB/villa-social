@@ -7,7 +7,11 @@ service firebase.storage {
                    && request.auth.uid == userId
                    && request.resource.size < 20 * 1024 * 1024
                    && (request.resource.contentType.matches('image/.*')
-                       || request.resource.contentType.matches('video/.*'));
+                       || request.resource.contentType.matches('video/.*')
+                       || request.resource.contentType.matches('audio/.*')
+                       || request.resource.contentType.matches('text/.*')
+                       || request.resource.contentType == 'application/pdf'
+                       || request.resource.contentType == 'application/zip');
     }
   }
 }

@@ -2,10 +2,19 @@ import type { Timestamp, FirestoreDataConverter } from 'firebase/firestore';
 import type { ImagesPreview } from './file';
 import type { User } from './user';
 
+export type AttachmentFile = {
+  id: string;
+  name: string;
+  size: number;
+  type: string;
+  url?: string;
+};
+
 export type Tweet = {
   id: string;
   text: string | null;
   images: ImagesPreview | null;
+  attachments?: AttachmentFile[] | null;
   parent: { id: string; username: string } | null;
   userLikes: string[];
   createdBy: string;

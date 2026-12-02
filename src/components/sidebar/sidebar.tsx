@@ -6,6 +6,7 @@ import { Modal } from '@components/modal/modal';
 import { Input } from '@components/input/input';
 import { VillaLogo } from '@components/ui/villa-logo';
 import { Button } from '@components/ui/button';
+import { HeroIcon } from '@components/ui/hero-icon';
 import { SidebarLink } from './sidebar-link';
 import { MoreSettings } from './more-settings';
 import { SidebarProfile } from './sidebar-profile';
@@ -119,6 +120,13 @@ export function Sidebar(): JSX.Element {
             />
             {!isMobile && <MoreSettings />}
           </nav>
+
+          <Link href='/premium'>
+            <a className='hidden xs:flex mt-1 w-full items-center justify-center gap-2 rounded-xl border border-main-accent/40 bg-main-accent/10 px-3.5 py-2 text-xs font-extrabold text-main-accent transition-all duration-150 hover:bg-main-accent/20 xl:justify-start'>
+              <HeroIcon className='h-4 w-4 shrink-0' iconName='SparklesIcon' />
+              <span className='hidden xl:inline'>Villa+ Premium</span>
+            </a>
+          </Link>
 
           <Button
             className='accent-tab hidden xs:flex mt-2 w-full items-center justify-center gap-2 rounded-xl bg-main-accent px-4 py-2.5 text-sm font-bold text-white shadow-sm outline-none transition-all duration-150 hover:brightness-110 active:scale-[0.97]'

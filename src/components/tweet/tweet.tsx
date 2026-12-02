@@ -9,6 +9,7 @@ import { Modal } from '@components/modal/modal';
 import { TweetReplyModal } from '@components/modal/tweet-reply-modal';
 import { ImagePreview } from '@components/input/image-preview';
 import { UserAvatar } from '@components/user/user-avatar';
+import { HeroIcon } from '@components/ui/hero-icon';
 import { UserTooltip } from '@components/user/user-tooltip';
 import { UserName } from '@components/user/user-name';
 import { UserUsername } from '@components/user/user-username';
@@ -47,6 +48,7 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
     text,
     modal,
     images,
+    attachments,
     parent,
     pinned,
     profile,
@@ -202,6 +204,25 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                     imagesPreview={images}
                     previewCount={images.length}
                   />
+                )}
+                {attachments && attachments.length > 0 && (
+                  <div className='flex flex-wrap gap-2'>
+                    {attachments.map((f) => (
+                      <div
+                        key={f.id}
+                        className='inline-flex items-center gap-2 rounded-xl border border-light-border bg-main-background/70 px-3 py-2 text-xs font-semibold dark:border-dark-border'
+                      >
+                        <HeroIcon
+                          className='h-4 w-4 text-main-accent'
+                          iconName='PaperClipIcon'
+                        />
+                        <span className='max-w-[200px] truncate'>{f.name}</span>
+                        <span className='text-light-secondary dark:text-dark-secondary'>
+                          {Math.max(1, Math.round(f.size / 1024))} KB
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 )}
                 {!modal && (
                   <TweetStats

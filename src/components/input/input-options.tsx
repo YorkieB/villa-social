@@ -21,6 +21,7 @@ type InputOptionsProps = {
   handleImageUpload: (
     e: ChangeEvent<HTMLInputElement> | ClipboardEvent<HTMLTextAreaElement>
   ) => void;
+  handleFileUpload?: (e: ChangeEvent<HTMLInputElement>) => void;
   onEmojiInsert?: (emoji: string) => void;
   onGifSelect?: (url: string, previewUrl: string) => void;
   onPollChange?: (poll: PollData | null) => void;
@@ -39,6 +40,7 @@ export function InputOptions({
   isValidTweet,
   isCharLimitExceeded,
   handleImageUpload,
+  handleFileUpload,
   onEmojiInsert,
   onGifSelect,
   onPollChange,
@@ -48,6 +50,7 @@ export function InputOptions({
   location
 }: InputOptionsProps) {
   const inputFileRef = useRef<HTMLInputElement>(null);
+  const attachFileRef = useRef<HTMLInputElement>(null);
   const [showEmoji, setShowEmoji] = useState(false);
   const [showGif, setShowGif] = useState(false);
   const [showPoll, setShowPoll] = useState(false);
@@ -166,6 +169,14 @@ export function InputOptions({
             ref={inputFileRef}
             multiple
           />
+          <input
+            className='hidden'
+            type='file'
+            accept='.pdf,.doc,.docx,.txt,.csv,.zip,.mp3,.wav,.m4a,.json'
+            onChange={(e) => handleFileUpload?.(e)}
+            ref={attachFileRef}
+            multiple
+          />
 
           {/* Media */}
           <Button
@@ -176,6 +187,18 @@ export function InputOptions({
             <HeroIcon className='h-5 w-5' iconName='PhotoIcon' />
             <ToolTip tip='Media' modal={modal} />
           </Button>
+
+          {/* Attach File */}
+          {handleFileUpload && (
+            <Button
+              className='accent-tab accent-bg-tab group relative rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
+              onClick={() => attachFileRef.current?.click()}
+              type='button'
+            >
+              <HeroIcon className='h-5 w-5' iconName='PaperClipIcon' />
+              <ToolTip tip='Attach file' modal={modal} />
+            </Button>
+          )}
 
           {/* GIF */}
           <div className='relative'>
