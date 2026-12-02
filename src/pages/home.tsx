@@ -14,6 +14,7 @@ import {
   loadBlockedUsers,
   loadSafetyReports
 } from '@lib/safety/scam-detector';
+import { loadHiddenPostIds } from '@lib/safety/post-menu-actions';
 import {
   canViewerSeePost,
   classifyAgeSafety,
@@ -227,6 +228,7 @@ export default function Home(): JSX.Element {
   const [topicInput, setTopicInput] = useState('');
   const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [reportedTweetIds, setReportedTweetIds] = useState<string[]>([]);
+  const [hiddenPostIds, setHiddenPostIds] = useState<string[]>([]);
   const [showFlaggedPreview, setShowFlaggedPreview] = useState(true);
   const [ageSafety, setAgeSafety] = useState<AgeSafetyState>(
     DEFAULT_AGE_SAFETY_STATE
@@ -237,6 +239,7 @@ export default function Home(): JSX.Element {
     setFeedPrefs(loadFeedPreferences());
     setBlockedIds(loadBlockedUsers());
     setReportedTweetIds(loadSafetyReports().map((r) => r.tweetId));
+    setHiddenPostIds(loadHiddenPostIds());
     setAgeSafety(loadAgeSafetyState());
     const onLocalPost = (e: Event): void => {
       const detail = (e as CustomEvent<TweetWithUser>).detail;
@@ -251,6 +254,7 @@ export default function Home(): JSX.Element {
     const onSafetyUpdated = (): void => {
       setBlockedIds(loadBlockedUsers());
       setReportedTweetIds(loadSafetyReports().map((r) => r.tweetId));
+      setHiddenPostIds(loadHiddenPostIds());
     };
     const onAgeSafetyUpdated = (): void => {
       setAgeSafety(loadAgeSafetyState());
@@ -293,9 +297,11 @@ export default function Home(): JSX.Element {
     const combined = baseData ? [...dedupedLocal, ...baseData] : dedupedLocal;
     return combined.filter(
       (p) =>
-        !blockedIds.includes(p.createdBy) && !reportedTweetIds.includes(p.id)
+        !blockedIds.includes(p.createdBy) &&
+        !reportedTweetIds.includes(p.id) &&
+        !hiddenPostIds.includes(p.id)
     );
-  }, [baseData, dedupedLocal, blockedIds, reportedTweetIds]);
+  }, [baseData, dedupedLocal, blockedIds, reportedTweetIds, hiddenPostIds]);
 
   const data: RankedTweet[] = useMemo(() => {
     if (feedTab === 'following') {
@@ -330,11 +336,13 @@ export default function Home(): JSX.Element {
     const flaggedVisible =
       showFlaggedPreview &&
       !blockedIds.includes(DEMO_FLAGGED_POST.createdBy) &&
-      !reportedTweetIds.includes(DEMO_FLAGGED_POST.id);
+      !reportedTweetIds.includes(DEMO_FLAGGED_POST.id) &&
+      !hiddenPostIds.includes(DEMO_FLAGGED_POST.id);
     const adultDemoVisible =
       showFlaggedPreview &&
       !blockedIds.includes(DEMO_18PLUS_POST.createdBy) &&
-      !reportedTweetIds.includes(DEMO_18PLUS_POST.id);
+      !reportedTweetIds.includes(DEMO_18PLUS_POST.id) &&
+      !hiddenPostIds.includes(DEMO_18PLUS_POST.id);
 
     const extras: RankedTweet[] = [];
     if (flaggedVisible) {
