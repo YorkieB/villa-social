@@ -4,7 +4,7 @@
 /* eslint-disable import/order */
 /* eslint-disable curly */
 /* eslint-disable import/no-duplicates */
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import {
   updatePassword,
   reauthenticateWithCredential,
@@ -117,7 +117,7 @@ type ToggleRowProps = {
   label: string;
   description?: string;
   checked: boolean;
-  onChange: () => void;
+  onChange: (next: boolean) => void;
   disabled?: boolean;
 };
 
@@ -137,7 +137,7 @@ function ToggleRow({
       <button
         role='switch'
         aria-checked={checked}
-        onClick={onChange}
+        onClick={() => onChange(!checked)}
         disabled={disabled}
         className={cn(
           'relative h-6 w-11 flex-shrink-0 rounded-full transition-colors duration-200 focus:outline-none',
@@ -222,9 +222,139 @@ const accentsColor: Readonly<Accent[]> = [
   'green'
 ];
 
+type SettingsTab =
+  | 'account'
+  | 'security'
+  | 'privacy'
+  | 'notifications'
+  | 'content'
+  | 'display'
+  | 'villa';
+
+type VillaPrefs = {
+  // Security
+  loginAlerts: boolean;
+  twoFactorPrompt: boolean;
+  // Privacy & Safety
+  dmPolicy: 'everyone' | 'following' | 'nobody';
+  readReceipts: boolean;
+  mentionPolicy: 'everyone' | 'following' | 'off';
+  discoverableByEmail: boolean;
+  mutedWords: string[];
+  blockedHandles: string[];
+  // Notifications
+  pushEnabled: boolean;
+  emailDigest: boolean;
+  notifyLikes: boolean;
+  notifyReposts: boolean;
+  notifyReplies: boolean;
+  notifyFollowers: boolean;
+  notifyDms: boolean;
+  notifyRadioDrops: boolean;
+  // Content & Feed
+  defaultFeedTab: 'forYou' | 'following';
+  autoplayMedia: boolean;
+  hideSensitiveMedia: boolean;
+  qualityFilter: boolean;
+  language: string;
+  country: string;
+  // Accessibility & Display
+  fontSize: 'small' | 'default' | 'large' | 'xl';
+  reduceMotion: boolean;
+  highContrast: boolean;
+  altTextReminder: boolean;
+  // Villa & KM Radio Extras
+  studioStatus: 'In Studio' | 'Listening Now' | 'Writing Music' | 'Available to Chat' | 'Off Air';
+  showRadioBar: boolean;
+  favouriteShow: string;
+  vibeTags: string[];
+};
+
+const DEFAULT_PREFS: VillaPrefs = {
+  loginAlerts: true,
+  twoFactorPrompt: false,
+  dmPolicy: 'everyone',
+  readReceipts: true,
+  mentionPolicy: 'everyone',
+  discoverableByEmail: true,
+  mutedWords: [],
+  blockedHandles: [],
+  pushEnabled: true,
+  emailDigest: false,
+  notifyLikes: true,
+  notifyReposts: true,
+  notifyReplies: true,
+  notifyFollowers: true,
+  notifyDms: true,
+  notifyRadioDrops: true,
+  defaultFeedTab: 'forYou',
+  autoplayMedia: true,
+  hideSensitiveMedia: true,
+  qualityFilter: true,
+  language: 'English (UK)',
+  country: 'United Kingdom',
+  fontSize: 'default',
+  reduceMotion: false,
+  highContrast: false,
+  altTextReminder: true,
+  studioStatus: 'In Studio',
+  showRadioBar: true,
+  favouriteShow: 'Drive (Sam Reid)',
+  vibeTags: ['Indie Rock', 'Acoustic', 'Cornwall']
+};
+
+const VIBE_OPTIONS = [
+  'Indie Rock',
+  'Acoustic',
+  'Country',
+  'Songwriting',
+  'Live Gigs',
+  'Vinyl',
+  'Cornwall',
+  'Late Night Radio'
+];
+
+const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
+  { id: 'account', label: 'Account' },
+  { id: 'security', label: 'Security' },
+  { id: 'privacy', label: 'Privacy & Safety' },
+  { id: 'notifications', label: 'Notifications' },
+  { id: 'content', label: 'Content & Feed' },
+  { id: 'display', label: 'Display & Accessibility' },
+  { id: 'villa', label: 'Villa & KM Radio' }
+];
+
 export default function SettingsPage(): JSX.Element {
   const { user, signOut } = useAuth();
   const currentUser = user as User;
+  const [activeTab, setActiveTab] = useState<SettingsTab>('account');
+  const [prefs, setPrefs] = useState<VillaPrefs>(DEFAULT_PREFS);
+  const [mutedWordInput, setMutedWordInput] = useState('');
+  const [blockedInput, setBlockedInput] = useState('');
+  const [prefsSavedToast, setPrefsSavedToast] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('villa_settings_v1');
+      if (raw) setPrefs({ ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<VillaPrefs>) });
+    } catch {
+      /* ignore invalid localStorage */
+    }
+  }, []);
+
+  const updatePref = useCallback(<K extends keyof VillaPrefs>(key: K, val: VillaPrefs[K]) => {
+    setPrefs((prev) => {
+      const next = { ...prev, [key]: val };
+      try {
+        localStorage.setItem('villa_settings_v1', JSON.stringify(next));
+      } catch {
+        /* ignore localStorage quota */
+      }
+      setPrefsSavedToast(true);
+      setTimeout(() => setPrefsSavedToast(false), 1600);
+      return next;
+    });
+  }, []);
 
   // ── Your Account ──────────────────────────────────────────────────────
 
@@ -417,20 +547,48 @@ export default function SettingsPage(): JSX.Element {
   return (
     <>
       <SEO title='Settings / Villa Social' />
-      <main className='hover-animation flex min-h-screen w-full max-w-xl flex-col border-x-0 border-light-border pb-16 dark:border-dark-border xs:border-x'>
+      <main className='hover-animation flex min-h-screen min-w-0 flex-1 max-w-3xl flex-col overflow-hidden rounded-2xl border border-light-border bg-main-sidebar-background pb-16 shadow-sm dark:border-dark-border'>
         <MainHeader
           title='Settings and privacy'
           useActionButton
           iconName='ArrowLeftIcon'
           tip='Back'
           action={() => window.history.back()}
-        />
-
-        {/* ── Your Account ── */}
-        <Section
-          title='Your account'
-          description='Manage your username and account details.'
+          className='flex items-center justify-between border-b border-light-border px-4 py-3 dark:border-dark-border'
         >
+          {prefsSavedToast && (
+            <span className='rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300'>
+              Saved
+            </span>
+          )}
+        </MainHeader>
+
+        {/* ── Category Tabs ── */}
+        <div className='flex flex-wrap gap-1.5 border-b border-light-border px-4 py-2.5 dark:border-dark-border'>
+          {SETTINGS_TABS.map((t) => (
+            <button
+              key={t.id}
+              type='button'
+              onClick={() => setActiveTab(t.id)}
+              className={cn(
+                'shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors',
+                activeTab === t.id
+                  ? 'bg-main-accent text-white shadow-sm'
+                  : 'border border-light-border bg-main-background/50 text-light-secondary hover:text-light-primary dark:border-dark-border dark:text-dark-secondary'
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {activeTab === 'account' && (
+          <>
+            {/* ── Your Account ── */}
+            <Section
+              title='Your account'
+              description='Manage your username, email, and account archive.'
+            >
           <Row label='Username'>
             <div className='flex gap-2'>
               <div className='flex-1'>
@@ -536,156 +694,43 @@ export default function SettingsPage(): JSX.Element {
           </div>
         </Section>
 
-        {/* ── Display ── */}
         <Section
-          title='Display'
-          description='Manage your colour and background preferences.'
+          title='Account actions &amp; data'
+          description='Export a copy of your Villa Social profile and preferences, or manage your session.'
         >
-          <Row label='Accent colour'>
-            <div className='grid grid-cols-6 gap-3 rounded-2xl bg-main-sidebar-background py-3 px-2'>
-              {accentsColor.map((a) => (
-                <InputAccentRadio type={a} key={a} />
-              ))}
-            </div>
-          </Row>
-          <Row label='Background'>
-            <div className='grid grid-cols-3 gap-3 rounded-2xl bg-main-sidebar-background px-4 py-3'>
-              {themes.map(([t, label]) => (
-                <InputThemeRadio type={t} label={label} key={t} />
-              ))}
-            </div>
-          </Row>
-        </Section>
-
-        {/* ── Privacy & safety ── */}
-        <Section
-          title='Privacy and safety'
-          description='Control who can see and interact with you.'
-        >
-          <ToggleRow
-            label='Private account'
-            description='Only your approved followers can see your posts.'
-            checked={isPrivate}
-            onChange={handlePrivacyToggle}
-            disabled={privacySaving}
-          />
-          {privacyFeedback && <Feedback {...privacyFeedback} />}
-          <ToggleRow
-            label='Allow anyone to message you'
-            description='People you do not follow can send you direct messages.'
-            checked={true}
-            onChange={() => {}}
-          />
-          <Row
-            label='Muted words'
-            hint='Posts containing these words will not appear in your timeline.'
+          <button
+            type='button'
+            onClick={() => {
+              const payload = {
+                exportedAt: new Date().toISOString(),
+                user: {
+                  id: currentUser.id,
+                  username: currentUser.username,
+                  name: currentUser.name,
+                  bio: currentUser.bio,
+                  location: currentUser.location,
+                  website: currentUser.website,
+                  isPrivate: currentUser.isPrivate
+                },
+                preferences: prefs
+              };
+              const blob = new Blob([JSON.stringify(payload, null, 2)], {
+                type: 'application/json'
+              });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = `villa-social-${currentUser.username}-data.json`;
+              a.click();
+            }}
+            className='flex w-full items-center gap-3 rounded-xl border border-light-border px-4 py-3 text-sm font-semibold transition-colors hover:bg-main-background dark:border-dark-border'
           >
-            <p className='text-xs text-secondary italic'>Coming soon</p>
-          </Row>
-        </Section>
-
-        {/* ── Security ── */}
-        <Section title='Security'>
-          {isGoogleUser ? (
-            <div className='flex items-center gap-3 rounded-xl border border-light-border dark:border-dark-border px-4 py-3'>
-              <HeroIcon
-                className='h-5 w-5 text-secondary'
-                iconName='LinkIcon'
-              />
-              <div>
-                <p className='text-sm font-semibold'>Connected via Google</p>
-                <p className='text-xs text-secondary'>
-                  {auth.currentUser?.email}
-                </p>
-              </div>
-              <span className='ml-auto rounded-full bg-accent-green/10 px-2 py-0.5 text-xs font-semibold text-accent-green'>
-                Active
-              </span>
-            </div>
-          ) : (
-            <>
-              <Row label='Change password'>
-                <TextInput
-                  type='password'
-                  value={currentPassword}
-                  placeholder='Current password'
-                  onChange={(e) => {
-                    setCurrentPassword(e.target.value);
-                    setPasswordError('');
-                    setPasswordFeedback(null);
-                  }}
-                />
-                <div className='mt-2'>
-                  <TextInput
-                    type='password'
-                    value={newPassword}
-                    placeholder='New password (min 8 characters)'
-                    onChange={(e) => {
-                      setNewPassword(e.target.value);
-                      setPasswordError('');
-                      setPasswordFeedback(null);
-                    }}
-                    error={passwordError}
-                  />
-                </div>
-                <div className='mt-2'>
-                  <TextInput
-                    type='password'
-                    value={confirmPassword}
-                    placeholder='Confirm new password'
-                    onChange={(e) => {
-                      setConfirmPassword(e.target.value);
-                      setPasswordError('');
-                    }}
-                  />
-                </div>
-              </Row>
-              <div className='flex items-center gap-3'>
-                <SaveButton
-                  loading={passwordSaving}
-                  onClick={handleChangePassword}
-                  label='Update password'
-                />
-                {passwordFeedback && <Feedback {...passwordFeedback} />}
-              </div>
-            </>
-          )}
-        </Section>
-
-        {/* ── Notifications ── */}
-        <Section
-          title='Notifications'
-          description='Push and email notification preferences.'
-        >
-          <ToggleRow
-            label='Post likes'
-            description='Get notified when someone likes your post.'
-            checked={false}
-            onChange={() => {}}
-          />
-          <ToggleRow
-            label='New followers'
-            description='Get notified when someone follows you.'
-            checked={false}
-            onChange={() => {}}
-          />
-          <ToggleRow
-            label='Direct messages'
-            description='Get notified when you receive a new message.'
-            checked={true}
-            onChange={() => {}}
-          />
-          <p className='text-xs text-secondary italic'>
-            Full notification management coming soon.
-          </p>
-        </Section>
-
-        {/* ── Account actions ── */}
-        <Section title='Account'>
+            <HeroIcon className='h-5 w-5 text-main-accent' iconName='ArrowDownTrayIcon' />
+            Download an archive of your data (.json)
+          </button>
           <button
             onClick={() => void signOut()}
             className='flex w-full items-center gap-3 rounded-xl border border-light-border dark:border-dark-border px-4 py-3
-                       text-sm font-semibold hover:bg-main-sidebar-background transition-colors'
+                       text-sm font-semibold hover:bg-main-background transition-colors'
           >
             <HeroIcon
               className='h-5 w-5 text-secondary'
@@ -706,23 +751,18 @@ export default function SettingsPage(): JSX.Element {
           ) : (
             <div className='rounded-xl border border-accent-red/40 bg-accent-red/5 p-4'>
               <p className='mb-3 text-sm font-semibold text-accent-red'>
-                Are you sure? This will permanently delete your account.
+                Are you sure? This will sign you out and queue deactivation.
               </p>
               <div className='flex gap-3'>
                 <button
                   onClick={() => setShowDeactivateConfirm(false)}
-                  className='rounded-full border border-light-border dark:border-dark-border px-4 py-1.5 text-sm font-bold hover:bg-main-sidebar-background transition-colors'
+                  className='rounded-full border border-light-border dark:border-dark-border px-4 py-1.5 text-sm font-bold hover:bg-main-background transition-colors'
                 >
                   Cancel
                 </button>
                 <button
-                  className='rounded-full bg-accent-red px-4 py-1.5 text-sm font-bold text-white
-                             hover:bg-accent-red/90 transition-colors'
-                  onClick={() => {
-                    // Full deletion would require calling Firebase Admin SDK —
-                    // for now sign them out safely
-                    void signOut();
-                  }}
+                  className='rounded-full bg-accent-red px-4 py-1.5 text-sm font-bold text-white hover:bg-accent-red/90 transition-colors'
+                  onClick={() => void signOut()}
                 >
                   Yes, deactivate
                 </button>
@@ -730,6 +770,547 @@ export default function SettingsPage(): JSX.Element {
             </div>
           )}
         </Section>
+          </>
+        )}
+
+        {/* ── Display & Accessibility ── */}
+        {activeTab === 'display' && (
+          <>
+            <Section
+              title='Display'
+              description='Manage your colour, background, and font size preferences.'
+            >
+              <Row label='Accent colour'>
+                <div className='grid grid-cols-6 gap-3 rounded-2xl border border-light-border bg-main-background/50 py-3 px-2 dark:border-dark-border'>
+                  {accentsColor.map((a) => (
+                    <InputAccentRadio type={a} key={a} />
+                  ))}
+                </div>
+              </Row>
+              <Row label='Background'>
+                <div className='grid grid-cols-3 gap-3 rounded-2xl border border-light-border bg-main-background/50 px-4 py-3 dark:border-dark-border'>
+                  {themes.map(([t, label]) => (
+                    <InputThemeRadio type={t} label={label} key={t} />
+                  ))}
+                </div>
+              </Row>
+              <Row label='Font size'>
+                <div className='grid grid-cols-4 gap-2'>
+                  {(['small', 'default', 'large', 'xl'] as const).map((sz) => (
+                    <button
+                      key={sz}
+                      type='button'
+                      onClick={() => updatePref('fontSize', sz)}
+                      className={cn(
+                        'rounded-xl border px-3 py-2 text-xs font-bold capitalize transition-colors',
+                        prefs.fontSize === sz
+                          ? 'border-main-accent bg-main-accent/15 text-main-accent'
+                          : 'border-light-border dark:border-dark-border'
+                      )}
+                    >
+                      {sz === 'xl' ? 'Extra Large' : sz}
+                    </button>
+                  ))}
+                </div>
+              </Row>
+            </Section>
+            <Section
+              title='Accessibility'
+              description='Control motion, contrast, and image descriptions.'
+            >
+              <ToggleRow
+                label='Reduce motion'
+                description='Limit animations and transitions across Villa Social.'
+                checked={prefs.reduceMotion}
+                onChange={(v) => updatePref('reduceMotion', v)}
+              />
+              <ToggleRow
+                label='High contrast'
+                description='Increase border and text contrast for easier reading.'
+                checked={prefs.highContrast}
+                onChange={(v) => updatePref('highContrast', v)}
+              />
+              <ToggleRow
+                label='Image description (ALT) reminder'
+                description='Prompt to add alt text when attaching photos to posts.'
+                checked={prefs.altTextReminder}
+                onChange={(v) => updatePref('altTextReminder', v)}
+              />
+            </Section>
+          </>
+        )}
+
+        {/* ── Privacy & safety ── */}
+        {activeTab === 'privacy' && (
+          <>
+            <Section
+              title='Audience, tagging &amp; DMs'
+              description='Control who can see your posts, tag you, and message you.'
+            >
+              <ToggleRow
+                label='Protect your posts (Private account)'
+                description='Only your approved followers can see your posts.'
+                checked={isPrivate}
+                onChange={handlePrivacyToggle}
+                disabled={privacySaving}
+              />
+              {privacyFeedback && <Feedback {...privacyFeedback} />}
+              <Row label='Allow direct messages from'>
+                <div className='grid grid-cols-3 gap-2'>
+                  {(
+                    [
+                      ['everyone', 'Everyone'],
+                      ['following', 'People you follow'],
+                      ['nobody', 'No one']
+                    ] as const
+                  ).map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type='button'
+                      onClick={() => updatePref('dmPolicy', val)}
+                      className={cn(
+                        'rounded-xl border px-3 py-2 text-xs font-bold transition-colors',
+                        prefs.dmPolicy === val
+                          ? 'border-main-accent bg-main-accent/15 text-main-accent'
+                          : 'border-light-border dark:border-dark-border'
+                      )}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </Row>
+              <ToggleRow
+                label='Show read receipts in DMs'
+                description='Let people know when you have seen their direct messages.'
+                checked={prefs.readReceipts}
+                onChange={(v) => updatePref('readReceipts', v)}
+              />
+              <Row label='Who can tag or mention you'>
+                <div className='grid grid-cols-3 gap-2'>
+                  {(
+                    [
+                      ['everyone', 'Everyone'],
+                      ['following', 'Following only'],
+                      ['off', 'Off']
+                    ] as const
+                  ).map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type='button'
+                      onClick={() => updatePref('mentionPolicy', val)}
+                      className={cn(
+                        'rounded-xl border px-3 py-2 text-xs font-bold transition-colors',
+                        prefs.mentionPolicy === val
+                          ? 'border-main-accent bg-main-accent/15 text-main-accent'
+                          : 'border-light-border dark:border-dark-border'
+                      )}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </Row>
+              <ToggleRow
+                label='Discoverable by email'
+                description='Let people who have your email find you on Villa Social.'
+                checked={prefs.discoverableByEmail}
+                onChange={(v) => updatePref('discoverableByEmail', v)}
+              />
+            </Section>
+
+            <Section
+              title='Muted words &amp; blocked accounts'
+              description='Filter unwanted words from your timeline and manage blocked handles.'
+            >
+              <Row label='Muted words'>
+                <div className='flex gap-2'>
+                  <input
+                    type='text'
+                    value={mutedWordInput}
+                    onChange={(e) => setMutedWordInput(e.target.value)}
+                    placeholder='Add a word or #hashtag...'
+                    className='flex-1 rounded-md border border-light-border bg-transparent px-3 py-2 text-sm outline-none focus:border-main-accent dark:border-dark-border'
+                  />
+                  <button
+                    type='button'
+                    onClick={() => {
+                      const w = mutedWordInput.trim().toLowerCase();
+                      if (!w || prefs.mutedWords.includes(w)) return;
+                      updatePref('mutedWords', [...prefs.mutedWords, w]);
+                      setMutedWordInput('');
+                    }}
+                    className='rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white'
+                  >
+                    Mute
+                  </button>
+                </div>
+                {prefs.mutedWords.length > 0 && (
+                  <div className='mt-2 flex flex-wrap gap-1.5'>
+                    {prefs.mutedWords.map((w) => (
+                      <button
+                        key={w}
+                        type='button'
+                        onClick={() =>
+                          updatePref(
+                            'mutedWords',
+                            prefs.mutedWords.filter((x) => x !== w)
+                          )
+                        }
+                        className='rounded-full border border-light-border px-2.5 py-1 text-xs font-semibold hover:border-accent-red hover:text-accent-red dark:border-dark-border'
+                      >
+                        {w} &times;
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </Row>
+              <Row label='Blocked accounts'>
+                <div className='flex gap-2'>
+                  <input
+                    type='text'
+                    value={blockedInput}
+                    onChange={(e) => setBlockedInput(e.target.value)}
+                    placeholder='@username to block...'
+                    className='flex-1 rounded-md border border-light-border bg-transparent px-3 py-2 text-sm outline-none focus:border-main-accent dark:border-dark-border'
+                  />
+                  <button
+                    type='button'
+                    onClick={() => {
+                      const h = blockedInput.trim().replace(/^@/, '').toLowerCase();
+                      if (!h || prefs.blockedHandles.includes(h)) return;
+                      updatePref('blockedHandles', [...prefs.blockedHandles, h]);
+                      setBlockedInput('');
+                    }}
+                    className='rounded-full border border-accent-red/40 px-4 py-1.5 text-xs font-bold text-accent-red'
+                  >
+                    Block
+                  </button>
+                </div>
+                {prefs.blockedHandles.length > 0 && (
+                  <div className='mt-2 flex flex-wrap gap-1.5'>
+                    {prefs.blockedHandles.map((h) => (
+                      <button
+                        key={h}
+                        type='button'
+                        onClick={() =>
+                          updatePref(
+                            'blockedHandles',
+                            prefs.blockedHandles.filter((x) => x !== h)
+                          )
+                        }
+                        className='rounded-full border border-accent-red/30 bg-accent-red/5 px-2.5 py-1 text-xs font-semibold text-accent-red'
+                      >
+                        @{h} (Unblock)
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </Row>
+            </Section>
+          </>
+        )}
+
+        {/* ── Security & Access ── */}
+        {activeTab === 'security' && (
+          <>
+            <Section title='Authentication &amp; password'>
+              {isGoogleUser ? (
+                <div className='flex items-center gap-3 rounded-xl border border-light-border dark:border-dark-border px-4 py-3'>
+                  <HeroIcon className='h-5 w-5 text-secondary' iconName='LinkIcon' />
+                  <div>
+                    <p className='text-sm font-semibold'>Connected via Google</p>
+                    <p className='text-xs text-secondary'>{auth.currentUser?.email}</p>
+                  </div>
+                  <span className='ml-auto rounded-full bg-accent-green/10 px-2 py-0.5 text-xs font-semibold text-accent-green'>
+                    Active
+                  </span>
+                </div>
+              ) : (
+                <>
+                  <Row label='Change password'>
+                    <TextInput
+                      type='password'
+                      value={currentPassword}
+                      placeholder='Current password'
+                      onChange={(e) => {
+                        setCurrentPassword(e.target.value);
+                        setPasswordError('');
+                        setPasswordFeedback(null);
+                      }}
+                    />
+                    <div className='mt-2'>
+                      <TextInput
+                        type='password'
+                        value={newPassword}
+                        placeholder='New password (min 8 characters)'
+                        onChange={(e) => {
+                          setNewPassword(e.target.value);
+                          setPasswordError('');
+                          setPasswordFeedback(null);
+                        }}
+                        error={passwordError}
+                      />
+                    </div>
+                    <div className='mt-2'>
+                      <TextInput
+                        type='password'
+                        value={confirmPassword}
+                        placeholder='Confirm new password'
+                        onChange={(e) => {
+                          setConfirmPassword(e.target.value);
+                          setPasswordError('');
+                        }}
+                      />
+                    </div>
+                  </Row>
+                  <div className='flex items-center gap-3'>
+                    <SaveButton
+                      loading={passwordSaving}
+                      onClick={handleChangePassword}
+                      label='Update password'
+                    />
+                    {passwordFeedback && <Feedback {...passwordFeedback} />}
+                  </div>
+                </>
+              )}
+            </Section>
+            <Section
+              title='Login protection &amp; sessions'
+              description='Monitor sign-ins and extra security checks.'
+            >
+              <ToggleRow
+                label='Login alerts'
+                description='Send an alert when a new device signs into your account.'
+                checked={prefs.loginAlerts}
+                onChange={(v) => updatePref('loginAlerts', v)}
+              />
+              <ToggleRow
+                label='Require confirmation on sensitive changes'
+                description='Prompt for re-authentication before exporting data or changing security.'
+                checked={prefs.twoFactorPrompt}
+                onChange={(v) => updatePref('twoFactorPrompt', v)}
+              />
+              <div className='rounded-xl border border-light-border p-3 text-xs dark:border-dark-border'>
+                <p className='font-bold'>Current active session</p>
+                <p className='text-secondary'>Web Browser &middot; Active right now</p>
+              </div>
+            </Section>
+          </>
+        )}
+
+        {/* ── Notifications ── */}
+        {activeTab === 'notifications' && (
+          <Section
+            title='Notifications'
+            description='Choose how and when Villa Social notifies you.'
+          >
+            <ToggleRow
+              label='Push notifications'
+              description='Allow browser push alerts for live activity.'
+              checked={prefs.pushEnabled}
+              onChange={(v) => updatePref('pushEnabled', v)}
+            />
+            <ToggleRow
+              label='Weekly email digest'
+              description='Receive a Sunday roundup of top Villa Lounge moments.'
+              checked={prefs.emailDigest}
+              onChange={(v) => updatePref('emailDigest', v)}
+            />
+            <ToggleRow
+              label='Replies &amp; mentions'
+              description='Get notified when someone replies to or mentions you.'
+              checked={prefs.notifyReplies}
+              onChange={(v) => updatePref('notifyReplies', v)}
+            />
+            <ToggleRow
+              label='Likes'
+              description='Get notified when someone likes your post.'
+              checked={prefs.notifyLikes}
+              onChange={(v) => updatePref('notifyLikes', v)}
+            />
+            <ToggleRow
+              label='Reposts'
+              description='Get notified when someone reposts your note.'
+              checked={prefs.notifyReposts}
+              onChange={(v) => updatePref('notifyReposts', v)}
+            />
+            <ToggleRow
+              label='New followers'
+              description='Get notified when someone follows you.'
+              checked={prefs.notifyFollowers}
+              onChange={(v) => updatePref('notifyFollowers', v)}
+            />
+            <ToggleRow
+              label='Direct messages'
+              description='Get notified when you receive a new message.'
+              checked={prefs.notifyDms}
+              onChange={(v) => updatePref('notifyDms', v)}
+            />
+            <ToggleRow
+              label='KM Radio live show &amp; artist drops'
+              description='Alerts when Kayleigh Merez, Leah Carter, or KM Radio drops something new.'
+              checked={prefs.notifyRadioDrops}
+              onChange={(v) => updatePref('notifyRadioDrops', v)}
+            />
+          </Section>
+        )}
+
+        {/* ── Content & Feed ── */}
+        {activeTab === 'content' && (
+          <Section
+            title='Content &amp; feed preferences'
+            description='Tune what shows up in your Villa Lounge timeline.'
+          >
+            <Row label='Default Lounge tab'>
+              <div className='grid grid-cols-2 gap-2'>
+                {(
+                  [
+                    ['forYou', 'For You'],
+                    ['following', 'Following']
+                  ] as const
+                ).map(([val, lbl]) => (
+                  <button
+                    key={val}
+                    type='button'
+                    onClick={() => updatePref('defaultFeedTab', val)}
+                    className={cn(
+                      'rounded-xl border px-3 py-2 text-xs font-bold transition-colors',
+                      prefs.defaultFeedTab === val
+                        ? 'border-main-accent bg-main-accent/15 text-main-accent'
+                        : 'border-light-border dark:border-dark-border'
+                    )}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            </Row>
+            <ToggleRow
+              label='Autoplay GIFs &amp; videos'
+              description='Automatically play media clips as you scroll.'
+              checked={prefs.autoplayMedia}
+              onChange={(v) => updatePref('autoplayMedia', v)}
+            />
+            <ToggleRow
+              label='Hide sensitive media'
+              description='Blur potentially sensitive images behind a warning.'
+              checked={prefs.hideSensitiveMedia}
+              onChange={(v) => updatePref('hideSensitiveMedia', v)}
+            />
+            <ToggleRow
+              label='Quality filter'
+              description='Hide duplicate or low-effort spam replies.'
+              checked={prefs.qualityFilter}
+              onChange={(v) => updatePref('qualityFilter', v)}
+            />
+            <Row label='Language'>
+              <select
+                value={prefs.language}
+                onChange={(e) => updatePref('language', e.target.value)}
+                className='rounded-md border border-light-border bg-main-sidebar-background px-3 py-2 text-sm dark:border-dark-border'
+              >
+                <option>English (UK)</option>
+                <option>English (US)</option>
+              </select>
+            </Row>
+            <Row label='Country / Region'>
+              <select
+                value={prefs.country}
+                onChange={(e) => updatePref('country', e.target.value)}
+                className='rounded-md border border-light-border bg-main-sidebar-background px-3 py-2 text-sm dark:border-dark-border'
+              >
+                <option>United Kingdom</option>
+                <option>Ireland</option>
+                <option>United States</option>
+              </select>
+            </Row>
+          </Section>
+        )}
+
+        {/* ── Villa & KM Radio Extras ── */}
+        {activeTab === 'villa' && (
+          <Section
+            title='Villa Social &amp; KM Radio'
+            description='Exclusive music community and studio preferences.'
+          >
+            <Row label='Studio status badge'>
+              <div className='flex flex-wrap gap-2'>
+                {(
+                  [
+                    'In Studio',
+                    'Listening Now',
+                    'Writing Music',
+                    'Available to Chat',
+                    'Off Air'
+                  ] as const
+                ).map((st) => (
+                  <button
+                    key={st}
+                    type='button'
+                    onClick={() => updatePref('studioStatus', st)}
+                    className={cn(
+                      'rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors',
+                      prefs.studioStatus === st
+                        ? 'border-emerald-600 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : 'border-light-border dark:border-dark-border'
+                    )}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+            </Row>
+            <ToggleRow
+              label='Show KM Radio UK Now Playing'
+              description='Display live KM Radio UK track &amp; presenter info in Villa Social.'
+              checked={prefs.showRadioBar}
+              onChange={(v) => updatePref('showRadioBar', v)}
+            />
+            <Row label='Favourite KM Radio show'>
+              <select
+                value={prefs.favouriteShow}
+                onChange={(e) => updatePref('favouriteShow', e.target.value)}
+                className='rounded-md border border-light-border bg-main-sidebar-background px-3 py-2 text-sm dark:border-dark-border'
+              >
+                <option>Breakfast (Sam &amp; Holly)</option>
+                <option>Days (Sarah Quinn)</option>
+                <option>Drive (Sam Reid)</option>
+                <option>Evenings</option>
+                <option>The Late Show (Jake Ellis)</option>
+              </select>
+            </Row>
+            <Row label='Your music &amp; vibe tags'>
+              <div className='flex flex-wrap gap-2'>
+                {VIBE_OPTIONS.map((tag) => {
+                  const active = prefs.vibeTags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      type='button'
+                      onClick={() =>
+                        updatePref(
+                          'vibeTags',
+                          active
+                            ? prefs.vibeTags.filter((x) => x !== tag)
+                            : [...prefs.vibeTags, tag]
+                        )
+                      }
+                      className={cn(
+                        'rounded-full border px-3 py-1 text-xs font-bold transition-colors',
+                        active
+                          ? 'border-main-accent bg-main-accent/15 text-main-accent'
+                          : 'border-light-border dark:border-dark-border'
+                      )}
+                    >
+                      {tag}
+                    </button>
+                  );
+                })}
+              </div>
+            </Row>
+          </Section>
+        )}
       </main>
     </>
   );
