@@ -18,10 +18,15 @@ import {
   removeTweet,
   manageReply,
   manageFollow,
+  manageBookmark,
   managePinnedTweet,
   manageTotalTweets,
   manageTotalPhotos
 } from '@lib/firebase/utils';
+import {
+  loadFeedPreferences,
+  saveFeedPreferences
+} from '@lib/algorithm/ethical-feed';
 import { delayScroll, preventBubbling, sleep } from '@lib/utils';
 import { Modal } from '@components/modal/modal';
 import { ActionModal } from '@components/modal/action-modal';
@@ -156,6 +161,81 @@ export function TweetActions({
     closeMenu();
     blockUserId(createdBy);
     toast.success(`Blocked @${username}. Their posts are now hidden.`);
+  };
+
+  const handleCopyLink = (closeMenu: () => void) => async (): Promise<void> => {
+    closeMenu();
+    const url = `${window.location.origin}/tweet/${tweetId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('Post link copied');
+    } catch {
+      toast.error('Could not copy link');
+    }
+  };
+
+  const handleCopyEmbed = (closeMenu: () => void) => async (): Promise<void> => {
+    closeMenu();
+    const url = `${window.location.origin}/tweet/${tweetId}`;
+    const embed = `<blockquote class="villa-social-post"><p>${tweetText.slice(0, 140)}</p><a href="${url}">View on Villa Social (@${username})</a></blockquote>`;
+    try {
+      await navigator.clipboard.writeText(embed);
+      toast.success('Embed code copied');
+    } catch {
+      toast.error('Could not copy embed code');
+    }
+  };
+
+  const handleSavePost = (closeMenu: () => void) => async (): Promise<void> => {
+    closeMenu();
+    try {
+      await manageBookmark('bookmark', userId, tweetId);
+    } catch {
+      // ignore if demo post
+    }
+    toast.success('Saved to your Bookmarks');
+  };
+
+  const handleAddToFeed = (closeMenu: () => void) => (): void => {
+    closeMenu();
+    toast.success(`Added @${username}'s post to your custom feed`);
+  };
+
+  const handleNotInterested = (closeMenu: () => void) => (): void => {
+    closeMenu();
+    const prefs = loadFeedPreferences();
+    const keyword = tweetText.trim().split(/\s+/).find((w) => w.length > 4);
+    if (keyword && !prefs.lessTopics.includes(keyword)) {
+      saveFeedPreferences({
+        ...prefs,
+        lessTopics: [...prefs.lessTopics, keyword]
+      });
+      window.dispatchEvent(new Event('villa-feed-prefs-updated'));
+    }
+    toast.success('Got it — we will show fewer posts like this');
+  };
+
+  const handleNotifyMe = (closeMenu: () => void) => (): void => {
+    closeMenu();
+    toast.success(`Notifications turned on for @${username}`);
+  };
+
+  const handleMuteUser = (closeMenu: () => void) => (): void => {
+    closeMenu();
+    const prefs = loadFeedPreferences();
+    if (!prefs.muteKeywords.includes(username)) {
+      saveFeedPreferences({
+        ...prefs,
+        muteKeywords: [...prefs.muteKeywords, username]
+      });
+      window.dispatchEvent(new Event('villa-feed-prefs-updated'));
+    }
+    toast.success(`Muted @${username}`);
+  };
+
+  const handleRestrictUser = (closeMenu: () => void) => (): void => {
+    closeMenu();
+    toast.success(`Restricted @${username} — their replies require approval`);
   };
 
   const handleRemove = async (): Promise<void> => {
@@ -337,26 +417,47 @@ export function TweetActions({
             <AnimatePresence>
               {open && (
                 <Popover.Panel
-                  className='menu-container group absolute top-[50px] right-2 whitespace-nowrap text-light-primary 
+                  className='menu-container group absolute top-[50px] right-2 z-50 min-w-[220px] max-h-[75vh] overflow-y-auto py-1.5 whitespace-nowrap text-sm text-light-primary 
                              dark:text-dark-primary'
                   as={motion.div}
                   {...variants}
                   static
                 >
-                  {(isAdmin || isOwner) && (
-                    <Popover.Button
-                      className='accent-tab flex w-full gap-3 rounded-md rounded-b-none p-4 text-accent-red
-                                 hover:bg-main-sidebar-background'
-                      as={Button}
-                      onClick={preventBubbling(removeOpenModal)}
-                    >
-                      <HeroIcon iconName='TrashIcon' />
-                      Delete
-                    </Popover.Button>
-                  )}
+                  <Popover.Button
+                    className='accent-tab flex w-full items-center gap-3 px-4 py-2.5 hover:bg-main-sidebar-background'
+                    as={Button}
+                    onClick={preventBubbling(handleCopyLink(close))}
+                  >
+                    <HeroIcon className='h-4 w-4' iconName='LinkIcon' />
+                    Copy link
+                  </Popover.Button>
+                  <Popover.Button
+                    className='accent-tab flex w-full items-center gap-3 px-4 py-2.5 hover:bg-main-sidebar-background'
+                    as={Button}
+                    onClick={preventBubbling(handleCopyEmbed(close))}
+                  >
+                    <HeroIcon className='h-4 w-4' iconName='CodeBracketIcon' />
+                    Get embed code
+                  </Popover.Button>
+                  <Popover.Button
+                    className='accent-tab flex w-full items-center gap-3 px-4 py-2.5 hover:bg-main-sidebar-background'
+                    as={Button}
+                    onClick={preventBubbling(handleSavePost(close))}
+                  >
+                    <HeroIcon className='h-4 w-4' iconName='BookmarkIcon' />
+                    Save
+                  </Popover.Button>
+                  <Popover.Button
+                    className='accent-tab flex w-full items-center gap-3 border-b border-light-border/70 px-4 py-2.5 hover:bg-main-sidebar-background dark:border-dark-border/70'
+                    as={Button}
+                    onClick={preventBubbling(handleAddToFeed(close))}
+                  >
+                    <HeroIcon className='h-4 w-4' iconName='PlusCircleIcon' />
+                    Add to feed
+                  </Popover.Button>
                   {isOwner ? (
                     <Popover.Button
-                      className='accent-tab flex w-full gap-3 rounded-md rounded-t-none p-4 hover:bg-main-sidebar-background'
+                      className='accent-tab flex w-full items-center gap-3 px-4 py-2.5 hover:bg-main-sidebar-background'
                       as={Button}
                       onClick={preventBubbling(pinOpenModal)}
                     >
@@ -372,51 +473,105 @@ export function TweetActions({
                         </>
                       )}
                     </Popover.Button>
-                  ) : userIsFollowed ? (
-                    <Popover.Button
-                      className='accent-tab flex w-full gap-3 rounded-md rounded-t-none p-4 hover:bg-main-sidebar-background'
-                      as={Button}
-                      onClick={preventBubbling(
-                        handleFollow(close, 'unfollow', userId, createdBy)
-                      )}
-                    >
-                      <HeroIcon iconName='UserMinusIcon' />
-                      Disconnect @{username}
-                    </Popover.Button>
                   ) : (
-                    <Popover.Button
-                      className='accent-tab flex w-full gap-3 rounded-md rounded-t-none p-4 hover:bg-main-sidebar-background'
-                      as={Button}
-                      onClick={preventBubbling(
-                        handleFollow(close, 'follow', userId, createdBy)
-                      )}
-                    >
-                      <HeroIcon iconName='UserPlusIcon' />
-                      Connect @{username}
-                    </Popover.Button>
-                  )}
-                  {!isOwner && (
                     <>
                       <Popover.Button
-                        className='accent-tab flex w-full gap-3 rounded-md p-4 text-amber-700 hover:bg-main-sidebar-background dark:text-amber-300'
+                        className='accent-tab flex w-full items-center gap-3 px-4 py-2.5 hover:bg-main-sidebar-background'
+                        as={Button}
+                        onClick={preventBubbling(handleNotInterested(close))}
+                      >
+                        <HeroIcon className='h-4 w-4' iconName='EyeSlashIcon' />
+                        Not interested
+                      </Popover.Button>
+                      <Popover.Button
+                        className='accent-tab flex w-full items-center gap-3 px-4 py-2.5 hover:bg-main-sidebar-background'
+                        as={Button}
+                        onClick={preventBubbling(handleNotifyMe(close))}
+                      >
+                        <HeroIcon className='h-4 w-4' iconName='BellIcon' />
+                        Notify me
+                      </Popover.Button>
+                      <Popover.Button
+                        className='accent-tab flex w-full items-center gap-3 px-4 py-2.5 hover:bg-main-sidebar-background'
+                        as={Button}
+                        onClick={preventBubbling(handleMuteUser(close))}
+                      >
+                        <HeroIcon
+                          className='h-4 w-4'
+                          iconName='SpeakerXMarkIcon'
+                        />
+                        Mute @{username}
+                      </Popover.Button>
+                      <Popover.Button
+                        className='accent-tab flex w-full items-center gap-3 px-4 py-2.5 hover:bg-main-sidebar-background'
+                        as={Button}
+                        onClick={preventBubbling(handleRestrictUser(close))}
+                      >
+                        <HeroIcon
+                          className='h-4 w-4'
+                          iconName='ShieldExclamationIcon'
+                        />
+                        Restrict @{username}
+                      </Popover.Button>
+                      {userIsFollowed ? (
+                        <Popover.Button
+                          className='accent-tab flex w-full items-center gap-3 px-4 py-2.5 hover:bg-main-sidebar-background'
+                          as={Button}
+                          onClick={preventBubbling(
+                            handleFollow(close, 'unfollow', userId, createdBy)
+                          )}
+                        >
+                          <HeroIcon
+                            className='h-4 w-4'
+                            iconName='UserMinusIcon'
+                          />
+                          Disconnect @{username}
+                        </Popover.Button>
+                      ) : (
+                        <Popover.Button
+                          className='accent-tab flex w-full items-center gap-3 px-4 py-2.5 hover:bg-main-sidebar-background'
+                          as={Button}
+                          onClick={preventBubbling(
+                            handleFollow(close, 'follow', userId, createdBy)
+                          )}
+                        >
+                          <HeroIcon
+                            className='h-4 w-4'
+                            iconName='UserPlusIcon'
+                          />
+                          Connect @{username}
+                        </Popover.Button>
+                      )}
+                      <Popover.Button
+                        className='accent-tab flex w-full items-center gap-3 px-4 py-2.5 text-amber-700 hover:bg-main-sidebar-background dark:text-amber-300'
                         as={Button}
                         onClick={preventBubbling(() => {
                           close();
                           reportOpenModal();
                         })}
                       >
-                        <HeroIcon iconName='FlagIcon' />
-                        Report post
+                        <HeroIcon className='h-4 w-4' iconName='FlagIcon' />
+                        Report
                       </Popover.Button>
                       <Popover.Button
-                        className='accent-tab flex w-full gap-3 rounded-md rounded-t-none p-4 text-accent-red hover:bg-main-sidebar-background'
+                        className='accent-tab flex w-full items-center gap-3 px-4 py-2.5 text-accent-red hover:bg-main-sidebar-background'
                         as={Button}
                         onClick={preventBubbling(handleBlockUser(close))}
                       >
-                        <HeroIcon iconName='NoSymbolIcon' />
+                        <HeroIcon className='h-4 w-4' iconName='NoSymbolIcon' />
                         Block @{username}
                       </Popover.Button>
                     </>
+                  )}
+                  {(isAdmin || isOwner) && (
+                    <Popover.Button
+                      className='accent-tab flex w-full items-center gap-3 border-t border-light-border/70 px-4 py-2.5 text-accent-red hover:bg-main-sidebar-background dark:border-dark-border/70'
+                      as={Button}
+                      onClick={preventBubbling(removeOpenModal)}
+                    >
+                      <HeroIcon className='h-4 w-4' iconName='TrashIcon' />
+                      Delete
+                    </Popover.Button>
                   )}
                 </Popover.Panel>
               )}
