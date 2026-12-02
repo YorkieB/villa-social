@@ -205,7 +205,11 @@ export function AuthContextProvider({
     }
   };
 
-  const isAdmin = user ? user.username === 'kayleighmerez' : false;
+  const isAdmin = user
+    ? user.username === 'kayleighmerez' ||
+      user.username === 'yorkiebrown159' ||
+      user.id === 'zRnHS9YzSDZvxF5hNsSqXeEw3hu2'
+    : false;
   const randomSeed = useMemo(getRandomId, [user?.id]);
 
   const value: AuthContext = {
