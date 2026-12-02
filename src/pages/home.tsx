@@ -31,8 +31,14 @@ import { MainLayout } from '@components/layout/main-layout';
 import { SEO } from '@components/common/seo';
 import { MainContainer } from '@components/home/main-container';
 import { Input } from '@components/input/input';
-import { UpdateUsername } from '@components/home/update-username';
 import { MainHeader } from '@components/home/main-header';
+import { Modal } from '@components/modal/modal';
+import { useModal } from '@lib/hooks/useModal';
+import {
+  loadCustomFeeds,
+  createCustomFeed
+} from '@lib/safety/post-menu-actions';
+import type { CustomFeed } from '@lib/safety/post-menu-actions';
 import { Tweet } from '@components/tweet/tweet';
 import { HeroIcon } from '@components/ui/hero-icon';
 import { Loading } from '@components/ui/loading';
@@ -233,6 +239,16 @@ export default function Home(): JSX.Element {
   const [ageSafety, setAgeSafety] = useState<AgeSafetyState>(
     DEFAULT_AGE_SAFETY_STATE
   );
+  const [customFeeds, setCustomFeeds] = useState<CustomFeed[]>([]);
+  const [activeCustomFeedId, setActiveCustomFeedId] = useState<string | null>(
+    null
+  );
+  const [newCustomFeedName, setNewCustomFeedName] = useState('');
+  const {
+    open: customFeedsOpen,
+    openModal: openCustomFeedsModal,
+    closeModal: closeCustomFeedsModal
+  } = useModal();
 
   useEffect(() => {
     setMounted(true);
@@ -241,6 +257,7 @@ export default function Home(): JSX.Element {
     setReportedTweetIds(loadSafetyReports().map((r) => r.tweetId));
     setHiddenPostIds(loadHiddenPostIds());
     setAgeSafety(loadAgeSafetyState());
+    setCustomFeeds(loadCustomFeeds());
     const onLocalPost = (e: Event): void => {
       const detail = (e as CustomEvent<TweetWithUser>).detail;
       if (!detail) return;
@@ -303,7 +320,20 @@ export default function Home(): JSX.Element {
     );
   }, [baseData, dedupedLocal, blockedIds, reportedTweetIds, hiddenPostIds]);
 
+  const activeCustomFeed = customFeeds.find((f) => f.id === activeCustomFeedId);
+
   const data: RankedTweet[] = useMemo(() => {
+    if (activeCustomFeed) {
+      const idSet = new Set(activeCustomFeed.postIds);
+      return rawData
+        .filter((p) => idSet.has(p.id))
+        .map((p) => ({
+          ...p,
+          algorithmReason: feedPrefs.showWhySeeingThis
+            ? `Custom feed · ${activeCustomFeed.name}`
+            : undefined
+        }));
+    }
     if (feedTab === 'following') {
       const followingSet = new Set(user?.following ?? []);
       return rawData
@@ -369,7 +399,9 @@ export default function Home(): JSX.Element {
     feedPrefs,
     showFlaggedPreview,
     blockedIds,
-    reportedTweetIds
+    reportedTweetIds,
+    ageSafety.ageGroup,
+    activeCustomFeed
   ]);
 
   const loading = IS_DEMO_MODE ? !mounted : liveLoading;
@@ -377,6 +409,93 @@ export default function Home(): JSX.Element {
   return (
     <MainContainer>
       <SEO title='Home / Villa Social' />
+      <Modal
+        modalClassName='max-w-sm bg-main-sidebar-background w-full p-6 rounded-2xl border border-light-border dark:border-dark-border'
+        open={customFeedsOpen}
+        closeModal={closeCustomFeedsModal}
+      >
+        <div className='flex flex-col gap-3'>
+          <div className='flex items-center justify-between'>
+            <span className='text-base font-extrabold text-light-primary dark:text-dark-primary'>
+              Custom Feeds
+            </span>
+            <button
+              type='button'
+              onClick={closeCustomFeedsModal}
+              className='text-xs font-bold text-light-secondary hover:text-light-primary'
+            >
+              Done
+            </button>
+          </div>
+          <p className='text-xs text-light-secondary dark:text-dark-secondary'>
+            Create or switch to a custom feed. Use &ldquo;Add to feed&rdquo; on
+            any post to curate it.
+          </p>
+          <div className='flex flex-col gap-1.5'>
+            <button
+              type='button'
+              onClick={() => {
+                setActiveCustomFeedId(null);
+                closeCustomFeedsModal();
+              }}
+              className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-bold ${
+                !activeCustomFeedId
+                  ? 'border-main-accent bg-main-accent/10 text-main-accent'
+                  : 'border-light-border dark:border-dark-border'
+              }`}
+            >
+              <span>All Posts (Villa Lounge)</span>
+              {!activeCustomFeedId && <span>Active</span>}
+            </button>
+            {customFeeds.map((f) => (
+              <button
+                key={f.id}
+                type='button'
+                onClick={() => {
+                  setActiveCustomFeedId(f.id);
+                  closeCustomFeedsModal();
+                }}
+                className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-bold ${
+                  activeCustomFeedId === f.id
+                    ? 'border-main-accent bg-main-accent/10 text-main-accent'
+                    : 'border-light-border dark:border-dark-border'
+                }`}
+              >
+                <span>{f.name}</span>
+                <span className='text-light-secondary dark:text-dark-secondary'>
+                  {f.postIds.length} posts
+                </span>
+              </button>
+            ))}
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newCustomFeedName.trim()) return;
+              const next = createCustomFeed(newCustomFeedName);
+              setCustomFeeds(next);
+              const created = next[next.length - 1];
+              if (created) setActiveCustomFeedId(created.id);
+              setNewCustomFeedName('');
+            }}
+            className='flex gap-2 border-t border-light-border pt-3 dark:border-dark-border'
+          >
+            <input
+              type='text'
+              value={newCustomFeedName}
+              onChange={(e) => setNewCustomFeedName(e.target.value)}
+              placeholder='New custom feed name...'
+              className='min-w-0 flex-1 rounded-xl border border-light-border bg-main-background px-3 py-1.5 text-xs outline-none focus:border-main-accent dark:border-dark-border'
+            />
+            <button
+              type='submit'
+              className='rounded-xl bg-main-accent px-3 py-1.5 text-xs font-bold text-white'
+            >
+              Add Feed
+            </button>
+          </form>
+        </div>
+      </Modal>
       <MainHeader
         useMobileSidebar
         title='Villa Lounge'
@@ -611,9 +730,31 @@ export default function Home(): JSX.Element {
               </div>
             )}
           </div>
-          <UpdateUsername />
+          <button
+            type='button'
+            title='Custom feeds'
+            onClick={() => {
+              setCustomFeeds(loadCustomFeeds());
+              openCustomFeedsModal();
+            }}
+            className='group relative flex h-8 w-8 items-center justify-center rounded-full border border-light-border bg-main-background text-light-primary transition-colors hover:border-main-accent/50 hover:text-main-accent dark:border-dark-border dark:text-dark-primary'
+          >
+            <HeroIcon className='h-4 w-4' iconName='SparklesIcon' />
+          </button>
         </div>
       </MainHeader>
+      {activeCustomFeed && (
+        <div className='flex items-center justify-between border-b border-light-border bg-main-accent/10 px-4 py-2 text-xs font-bold text-main-accent dark:border-dark-border'>
+          <span>Custom Feed: {activeCustomFeed.name}</span>
+          <button
+            type='button'
+            onClick={() => setActiveCustomFeedId(null)}
+            className='rounded-full border border-main-accent/40 px-2.5 py-0.5 hover:bg-main-accent hover:text-white'
+          >
+            Back to Villa Lounge
+          </button>
+        </div>
+      )}
       {!isMobile && (
         <div className='border-b border-light-border dark:border-dark-border'>
           <Input />
