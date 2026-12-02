@@ -67,12 +67,12 @@ export function TweetShare({
             )}
           >
             <i
-              className='relative rounded-full p-2 not-italic duration-200 group-hover:bg-main-accent/10 
+              className='relative flex h-8 w-8 items-center justify-center rounded-full border border-light-border not-italic duration-200 group-hover:border-main-accent/40 group-hover:bg-main-accent/10 
                          group-focus-visible:bg-main-accent/10 group-focus-visible:ring-2 
-                         group-focus-visible:ring-main-accent/80 group-active:bg-main-accent/20'
+                         group-focus-visible:ring-main-accent/80 group-active:bg-main-accent/20 dark:border-dark-border'
             >
               <HeroIcon
-                className={viewTweet ? 'h-6 w-6' : 'h-5 w-5'}
+                className='h-4 w-4'
                 iconName='ArrowUpTrayIcon'
               />
               {!open && <ToolTip tip='Share' />}

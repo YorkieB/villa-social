@@ -40,12 +40,12 @@ export function TweetOption({
     >
       <i
         className={cn(
-          'relative rounded-full p-2 not-italic group-focus-visible:ring-2',
+          'relative flex h-8 w-8 items-center justify-center rounded-full border border-light-border not-italic group-focus-visible:ring-2 dark:border-dark-border',
           iconClassName
         )}
       >
         <HeroIcon
-          className={viewTweet ? 'h-6 w-6' : 'h-5 w-5'}
+          className={viewTweet ? 'h-4 w-4' : 'h-4 w-4'}
           iconName={iconName}
         />
         <ToolTip tip={tip} />
