@@ -84,6 +84,8 @@ const INITIAL_REELS: ReelItem[] = [
 export default function ReelsPage(): JSX.Element {
   const { user } = useAuth();
   const [reels, setReels] = useState<ReelItem[]>(INITIAL_REELS);
+  const [activeReelId, setActiveReelId] = useState<string>(INITIAL_REELS[0].id);
+  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
 
   useEffect(() => {
     try {
@@ -92,6 +94,7 @@ export default function ReelsPage(): JSX.Element {
         const published = JSON.parse(raw) as ReelItem[];
         if (Array.isArray(published) && published.length > 0) {
           setReels([...published, ...INITIAL_REELS]);
+          setActiveReelId(published[0].id);
         }
       }
     } catch {
@@ -109,6 +112,41 @@ export default function ReelsPage(): JSX.Element {
   const [uploadVideoUrl, setUploadVideoUrl] = useState('');
   const feedRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Detect which Reel is currently in view when scrolling
+  useEffect(() => {
+    const root = feedRef.current;
+    if (!root || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+            const id = entry.target.getAttribute('data-reel-id');
+            if (id) setActiveReelId(id);
+          }
+        }
+      },
+      { root, threshold: 0.6 }
+    );
+    const items = root.querySelectorAll('[data-reel-id]');
+    items.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [reels]);
+
+  // Pause & mute every off-screen Reel; play only the active Reel
+  useEffect(() => {
+    for (const reel of reels) {
+      const vid = videoRefs.current[reel.id];
+      if (!vid) continue;
+      if (reel.id === activeReelId) {
+        vid.muted = muted;
+        void vid.play().catch(() => undefined);
+      } else {
+        vid.pause();
+        vid.muted = true;
+      }
+    }
+  }, [activeReelId, muted, reels]);
 
   const toggleLike = (id: string): void => {
     setReels((prev) =>
@@ -279,14 +317,17 @@ export default function ReelsPage(): JSX.Element {
           {reels.map((reel) => (
             <article
               key={reel.id}
+              data-reel-id={reel.id}
               className='relative flex h-[76vh] w-full snap-start items-center justify-center overflow-hidden bg-black'
             >
               <video
+                ref={(el) => {
+                  videoRefs.current[reel.id] = el;
+                }}
                 src={reel.videoUrl}
-                muted={muted}
+                muted={muted || activeReelId !== reel.id}
                 loop
                 playsInline
-                autoPlay
                 onClick={(e) => {
                   const vid = e.currentTarget;
                   if (vid.paused) void vid.play();
