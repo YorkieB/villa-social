@@ -32,7 +32,10 @@ import {
   loadFeedPreferences,
   saveFeedPreferences
 } from '@lib/algorithm/ethical-feed';
-import { DEFAULT_FEED_PREFERENCES } from '@lib/types/algorithm';
+import {
+  DEFAULT_FEED_PREFERENCES,
+  SUGGESTED_INTEREST_TOPICS
+} from '@lib/types/algorithm';
 import type { FeedMode, FeedPreferences } from '@lib/types/algorithm';
 import type { ReactElement, ReactNode, ChangeEvent } from 'react';
 import type { Theme, Accent } from '@lib/types/theme';
@@ -341,6 +344,7 @@ export default function SettingsPage(): JSX.Element {
     DEFAULT_FEED_PREFERENCES
   );
   const [algoMuteInput, setAlgoMuteInput] = useState('');
+  const [algoBoostInput, setAlgoBoostInput] = useState('');
   const [mutedWordInput, setMutedWordInput] = useState('');
   const [blockedInput, setBlockedInput] = useState('');
   const [prefsSavedToast, setPrefsSavedToast] = useState(false);
@@ -1340,6 +1344,94 @@ export default function SettingsPage(): JSX.Element {
                 window.dispatchEvent(new Event('villa-feed-prefs-updated'));
               }}
             />
+
+            <Row
+              label='See more of (tell the algorithm your interests)'
+              hint='Posts matching these topics, genres, or artists get a gentle relevance boost.'
+            >
+              <div className='flex flex-wrap gap-1.5'>
+                {SUGGESTED_INTEREST_TOPICS.map((topic) => {
+                  const active = feedPrefs.boostTopics.includes(topic);
+                  return (
+                    <button
+                      key={topic}
+                      type='button'
+                      onClick={() => {
+                        const next = {
+                          ...feedPrefs,
+                          boostTopics: active
+                            ? feedPrefs.boostTopics.filter((t) => t !== topic)
+                            : [...feedPrefs.boostTopics, topic]
+                        };
+                        setFeedPrefs(next);
+                        saveFeedPreferences(next);
+                        window.dispatchEvent(new Event('villa-feed-prefs-updated'));
+                      }}
+                      className={cn(
+                        'rounded-full border px-3 py-1 text-xs font-bold transition-colors',
+                        active
+                          ? 'border-main-accent bg-main-accent text-white'
+                          : 'border-light-border dark:border-dark-border'
+                      )}
+                    >
+                      {active ? `✓ ${topic}` : `+ ${topic}`}
+                    </button>
+                  );
+                })}
+                {feedPrefs.boostTopics
+                  .filter(
+                    (t) =>
+                      !(SUGGESTED_INTEREST_TOPICS as readonly string[]).includes(t)
+                  )
+                  .map((custom) => (
+                    <button
+                      key={custom}
+                      type='button'
+                      onClick={() => {
+                        const next = {
+                          ...feedPrefs,
+                          boostTopics: feedPrefs.boostTopics.filter(
+                            (t) => t !== custom
+                          )
+                        };
+                        setFeedPrefs(next);
+                        saveFeedPreferences(next);
+                        window.dispatchEvent(new Event('villa-feed-prefs-updated'));
+                      }}
+                      className='rounded-full border border-main-accent bg-main-accent px-3 py-1 text-xs font-bold text-white'
+                    >
+                      ✓ {custom} &times;
+                    </button>
+                  ))}
+              </div>
+              <div className='mt-2 flex gap-2'>
+                <input
+                  type='text'
+                  value={algoBoostInput}
+                  onChange={(e) => setAlgoBoostInput(e.target.value)}
+                  placeholder='Add topic, genre, or artist...'
+                  className='flex-1 rounded-md border border-light-border bg-transparent px-3 py-1.5 text-sm outline-none focus:border-main-accent dark:border-dark-border'
+                />
+                <button
+                  type='button'
+                  onClick={() => {
+                    const kw = algoBoostInput.trim();
+                    if (!kw || feedPrefs.boostTopics.includes(kw)) return;
+                    const next = {
+                      ...feedPrefs,
+                      boostTopics: [...feedPrefs.boostTopics, kw]
+                    };
+                    setFeedPrefs(next);
+                    saveFeedPreferences(next);
+                    setAlgoBoostInput('');
+                    window.dispatchEvent(new Event('villa-feed-prefs-updated'));
+                  }}
+                  className='rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white'
+                >
+                  Add
+                </button>
+              </div>
+            </Row>
 
             <Row
               label='Muted keywords in feed'

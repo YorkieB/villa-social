@@ -10,7 +10,10 @@ import {
   loadFeedPreferences,
   saveFeedPreferences
 } from '@lib/algorithm/ethical-feed';
-import { DEFAULT_FEED_PREFERENCES } from '@lib/types/algorithm';
+import {
+  DEFAULT_FEED_PREFERENCES,
+  SUGGESTED_INTEREST_TOPICS
+} from '@lib/types/algorithm';
 import { HomeLayout, ProtectedLayout } from '@components/layout/common-layout';
 import { MainLayout } from '@components/layout/main-layout';
 import { SEO } from '@components/common/seo';
@@ -141,6 +144,7 @@ export default function Home(): JSX.Element {
     DEFAULT_FEED_PREFERENCES
   );
   const [showFeedControls, setShowFeedControls] = useState(false);
+  const [topicInput, setTopicInput] = useState('');
 
   useEffect(() => {
     setMounted(true);
@@ -343,6 +347,94 @@ export default function Home(): JSX.Element {
                     className='h-4 w-4 accent-main-accent'
                   />
                 </label>
+
+                <div className='mt-3 border-t border-light-border pt-3 dark:border-dark-border'>
+                  <p className='mb-1.5 text-[11px] font-bold'>
+                    See more of (topics &amp; artists)
+                  </p>
+                  <div className='mb-2 flex flex-wrap gap-1'>
+                    {SUGGESTED_INTEREST_TOPICS.map((topic) => {
+                      const active = feedPrefs.boostTopics.includes(topic);
+                      return (
+                        <button
+                          key={topic}
+                          type='button'
+                          onClick={() =>
+                            updatePrefs({
+                              boostTopics: active
+                                ? feedPrefs.boostTopics.filter((t) => t !== topic)
+                                : [...feedPrefs.boostTopics, topic]
+                            })
+                          }
+                          className={`rounded-full border px-2 py-0.5 text-[11px] font-bold transition-colors ${
+                            active
+                              ? 'border-main-accent bg-main-accent text-white'
+                              : 'border-light-border bg-main-background text-light-secondary hover:border-main-accent/50 dark:border-dark-border'
+                          }`}
+                        >
+                          {active ? `✓ ${topic}` : `+ ${topic}`}
+                        </button>
+                      );
+                    })}
+                    {feedPrefs.boostTopics
+                      .filter(
+                        (t) =>
+                          !(SUGGESTED_INTEREST_TOPICS as readonly string[]).includes(t)
+                      )
+                      .map((custom) => (
+                        <button
+                          key={custom}
+                          type='button'
+                          onClick={() =>
+                            updatePrefs({
+                              boostTopics: feedPrefs.boostTopics.filter(
+                                (t) => t !== custom
+                              )
+                            })
+                          }
+                          className='rounded-full border border-main-accent bg-main-accent px-2 py-0.5 text-[11px] font-bold text-white'
+                        >
+                          ✓ {custom} ×
+                        </button>
+                      ))}
+                  </div>
+                  <div className='flex gap-1.5'>
+                    <input
+                      type='text'
+                      value={topicInput}
+                      onChange={(e) => setTopicInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const val = topicInput.trim();
+                          if (val && !feedPrefs.boostTopics.includes(val)) {
+                            updatePrefs({
+                              boostTopics: [...feedPrefs.boostTopics, val]
+                            });
+                            setTopicInput('');
+                          }
+                        }
+                      }}
+                      placeholder='Add topic or artist...'
+                      className='min-w-0 flex-1 rounded-lg border border-light-border bg-main-background px-2.5 py-1 text-xs outline-none focus:border-main-accent dark:border-dark-border'
+                    />
+                    <button
+                      type='button'
+                      onClick={() => {
+                        const val = topicInput.trim();
+                        if (val && !feedPrefs.boostTopics.includes(val)) {
+                          updatePrefs({
+                            boostTopics: [...feedPrefs.boostTopics, val]
+                          });
+                          setTopicInput('');
+                        }
+                      }}
+                      className='rounded-lg bg-main-accent px-2.5 py-1 text-xs font-bold text-white'
+                    >
+                      Add
+                    </button>
+                  </div>
+                </div>
 
                 <p className='mt-3 border-t border-light-border pt-2 text-[10px] leading-snug text-light-secondary dark:border-dark-border dark:text-dark-secondary'>
                   Zero pay-to-win: verified &amp; Villa+ badges have 0× ranking boost.

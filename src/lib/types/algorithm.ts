@@ -8,6 +8,8 @@ export type FeedPreferences = {
   audioCraftBoost: boolean;
   showWhySeeingThis: boolean;
   muteKeywords: string[];
+  boostTopics: string[];
+  lessTopics: string[];
 };
 
 export type RankedTweet = TweetWithUser & {
@@ -15,10 +17,22 @@ export type RankedTweet = TweetWithUser & {
   algorithmScore?: number;
 };
 
+export const SUGGESTED_INTEREST_TOPICS = [
+  'Guitar',
+  'Acoustic',
+  'Songwriting',
+  'Production',
+  'KM Radio',
+  'Vinyl',
+  'Live Gigs'
+] as const;
+
 export const DEFAULT_FEED_PREFERENCES: FeedPreferences = {
   mode: 'fair_balanced',
   newCreatorsBoost: 60,
   audioCraftBoost: true,
   showWhySeeingThis: true,
-  muteKeywords: []
+  muteKeywords: [],
+  boostTopics: [],
+  lessTopics: []
 };

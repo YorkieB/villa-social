@@ -103,13 +103,25 @@ try {
   const chrono = rankEthicalFeed(
     [makePost('old', mega, 60), makePost('newest', newbie, 1)],
     null,
-    { mode: 'chronological', newCreatorsBoost: 0, audioCraftBoost: false, showWhySeeingThis: true, muteKeywords: [] },
+    { mode: 'chronological', newCreatorsBoost: 0, audioCraftBoost: false, showWhySeeingThis: true, muteKeywords: [], boostTopics: [], lessTopics: [] },
     now
   );
   assert.equal(chrono[0].id, 'newest');
   assert.equal(chrono[1].id, 'old');
 
-  console.log('ALL_ETHICAL_ALGORITHM_TESTS_PASSED (5/5)');
+  // 6. Explicit user intent: boostTopics boosts matching posts & sets clear reason
+  const genericPost = makePost('gen', mega, 5, { text: 'Coffee time' });
+  const acousticPost = makePost('acoust', mega, 20, { text: 'Recording acoustic guitar' });
+  const boosted = rankEthicalFeed(
+    [genericPost, acousticPost],
+    null,
+    { mode: 'fair_balanced', newCreatorsBoost: 60, audioCraftBoost: true, showWhySeeingThis: true, muteKeywords: [], boostTopics: ['Acoustic'], lessTopics: [] },
+    now
+  );
+  assert.equal(boosted[0].id, 'acoust');
+  assert.equal(boosted[0].algorithmReason, 'Matches your interest: "Acoustic"');
+
+  console.log('ALL_ETHICAL_ALGORITHM_TESTS_PASSED (6/6)');
 } finally {
   rmSync(outDir, { recursive: true, force: true });
 }

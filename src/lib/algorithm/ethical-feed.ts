@@ -27,7 +27,13 @@ export function loadFeedPreferences(): FeedPreferences {
           : DEFAULT_FEED_PREFERENCES.showWhySeeingThis,
       muteKeywords: Array.isArray(parsed.muteKeywords)
         ? parsed.muteKeywords.filter((k) => typeof k === 'string')
-        : DEFAULT_FEED_PREFERENCES.muteKeywords
+        : DEFAULT_FEED_PREFERENCES.muteKeywords,
+      boostTopics: Array.isArray(parsed.boostTopics)
+        ? parsed.boostTopics.filter((k) => typeof k === 'string')
+        : DEFAULT_FEED_PREFERENCES.boostTopics,
+      lessTopics: Array.isArray(parsed.lessTopics)
+        ? parsed.lessTopics.filter((k) => typeof k === 'string')
+        : DEFAULT_FEED_PREFERENCES.lessTopics
     };
   } catch {
     return DEFAULT_FEED_PREFERENCES;
@@ -135,16 +141,31 @@ export function rankEthicalFeed(
     const craftBonus =
       prefs.audioCraftBoost && hasAudioOrFileCraft(post) ? 10 : 0;
 
+    // 6. Explicit user intent ("See more of" / "See less of")
+    const haystack = `${post.text ?? ''} ${post.user?.name ?? ''} ${
+      post.user?.username ?? ''
+    } ${post.attachments?.map((a) => a.name).join(' ') ?? ''}`.toLowerCase();
+    const matchedBoost = (prefs.boostTopics ?? []).find((t) =>
+      haystack.includes(t.trim().toLowerCase())
+    );
+    const matchedLess = (prefs.lessTopics ?? []).some((t) =>
+      haystack.includes(t.trim().toLowerCase())
+    );
+    const intentBonus = (matchedBoost ? 35 : 0) - (matchedLess ? 30 : 0);
+
     // NOTE: post.user.verified and paid tiers are intentionally NEVER used (0 multiplier).
     const totalScore =
       recencyScore +
       engagementScore +
       smallCreatorBonus +
       connectionBonus +
-      craftBonus;
+      craftBonus +
+      intentBonus;
 
     let reason = 'Fresh post in Villa';
-    if (post.createdBy === currentUser?.id) {
+    if (matchedBoost) {
+      reason = `Matches your interest: "${matchedBoost}"`;
+    } else if (post.createdBy === currentUser?.id) {
       reason = 'Your post';
     } else if (smallCreator && smallCreatorBonus >= connectionBonus) {
       reason = 'New voice · Fair discovery';
