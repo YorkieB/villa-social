@@ -63,9 +63,10 @@ export function UserTooltip({
     >
       {children}
       <div
-        className='menu-container invisible absolute left-1/2 w-72 -translate-x-1/2 rounded-2xl 
+        className='menu-container invisible absolute left-0 top-full z-50 mt-2 w-72 rounded-2xl 
+                   border border-light-border bg-main-sidebar-background shadow-xl
                    opacity-0 [transition:visibility_0ms_ease_400ms,opacity_200ms_ease_200ms] group-hover:visible 
-                   group-hover:opacity-100 group-hover:delay-500'
+                   group-hover:opacity-100 group-hover:delay-500 dark:border-dark-border'
       >
         <div className='flex flex-col gap-3 p-4'>
           <div className='flex flex-col gap-2'>

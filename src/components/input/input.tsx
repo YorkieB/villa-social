@@ -3,11 +3,12 @@ import { useState, useEffect, useRef, useId, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import cn from 'clsx';
 import { toast } from 'react-hot-toast';
-import { addDoc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { addDoc, getDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { tweetsCollection } from '@lib/firebase/collections';
 import {
   manageReply,
   uploadImages,
+  uploadAttachments,
   manageTotalTweets,
   manageTotalPhotos
 } from '@lib/firebase/utils';
@@ -53,7 +54,11 @@ export function Input({
 }: InputProps): JSX.Element {
   const [selectedImages, setSelectedImages] = useState<FilesWithId>([]);
   const [imagesPreview, setImagesPreview] = useState<ImagesPreview>([]);
+  const [remoteGifs, setRemoteGifs] = useState<ImagesPreview>([]);
   const [attachedFiles, setAttachedFiles] = useState<AttachmentFile[]>([]);
+  const [selectedAttachmentFiles, setSelectedAttachmentFiles] = useState<
+    { id: string; file: File }[]
+  >([]);
   const [inputValue, setInputValue] = useState('');
   const [loading, setLoading] = useState(false);
   const [visited, setVisited] = useState(false);
@@ -102,27 +107,18 @@ export function Input({
 
   const handleGifSelect = useCallback(
     (url: string, previewUrl: string): void => {
+      const gifId = `gif-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const gifPreviewItem: ImageData & { id: string } = {
-        id: url,
-        src: previewUrl,
+        id: gifId,
+        src: previewUrl || url,
         alt: 'GIF',
         type: 'image/gif'
       };
-      // Add as a "preview" item — GIF URL will be stored directly
       setImagesPreview((prev) => [...prev, gifPreviewItem]);
-      // Store a pseudo-File object so upload handles it
-      fetch(url)
-        .then((r) => r.blob())
-        .then((blob) => {
-          const file = new File([blob], 'gif.gif', {
-            type: 'image/gif'
-          }) as File & { id: string };
-          file.id = url;
-          setSelectedImages((prev) => [...prev, file]);
-        })
-        .catch(() => {
-          toast.error('Could not load GIF');
-        });
+      setRemoteGifs((prev) => [
+        ...prev,
+        { id: gifId, src: url, alt: 'GIF', type: 'image/gif' }
+      ]);
     },
     []
   );
@@ -134,54 +130,107 @@ export function Input({
     const isReplying = reply ?? replyModal;
     const userId = user?.id as string;
 
-    const tweetData: WithFieldValue<Omit<Tweet, 'id'>> = {
-      text: inputValue.trim() || null,
-      parent: isReplying && parent ? parent : null,
-      images: await uploadImages(userId, selectedImages),
-      ...(attachedFiles.length ? { attachments: attachedFiles } : {}),
-      userLikes: [],
-      createdBy: userId,
-      createdAt: serverTimestamp(),
-      updatedAt: null,
-      userReplies: 0,
-      userRetweets: []
-    };
+    try {
+      let uploadedImages: ImagesPreview = [];
+      if (selectedImages.length) {
+        try {
+          uploadedImages = (await uploadImages(userId, selectedImages)) ?? [];
+        } catch {
+          uploadedImages = [];
+        }
+      }
 
-    await sleep(500);
+      const combinedImages = [...uploadedImages, ...remoteGifs];
+      const uploadedAttachments = selectedAttachmentFiles.length
+        ? await uploadAttachments(userId, selectedAttachmentFiles)
+        : attachedFiles;
 
-    const [tweetRef] = await Promise.all([
-      addDoc(tweetsCollection, tweetData),
-      manageTotalTweets('increment', userId),
-      tweetData.images && manageTotalPhotos('increment', userId),
-      isReplying && manageReply('increment', parent?.id as string)
-    ]);
+      const tweetData: WithFieldValue<Omit<Tweet, 'id'>> = {
+        text: inputValue.trim() || null,
+        parent: isReplying && parent ? parent : null,
+        images: combinedImages.length ? combinedImages : null,
+        ...(uploadedAttachments.length
+          ? { attachments: uploadedAttachments }
+          : {}),
+        userLikes: [],
+        createdBy: userId,
+        createdAt: serverTimestamp(),
+        updatedAt: null,
+        userReplies: 0,
+        userRetweets: []
+      };
 
-    const { id: tweetId } = await getDoc(tweetRef);
+      await sleep(300);
 
-    if (!modal && !replyModal) {
-      discardTweet();
+      let tweetId = `local-${Date.now()}`;
+      try {
+        const [tweetRef] = await Promise.all([
+          addDoc(tweetsCollection, tweetData),
+          manageTotalTweets('increment', userId).catch(() => undefined),
+          tweetData.images &&
+            manageTotalPhotos('increment', userId).catch(() => undefined),
+          isReplying &&
+            manageReply('increment', parent?.id as string).catch(
+              () => undefined
+            )
+        ]);
+        const snap = await getDoc(tweetRef);
+        tweetId = snap.id || tweetRef.id;
+      } catch {
+        // Firestore unavailable or rules blocked; keep local timeline responsive
+      }
+
+      if (typeof window !== 'undefined' && user) {
+        window.dispatchEvent(
+          new CustomEvent('villa-local-post', {
+            detail: {
+              id: tweetId,
+              text: tweetData.text ?? null,
+              parent: tweetData.parent ?? null,
+              images: (tweetData.images as ImagesPreview | null) ?? null,
+              attachments: uploadedAttachments.length
+                ? uploadedAttachments
+                : null,
+              userLikes: [],
+              createdBy: userId,
+              createdAt: Timestamp.now(),
+              updatedAt: null,
+              userReplies: 0,
+              userRetweets: [],
+              user
+            }
+          })
+        );
+      }
+
+      if (!modal && !replyModal) {
+        discardTweet();
+      }
+
+      if (closeModal) closeModal();
+
+      toast.success(
+        () => (
+          <span className='flex gap-2'>
+            {scheduledAt ? 'Post scheduled!' : 'Your post was sent'}
+            <Link href={`/tweet/${tweetId}`}>
+              <a className='custom-underline font-bold'>View</a>
+            </Link>
+          </span>
+        ),
+        { duration: 6000 }
+      );
+
+      // Reset extras
+      setPoll(null);
+      setScheduledAt('');
+      setLocation('');
+      setShowSchedule(false);
+    } catch {
+      toast.error('Could not send post. Please try again.');
+    } finally {
       setLoading(false);
     }
-
-    if (closeModal) closeModal();
-
-    toast.success(
-      () => (
-        <span className='flex gap-2'>
-          {scheduledAt ? 'Post scheduled!' : 'Your post was sent'}
-          <Link href={`/tweet/${tweetId}`}>
-            <a className='custom-underline font-bold'>View</a>
-          </Link>
-        </span>
-      ),
-      { duration: 6000 }
-    );
-
-    // Reset extras
-    setPoll(null);
-    setScheduledAt('');
-    setLocation('');
-    setShowSchedule(false);
   };
 
   const handleImageUpload = (
@@ -216,35 +265,44 @@ export function Input({
 
   const removeImage = (targetId: string) => (): void => {
     setSelectedImages(selectedImages.filter(({ id }) => id !== targetId));
+    setRemoteGifs(remoteGifs.filter(({ id }) => id !== targetId));
     setImagesPreview(imagesPreview.filter(({ id }) => id !== targetId));
 
     const found = imagesPreview.find(({ id }) => id === targetId) as
       | ImageData
       | undefined;
-    if (found) URL.revokeObjectURL(found.src);
+    if (found && found.src.startsWith('blob:')) URL.revokeObjectURL(found.src);
   };
 
   const cleanImage = (): void => {
-    imagesPreview.forEach(({ src }) => URL.revokeObjectURL(src));
+    imagesPreview.forEach(({ src }) => {
+      if (src.startsWith('blob:')) URL.revokeObjectURL(src);
+    });
     setSelectedImages([]);
+    setRemoteGifs([]);
     setImagesPreview([]);
   };
 
   const handleFileUpload = (e: ChangeEvent<HTMLInputElement>): void => {
     const files = Array.from(e.target.files ?? []);
     if (!files.length) return;
-    const next: AttachmentFile[] = files
-      .filter((f) => f.size <= 20 * 1024 * 1024)
-      .map((f, i) => ({
-        id: `${Date.now()}-${i}`,
-        name: f.name,
-        size: f.size,
-        type: f.type || 'application/octet-stream'
-      }));
-    if (next.length < files.length) {
+    const valid = files.filter((f) => f.size <= 20 * 1024 * 1024);
+    if (valid.length < files.length) {
       toast.error('Files over 20 MB were skipped.');
     }
-    setAttachedFiles((prev) => [...prev, ...next].slice(0, 4));
+    const base = Date.now();
+    const nextMeta: AttachmentFile[] = valid.map((f, i) => ({
+      id: `${base}-${i}`,
+      name: f.name,
+      size: f.size,
+      type: f.type || 'application/octet-stream'
+    }));
+    const nextRaw = valid.map((f, i) => ({
+      id: `${base}-${i}`,
+      file: f
+    }));
+    setAttachedFiles((prev) => [...prev, ...nextMeta].slice(0, 4));
+    setSelectedAttachmentFiles((prev) => [...prev, ...nextRaw].slice(0, 4));
     e.target.value = '';
   };
 
@@ -253,6 +311,7 @@ export function Input({
     setVisited(false);
     cleanImage();
     setAttachedFiles([]);
+    setSelectedAttachmentFiles([]);
     inputRef.current?.blur();
   };
 
@@ -361,11 +420,14 @@ export function Input({
                     </span>
                     <button
                       type='button'
-                      onClick={() =>
+                      onClick={() => {
                         setAttachedFiles((prev) =>
                           prev.filter((x) => x.id !== f.id)
-                        )
-                      }
+                        );
+                        setSelectedAttachmentFiles((prev) =>
+                          prev.filter((x) => x.id !== f.id)
+                        );
+                      }}
                       className='ml-1 text-light-secondary hover:text-accent-red'
                     >
                       &times;

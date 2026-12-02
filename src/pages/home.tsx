@@ -126,7 +126,19 @@ export default function Home(): JSX.Element {
   const { isMobile } = useWindow();
   const [mounted, setMounted] = useState(false);
   const [feedTab, setFeedTab] = useState<'forYou' | 'following'>('forYou');
-  useEffect(() => setMounted(true), []);
+  const [localPosts, setLocalPosts] = useState<TweetWithUser[]>([]);
+  useEffect(() => {
+    setMounted(true);
+    const onLocalPost = (e: Event): void => {
+      const detail = (e as CustomEvent<TweetWithUser>).detail;
+      if (!detail) return;
+      setLocalPosts((prev) =>
+        prev.some((p) => p.id === detail.id) ? prev : [detail, ...prev]
+      );
+    };
+    window.addEventListener('villa-local-post', onLocalPost);
+    return () => window.removeEventListener('villa-local-post', onLocalPost);
+  }, []);
 
   const { data: liveData, loading: liveLoading, LoadMore } = useInfiniteScroll(
     tweetsCollection,
@@ -138,7 +150,11 @@ export default function Home(): JSX.Element {
     (process.env.NODE_ENV === 'development' &&
       !liveLoading &&
       (!liveData || liveData.length === 0));
-  const data = showDemoFeed ? (mounted ? DEMO_TWEETS : []) : liveData;
+  const baseData = showDemoFeed ? (mounted ? DEMO_TWEETS : []) : liveData;
+  const dedupedLocal = localPosts.filter(
+    (lp) => !(baseData ?? []).some((bp) => bp.id === lp.id)
+  );
+  const data = baseData ? [...dedupedLocal, ...baseData] : dedupedLocal;
   const loading = IS_DEMO_MODE ? !mounted : liveLoading;
 
   return (

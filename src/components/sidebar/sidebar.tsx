@@ -51,6 +51,16 @@ const navLinks: Readonly<NavLink[]> = [
     canBeHidden: true
   },
   {
+    href: '/circles',
+    linkName: 'Circles',
+    iconName: 'UserGroupIcon'
+  },
+  {
+    href: '/articles',
+    linkName: 'Articles',
+    iconName: 'DocumentTextIcon'
+  },
+  {
     href: '/lists',
     linkName: 'Lists',
     iconName: 'Bars3BottomLeftIcon',

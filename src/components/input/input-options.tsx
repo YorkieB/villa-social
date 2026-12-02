@@ -172,7 +172,7 @@ export function InputOptions({
           <input
             className='hidden'
             type='file'
-            accept='.pdf,.doc,.docx,.txt,.csv,.zip,.mp3,.wav,.m4a,.json'
+            accept='audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac,.pdf,.doc,.docx,.txt,.csv,.zip,.json'
             onChange={(e) => handleFileUpload?.(e)}
             ref={attachFileRef}
             multiple

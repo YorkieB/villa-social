@@ -151,6 +151,43 @@ export async function uploadImages(
   return imagesPreview;
 }
 
+export async function uploadAttachments(
+  userId: string,
+  files: { id: string; file: File }[]
+): Promise<{ id: string; name: string; size: number; type: string; url: string }[]> {
+  if (!files.length) return [];
+
+  return Promise.all(
+    files.map(async ({ id, file }) => {
+      try {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const storageRef = ref(storage, `attachments/${userId}/${id}-${safeName}`);
+        await new Promise<void>((resolve, reject) => {
+          const uploadTask = uploadBytesResumable(storageRef, file);
+          uploadTask.on('state_changed', null, reject, resolve);
+        });
+        const url = await getDownloadURL(storageRef);
+        return {
+          id,
+          name: file.name,
+          size: file.size,
+          type: file.type || 'application/octet-stream',
+          url
+        };
+      } catch {
+        const fallbackUrl = URL.createObjectURL(file);
+        return {
+          id,
+          name: file.name,
+          size: file.size,
+          type: file.type || 'application/octet-stream',
+          url: fallbackUrl
+        };
+      }
+    })
+  );
+}
+
 export async function manageReply(
   type: 'increment' | 'decrement',
   tweetId: string

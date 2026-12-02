@@ -206,22 +206,79 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                   />
                 )}
                 {attachments && attachments.length > 0 && (
-                  <div className='flex flex-wrap gap-2'>
-                    {attachments.map((f) => (
-                      <div
-                        key={f.id}
-                        className='inline-flex items-center gap-2 rounded-xl border border-light-border bg-main-background/70 px-3 py-2 text-xs font-semibold dark:border-dark-border'
-                      >
-                        <HeroIcon
-                          className='h-4 w-4 text-main-accent'
-                          iconName='PaperClipIcon'
-                        />
-                        <span className='max-w-[200px] truncate'>{f.name}</span>
-                        <span className='text-light-secondary dark:text-dark-secondary'>
-                          {Math.max(1, Math.round(f.size / 1024))} KB
-                        </span>
-                      </div>
-                    ))}
+                  <div className='flex flex-col gap-2'>
+                    {attachments.map((f) => {
+                      const isAudio =
+                        f.type.startsWith('audio/') ||
+                        /\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(f.name);
+                      if (isAudio) {
+                        return (
+                          <div
+                            key={f.id}
+                            onClick={(e) => e.stopPropagation()}
+                            className='flex flex-col gap-2 rounded-2xl border border-light-border bg-main-background/80 p-3 dark:border-dark-border'
+                          >
+                            <div className='flex items-center justify-between gap-2 text-xs font-semibold'>
+                              <div className='flex min-w-0 items-center gap-2'>
+                                <HeroIcon
+                                  className='h-4 w-4 shrink-0 text-main-accent'
+                                  iconName='MusicalNoteIcon'
+                                />
+                                <span className='truncate text-light-primary dark:text-dark-primary'>
+                                  {f.name}
+                                </span>
+                                <span className='shrink-0 text-light-secondary dark:text-dark-secondary'>
+                                  {Math.max(1, Math.round(f.size / 1024))} KB
+                                </span>
+                              </div>
+                              {f.url && (
+                                <a
+                                  href={f.url}
+                                  download={f.name}
+                                  target='_blank'
+                                  rel='noreferrer'
+                                  className='shrink-0 rounded-full border border-light-border px-2.5 py-0.5 text-[11px] font-bold text-main-accent hover:bg-main-accent/10 dark:border-dark-border'
+                                >
+                                  Download
+                                </a>
+                              )}
+                            </div>
+                            {f.url && (
+                              <audio
+                                controls
+                                preload='metadata'
+                                src={f.url}
+                                className='h-9 w-full'
+                              />
+                            )}
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <a
+                          key={f.id}
+                          href={f.url || '#'}
+                          download={f.url ? f.name : undefined}
+                          target={f.url ? '_blank' : undefined}
+                          rel={f.url ? 'noreferrer' : undefined}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (!f.url) e.preventDefault();
+                          }}
+                          className='inline-flex w-fit items-center gap-2 rounded-xl border border-light-border bg-main-background/70 px-3 py-2 text-xs font-semibold transition-colors hover:border-main-accent/50 dark:border-dark-border'
+                        >
+                          <HeroIcon
+                            className='h-4 w-4 text-main-accent'
+                            iconName='PaperClipIcon'
+                          />
+                          <span className='max-w-[220px] truncate'>{f.name}</span>
+                          <span className='text-light-secondary dark:text-dark-secondary'>
+                            {Math.max(1, Math.round(f.size / 1024))} KB
+                          </span>
+                        </a>
+                      );
+                    })}
                   </div>
                 )}
                 {!modal && (
