@@ -6,7 +6,8 @@ import {
   query,
   where,
   orderBy,
-  documentId
+  documentId,
+  Timestamp
 } from 'firebase/firestore';
 import { useAuth } from '@lib/context/auth-context';
 import { useCollection } from '@lib/hooks/useCollection';
@@ -14,11 +15,57 @@ import { useDocument } from '@lib/hooks/useDocument';
 import { usersCollection } from '@lib/firebase/collections';
 import { UserCard } from '@components/user/user-card';
 import { Loading } from '@components/ui/loading';
-import { Error } from '@components/ui/error';
 import { variants } from './aside-trends';
+import type { User } from '@lib/types/user';
+
+const FALLBACK_TS = Timestamp.fromMillis(1764691200000);
+const FALLBACK_SUGGESTIONS: User[] = [
+  {
+    id: 'demo-user-kayleigh',
+    bio: 'Guitarist & founder of KM Records.',
+    name: 'Kayleigh Merez',
+    theme: 'light',
+    accent: 'orange',
+    website: 'https://kmrecords.uk',
+    location: 'Penzance, Cornwall',
+    username: 'kayleighmerez',
+    photoURL: '/villa-avatar.svg',
+    verified: true,
+    following: [],
+    followers: [],
+    createdAt: FALLBACK_TS,
+    updatedAt: FALLBACK_TS,
+    totalTweets: 3,
+    totalPhotos: 0,
+    pinnedTweet: null,
+    coverPhotoURL: null,
+    isPrivate: false
+  },
+  {
+    id: 'demo-leah',
+    bio: 'Singer-songwriter — Salt and Gold.',
+    name: 'Leah Carter',
+    theme: 'light',
+    accent: 'yellow',
+    website: null,
+    location: 'Cornwall & London',
+    username: 'leahcarter',
+    photoURL: '/villa-avatar.svg',
+    verified: true,
+    following: [],
+    followers: [],
+    createdAt: FALLBACK_TS,
+    updatedAt: FALLBACK_TS,
+    totalTweets: 1,
+    totalPhotos: 0,
+    pinnedTweet: null,
+    coverPhotoURL: null,
+    isPrivate: false
+  }
+];
 
 export function Suggestions(): JSX.Element {
-  const { randomSeed } = useAuth();
+  const { user, randomSeed } = useAuth();
 
   // Yorkie Brown — Villa Social admin account
   const { data: adminData, loading: adminLoading } = useDocument(
@@ -49,15 +96,32 @@ export function Suggestions(): JSX.Element {
     );
   }
 
+  const combined = [
+    ...(adminData ? [adminData] : []),
+    ...(suggestionsData ?? [])
+  ].filter(
+    (u, idx, arr) =>
+      u.id !== user?.id && arr.findIndex((x) => x.id === u.id) === idx
+  );
+
+  const visibleSuggestions =
+    combined.length >= 2
+      ? combined.slice(0, 3)
+      : [
+          ...combined,
+          ...FALLBACK_SUGGESTIONS.filter(
+            (f) => f.id !== user?.id && !combined.some((c) => c.id === f.id)
+          )
+        ].slice(0, 3);
+
   return (
     <section className='hover-animation rounded-2xl border border-light-border bg-main-sidebar-background shadow-sm dark:border-dark-border'>
       {adminLoading || suggestionsLoading ? (
         <Loading className='flex h-52 items-center justify-center p-4' />
-      ) : suggestionsData ? (
+      ) : (
         <motion.div className='inner:px-4 inner:py-3' {...variants}>
-          <h2 className='text-xl font-bold'>Who to follow</h2>
-          {adminData && <UserCard {...adminData} />}
-          {suggestionsData?.map((userData) => (
+          <h2 className='text-xl font-bold'>Who to connect</h2>
+          {visibleSuggestions.map((userData) => (
             <UserCard {...userData} key={userData.id} />
           ))}
           <Link href='/people'>
@@ -69,13 +133,6 @@ export function Suggestions(): JSX.Element {
             </a>
           </Link>
         </motion.div>
-      ) : (
-        <div className='inner:px-4 inner:py-3'>
-          <h2 className='text-xl font-bold'>Who to follow</h2>
-          <p className='text-sm text-light-secondary dark:text-dark-secondary'>
-            Invite members to see suggestions here.
-          </p>
-        </div>
       )}
     </section>
   );

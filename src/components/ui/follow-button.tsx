@@ -5,6 +5,7 @@ import { preventBubbling } from '@lib/utils';
 import { Modal } from '@components/modal/modal';
 import { ActionModal } from '@components/modal/action-modal';
 import { Button } from '@components/ui/button';
+import { HeroIcon } from '@components/ui/hero-icon';
 
 type FollowButtonProps = {
   userTargetId: string;
@@ -40,30 +41,35 @@ export function FollowButton({
         closeModal={closeModal}
       >
         <ActionModal
-          title={`Unfollow @${userTargetUsername}?`}
-          description='Their Tweets will no longer show up in your home timeline. You can still view their profile, unless their Tweets are protected.'
-          mainBtnLabel='Unfollow'
+          title={`Disconnect from @${userTargetUsername}?`}
+          description='Their posts will no longer show up in your Connected feed. You can still view their profile anytime.'
+          mainBtnLabel='Disconnect'
           action={handleUnfollow}
           closeModal={closeModal}
         />
       </Modal>
       {userIsFollowed ? (
         <Button
-          className='dark-bg-tab min-w-[106px] self-start border border-light-line-reply px-4 py-1.5 
-                     font-bold hover:border-accent-red hover:bg-accent-red/10 hover:text-accent-red
-                     hover:before:content-["Unfollow"] inner:hover:hidden dark:border-light-secondary'
+          className='group inline-flex shrink-0 items-center gap-1.5 self-center rounded-xl border border-light-border bg-main-background px-3 py-1.5 
+                     text-xs font-bold text-light-primary transition-colors hover:border-accent-red hover:bg-accent-red/10 hover:text-accent-red
+                     dark:border-dark-border dark:text-dark-primary'
           onClick={preventBubbling(openModal)}
         >
-          <span>Following</span>
+          <HeroIcon
+            className='h-3.5 w-3.5 text-main-accent group-hover:hidden'
+            iconName='CheckIcon'
+          />
+          <span className='group-hover:hidden'>Connected</span>
+          <span className='hidden group-hover:inline'>Disconnect</span>
         </Button>
       ) : (
         <Button
-          className='self-start border border-main-accent bg-main-accent px-4 py-1.5 font-bold 
-                     text-white hover:bg-main-accent/90 focus-visible:bg-main-accent/90 
-                     active:bg-main-accent/75'
+          className='inline-flex shrink-0 items-center gap-1.5 self-center rounded-xl border border-main-accent/40 bg-main-accent/10 px-3 py-1.5 text-xs font-extrabold 
+                     text-main-accent transition-colors hover:bg-main-accent hover:text-white focus-visible:bg-main-accent focus-visible:text-white'
           onClick={preventBubbling(handleFollow)}
         >
-          Follow
+          <HeroIcon className='h-3.5 w-3.5' iconName='UserPlusIcon' />
+          <span>Connect</span>
         </Button>
       )}
     </>

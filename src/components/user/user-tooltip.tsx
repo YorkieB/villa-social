@@ -88,8 +88,8 @@ export function UserTooltip({
                 <div className='h-16 rounded-t-2xl bg-light-line-reply dark:bg-dark-line-reply' />
               )}
             </div>
-            <div className='flex justify-between'>
-              <div className='mb-10'>
+            <div className='flex flex-col items-start gap-2'>
+              <div className='mb-6'>
                 <UserAvatar
                   className='absolute -translate-y-1/2 bg-main-background p-1 
                              hover:brightness-100 [&>figure>span]:[transition:200ms]
