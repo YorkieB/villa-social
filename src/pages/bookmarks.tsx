@@ -98,9 +98,12 @@ export default function Bookmarks(): JSX.Element {
           <Loading className='mt-5' />
         ) : !bookmarksRef ? (
           <StatsEmpty
-            title='Save posts for later'
-            description='Don’t let the good ones fly away! Bookmark posts to easily find them again in the future.'
-            imageData={{ src: '/assets/no-bookmarks.png', alt: 'No bookmarks' }}
+            title='Build your personal shelf'
+            description='Tap the bookmark icon on any post, track, or article to keep it handy right here.'
+            imageData={{
+              src: '/assets/villa-bookmarks.svg',
+              alt: 'No saved posts yet'
+            }}
           />
         ) : (
           <AnimatePresence mode='popLayout'>
