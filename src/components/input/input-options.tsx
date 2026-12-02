@@ -9,6 +9,7 @@ import { EmojiPicker } from './emoji-picker';
 import { GifPicker } from './gif-picker';
 import { PollInput } from './poll-input';
 import type { ChangeEvent, ClipboardEvent } from 'react';
+import type { ContentRating } from '@lib/types/tweet';
 import type { PollData } from './poll-input';
 
 export type PostDraft = {
@@ -40,6 +41,8 @@ type InputOptionsProps = {
   onSaveDraft?: () => void;
   onLoadDraft?: (draft: PostDraft) => void;
   onDeleteDraft?: (id: string) => void;
+  contentRating?: ContentRating;
+  onContentRatingChange?: (rating: ContentRating) => void;
 };
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
@@ -62,7 +65,9 @@ export function InputOptions({
   drafts = [],
   onSaveDraft,
   onLoadDraft,
-  onDeleteDraft
+  onDeleteDraft,
+  contentRating = 'general',
+  onContentRatingChange
 }: InputOptionsProps) {
   const inputFileRef = useRef<HTMLInputElement>(null);
   const attachFileRef = useRef<HTMLInputElement>(null);
@@ -284,13 +289,40 @@ export function InputOptions({
 
           {/* Location */}
           <Button
-            className='accent-tab accent-bg-tab group relative rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
+            className='accent-tab accent-bg-tab group relative flex h-9 w-9 items-center justify-center rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
             onClick={handleLocation}
             type='button'
           >
             <HeroIcon className='h-5 w-5' iconName='MapPinIcon' />
             <ToolTip tip='Location' modal={modal} />
           </Button>
+
+          {!reply && onContentRatingChange && (
+            <button
+              type='button'
+              onClick={() => {
+                const next: ContentRating =
+                  contentRating === 'general'
+                    ? 'explicit'
+                    : contentRating === 'explicit'
+                      ? 'mature_18'
+                      : 'general';
+                onContentRatingChange(next);
+              }}
+              title='Set post age / content rating'
+              className={`ml-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                contentRating === 'general'
+                  ? 'border-light-border bg-main-background text-light-secondary hover:border-main-accent/40 dark:border-dark-border'
+                  : 'border-amber-500/50 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+              }`}
+            >
+              {contentRating === 'general'
+                ? 'All Ages'
+                : contentRating === 'explicit'
+                  ? 'Explicit'
+                  : '18+ Mature'}
+            </button>
+          )}
         </div>
 
         <div className='flex shrink-0 items-center gap-2'>

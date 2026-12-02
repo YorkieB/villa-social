@@ -10,11 +10,14 @@ export type AttachmentFile = {
   url?: string;
 };
 
+export type ContentRating = 'general' | 'explicit' | 'mature_18';
+
 export type Tweet = {
   id: string;
   text: string | null;
   images: ImagesPreview | null;
   attachments?: AttachmentFile[] | null;
+  contentRating?: ContentRating;
   parent: { id: string; username: string } | null;
   userLikes: string[];
   createdBy: string;

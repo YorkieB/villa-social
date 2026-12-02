@@ -16,6 +16,14 @@ import { useAuth } from '@lib/context/auth-context';
 import { sleep } from '@lib/utils';
 import { getImagesData } from '@lib/validation';
 import { countMentions, MAX_MENTIONS_PER_POST } from '@lib/safety/scam-detector';
+import {
+  canPostExplicitContent,
+  classifyAgeSafety,
+  loadAgeSafetyState
+} from '@lib/safety/age-safety';
+import { AgeCheckModal } from '@components/modal/age-check-modal';
+import { useModal } from '@lib/hooks/useModal';
+import type { ContentRating } from '@lib/types/tweet';
 import { UserAvatar } from '@components/user/user-avatar';
 import { HeroIcon } from '@components/ui/hero-icon';
 import { InputForm, fromTop } from './input-form';
@@ -69,6 +77,12 @@ export function Input({
   const [location, setLocation] = useState<string>('');
   const [showSchedule, setShowSchedule] = useState(false);
   const [postDrafts, setPostDrafts] = useState<PostDraft[]>([]);
+  const [contentRating, setContentRating] = useState<ContentRating>('general');
+  const {
+    open: ageCheckOpen,
+    openModal: openAgeCheckModal,
+    closeModal: closeAgeCheckModal
+  } = useModal();
 
   const { user, isAdmin } = useAuth();
   const { name, username, photoURL } = user as User;
@@ -184,6 +198,20 @@ export function Input({
       return;
     }
 
+    const ageState = loadAgeSafetyState();
+    const detected = classifyAgeSafety(
+      { text: inputValue, attachments: attachedFiles, contentRating },
+      user
+    );
+    if (
+      (detected.rating === 'explicit' || detected.rating === 'mature_18') &&
+      !canPostExplicitContent(ageState)
+    ) {
+      toast.error('18+ age verification is required to post explicit or mature content.');
+      openAgeCheckModal();
+      return;
+    }
+
     inputRef.current?.blur();
     setLoading(true);
 
@@ -212,6 +240,7 @@ export function Input({
         ...(uploadedAttachments.length
           ? { attachments: uploadedAttachments }
           : {}),
+        ...(contentRating !== 'general' ? { contentRating } : {}),
         userLikes: [],
         createdBy: userId,
         createdAt: serverTimestamp(),
@@ -372,6 +401,7 @@ export function Input({
     cleanImage();
     setAttachedFiles([]);
     setSelectedAttachmentFiles([]);
+    setContentRating('general');
     inputRef.current?.blur();
   };
 
@@ -400,7 +430,13 @@ export function Input({
       !!poll?.options.some((o) => o.trim()));
 
   return (
-    <form
+    <>
+      <AgeCheckModal
+        open={ageCheckOpen}
+        closeModal={closeAgeCheckModal}
+        purpose='post'
+      />
+      <form
       className={cn('flex flex-col', {
         '-mx-4': reply,
         'gap-2': replyModal,
@@ -522,11 +558,23 @@ export function Input({
                 onSaveDraft={handleSavePostDraft}
                 onLoadDraft={handleLoadPostDraft}
                 onDeleteDraft={handleDeletePostDraft}
+                contentRating={contentRating}
+                onContentRatingChange={(next) => {
+                  if (
+                    next !== 'general' &&
+                    !canPostExplicitContent(loadAgeSafetyState())
+                  ) {
+                    openAgeCheckModal();
+                    return;
+                  }
+                  setContentRating(next);
+                }}
               />
             )}
           </AnimatePresence>
         </div>
       </label>
     </form>
+    </>
   );
 }

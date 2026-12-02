@@ -3,6 +3,8 @@ import type { TweetWithUser } from '../types/tweet';
 import type { FeedPreferences, RankedTweet } from '../types/algorithm';
 import { DEFAULT_FEED_PREFERENCES } from '../types/algorithm';
 import { analyzePostSafety } from '../safety/scam-detector';
+import { canViewerSeePost, classifyAgeSafety } from '../safety/age-safety';
+import type { AgeGroup } from '../safety/age-safety';
 
 export const FEED_PREFS_STORAGE_KEY = 'villa_social_feed_prefs_v1';
 
@@ -81,7 +83,8 @@ export function rankEthicalFeed(
   posts: TweetWithUser[],
   currentUser: User | null | undefined,
   prefs: FeedPreferences = DEFAULT_FEED_PREFERENCES,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  viewerAgeGroup: AgeGroup = 'unspecified'
 ): RankedTweet[] {
   const muted = prefs.muteKeywords
     .map((k) => k.trim().toLowerCase())
@@ -90,6 +93,13 @@ export function rankEthicalFeed(
   const filtered = posts.filter((post) => {
     const safety = analyzePostSafety(post, post.user);
     if (safety.level === 'high_risk' && post.createdBy !== currentUser?.id) {
+      return false;
+    }
+    const ageClass = classifyAgeSafety(post, post.user);
+    if (
+      canViewerSeePost(ageClass.rating, viewerAgeGroup) === 'block' &&
+      post.createdBy !== currentUser?.id
+    ) {
       return false;
     }
     if (!muted.length) return true;

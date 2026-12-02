@@ -15,6 +15,13 @@ import {
   loadSafetyReports
 } from '@lib/safety/scam-detector';
 import {
+  canViewerSeePost,
+  classifyAgeSafety,
+  DEFAULT_AGE_SAFETY_STATE,
+  loadAgeSafetyState
+} from '@lib/safety/age-safety';
+import type { AgeSafetyState } from '@lib/safety/age-safety';
+import {
   DEFAULT_FEED_PREFERENCES,
   SUGGESTED_INTEREST_TOPICS
 } from '@lib/types/algorithm';
@@ -186,12 +193,16 @@ export default function Home(): JSX.Element {
   const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [reportedTweetIds, setReportedTweetIds] = useState<string[]>([]);
   const [showFlaggedPreview, setShowFlaggedPreview] = useState(true);
+  const [ageSafety, setAgeSafety] = useState<AgeSafetyState>(
+    DEFAULT_AGE_SAFETY_STATE
+  );
 
   useEffect(() => {
     setMounted(true);
     setFeedPrefs(loadFeedPreferences());
     setBlockedIds(loadBlockedUsers());
     setReportedTweetIds(loadSafetyReports().map((r) => r.tweetId));
+    setAgeSafety(loadAgeSafetyState());
     const onLocalPost = (e: Event): void => {
       const detail = (e as CustomEvent<TweetWithUser>).detail;
       if (!detail) return;
@@ -206,13 +217,18 @@ export default function Home(): JSX.Element {
       setBlockedIds(loadBlockedUsers());
       setReportedTweetIds(loadSafetyReports().map((r) => r.tweetId));
     };
+    const onAgeSafetyUpdated = (): void => {
+      setAgeSafety(loadAgeSafetyState());
+    };
     window.addEventListener('villa-local-post', onLocalPost);
     window.addEventListener('villa-feed-prefs-updated', onPrefsUpdated);
     window.addEventListener('villa-safety-updated', onSafetyUpdated);
+    window.addEventListener('villa-age-safety-updated', onAgeSafetyUpdated);
     return () => {
       window.removeEventListener('villa-local-post', onLocalPost);
       window.removeEventListener('villa-feed-prefs-updated', onPrefsUpdated);
       window.removeEventListener('villa-safety-updated', onSafetyUpdated);
+      window.removeEventListener('villa-age-safety-updated', onAgeSafetyUpdated);
     };
   }, []);
 
@@ -250,9 +266,16 @@ export default function Home(): JSX.Element {
     if (feedTab === 'following') {
       const followingSet = new Set(user?.following ?? []);
       return rawData
-        .filter(
-          (p) => p.createdBy === user?.id || followingSet.has(p.createdBy)
-        )
+        .filter((p) => {
+          if (p.createdBy !== user?.id && !followingSet.has(p.createdBy)) {
+            return false;
+          }
+          const ageClass = classifyAgeSafety(p, p.user);
+          return (
+            p.createdBy === user?.id ||
+            canViewerSeePost(ageClass.rating, ageSafety.ageGroup) !== 'block'
+          );
+        })
         .map((p) => ({
           ...p,
           algorithmReason: feedPrefs.showWhySeeingThis
@@ -262,7 +285,13 @@ export default function Home(): JSX.Element {
             : undefined
         }));
     }
-    const ranked = rankEthicalFeed(rawData, user, feedPrefs);
+    const ranked = rankEthicalFeed(
+      rawData,
+      user,
+      feedPrefs,
+      Date.now(),
+      ageSafety.ageGroup
+    );
     const flaggedVisible =
       showFlaggedPreview &&
       !blockedIds.includes(DEMO_FLAGGED_POST.createdBy) &&

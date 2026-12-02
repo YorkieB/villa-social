@@ -36,6 +36,14 @@ import {
   DEFAULT_FEED_PREFERENCES,
   SUGGESTED_INTEREST_TOPICS
 } from '@lib/types/algorithm';
+import {
+  DEFAULT_AGE_SAFETY_STATE,
+  loadAgeSafetyState,
+  saveAgeSafetyState
+} from '@lib/safety/age-safety';
+import { AgeCheckModal } from '@components/modal/age-check-modal';
+import { useModal } from '@lib/hooks/useModal';
+import type { AgeSafetyState } from '@lib/safety/age-safety';
 import type { FeedMode, FeedPreferences } from '@lib/types/algorithm';
 import type { ReactElement, ReactNode, ChangeEvent } from 'react';
 import type { Theme, Accent } from '@lib/types/theme';
@@ -345,12 +353,21 @@ export default function SettingsPage(): JSX.Element {
   );
   const [algoMuteInput, setAlgoMuteInput] = useState('');
   const [algoBoostInput, setAlgoBoostInput] = useState('');
+  const [ageSafety, setAgeSafety] = useState<AgeSafetyState>(
+    DEFAULT_AGE_SAFETY_STATE
+  );
+  const {
+    open: ageCheckOpen,
+    openModal: openAgeCheckModal,
+    closeModal: closeAgeCheckModal
+  } = useModal();
   const [mutedWordInput, setMutedWordInput] = useState('');
   const [blockedInput, setBlockedInput] = useState('');
   const [prefsSavedToast, setPrefsSavedToast] = useState(false);
 
   useEffect(() => {
     setFeedPrefs(loadFeedPreferences());
+    setAgeSafety(loadAgeSafetyState());
     try {
       const raw = localStorage.getItem('villa_settings_v1');
       if (raw) setPrefs({ ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<VillaPrefs>) });
@@ -860,6 +877,57 @@ export default function SettingsPage(): JSX.Element {
         {/* ── Privacy & safety ── */}
         {activeTab === 'privacy' && (
           <>
+            <AgeCheckModal
+              open={ageCheckOpen}
+              closeModal={closeAgeCheckModal}
+              purpose='view'
+              onVerified={(next) => setAgeSafety(next)}
+            />
+            <Section
+              title='Age-Check &amp; Under-18 Protection'
+              description='Two-way age verification required to view shielded 18+ content or post Explicit / 18+ Mature content.'
+            >
+              <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-light-border bg-main-background/70 p-3 dark:border-dark-border'>
+                <div>
+                  <p className='text-xs font-extrabold'>
+                    Current status:{' '}
+                    <span className='text-main-accent'>
+                      {ageSafety.ageGroup === 'adult' && ageSafety.ageVerified
+                        ? 'Verified 18+ Adult'
+                        : ageSafety.ageGroup === 'under_18'
+                          ? 'Under 18 — Strict Safe Mode'
+                          : 'Unverified — Protected Safe Mode'}
+                    </span>
+                  </p>
+                  <p className='mt-0.5 text-[11px] text-secondary'>
+                    {ageSafety.ageGroup === 'adult' && ageSafety.ageVerified
+                      ? 'You can view shielded 18+ content and self-tag posts as Explicit / 18+.'
+                      : '18+ and Explicit content is hard-blocked from your feed and composer.'}
+                  </p>
+                </div>
+                <button
+                  type='button'
+                  onClick={openAgeCheckModal}
+                  className='rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white hover:brightness-95'
+                >
+                  Verify / Update Age
+                </button>
+              </div>
+              {ageSafety.ageGroup === 'adult' && ageSafety.ageVerified && (
+                <ToggleRow
+                  label='Shield 18+ &amp; Explicit posts'
+                  description='Collapse mature posts behind an expandable warning shield.'
+                  checked={ageSafety.hideSensitiveForAdults}
+                  onChange={(v) => {
+                    const next = saveAgeSafetyState({
+                      ...ageSafety,
+                      hideSensitiveForAdults: v
+                    });
+                    setAgeSafety(next);
+                  }}
+                />
+              )}
+            </Section>
             <Section
               title='Audience, tagging &amp; DMs'
               description='Control who can see your posts, tag you, and message you.'

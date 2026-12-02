@@ -21,6 +21,9 @@ export type User = {
   pinnedTweet: string | null;
   coverPhotoURL: string | null;
   isPrivate: boolean;
+  ageGroup?: 'under_18' | 'adult' | 'unspecified';
+  ageVerified?: boolean;
+  ageCheckMethod?: 'dob_declared' | 'provider_verified';
 };
 
 export type EditableData = Extract<

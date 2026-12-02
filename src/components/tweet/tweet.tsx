@@ -6,6 +6,11 @@ import { useAuth } from '@lib/context/auth-context';
 import { useModal } from '@lib/hooks/useModal';
 import { delayScroll } from '@lib/utils';
 import { analyzePostSafety } from '@lib/safety/scam-detector';
+import {
+  canViewerSeePost,
+  classifyAgeSafety,
+  loadAgeSafetyState
+} from '@lib/safety/age-safety';
 import { Modal } from '@components/modal/modal';
 import { TweetReplyModal } from '@components/modal/tweet-reply-modal';
 import { ImagePreview } from '@components/input/image-preview';
@@ -51,6 +56,7 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
     modal,
     images,
     attachments,
+    contentRating,
     parent,
     pinned,
     profile,
@@ -72,7 +78,26 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
   const [revealShielded, setRevealShielded] = useState(false);
 
   const safety = analyzePostSafety({ text, attachments }, tweetUserData);
-  const isShielded = safety.level === 'high_risk' && !revealShielded && !modal;
+  const ageState = loadAgeSafetyState();
+  const ageClass = classifyAgeSafety(
+    { text, attachments, contentRating },
+    tweetUserData
+  );
+  const ageDecision = canViewerSeePost(
+    ageClass.rating,
+    ageState.ageGroup,
+    ageState.hideSensitiveForAdults
+  );
+
+  if (ageDecision === 'block' && user?.id !== createdBy) {
+    return <></>;
+  }
+
+  const isAgeShielded = ageDecision === 'shield' && !revealShielded && !modal;
+  const isShielded =
+    (safety.level === 'high_risk' || isAgeShielded) &&
+    !revealShielded &&
+    !modal;
 
   const tweetLink = `/tweet/${tweetId}`;
 
@@ -203,7 +228,11 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                         className='h-4 w-4 shrink-0'
                         iconName='ShieldExclamationIcon'
                       />
-                      <span>Hidden: Potential Scam or Mass-Mention Spam</span>
+                      <span>
+                        {isAgeShielded
+                          ? 'Hidden: 18+ / Explicit Content'
+                          : 'Hidden: Potential Scam or Mass-Mention Spam'}
+                      </span>
                     </div>
                     <button
                       type='button'
@@ -218,7 +247,8 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                     </button>
                   </div>
                   <p className='text-[11px] text-light-secondary dark:text-dark-secondary'>
-                    Flagged signals: {safety.signals.join(' · ')}
+                    Flagged signals:{' '}
+                    {[...safety.signals, ...ageClass.reasons].join(' · ')}
                   </p>
                 </div>
               ) : (
