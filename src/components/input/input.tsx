@@ -429,7 +429,7 @@ export function Input({
         htmlFor={formId}
       >
         <UserAvatar src={photoURL} alt={name} username={username} />
-        <div className='flex w-full flex-col gap-4'>
+        <div className='flex min-w-0 w-full flex-col gap-4'>
           <InputForm
             modal={modal}
             reply={reply}

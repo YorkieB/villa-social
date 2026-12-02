@@ -293,41 +293,42 @@ export function InputOptions({
           </Button>
         </div>
 
-        <div className='flex items-center gap-4'>
-          <motion.div
-            className='flex items-center gap-4'
-            animate={
-              inputLength ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0 }
-            }
-          >
-            <ProgressBar
-              modal={modal}
-              inputLimit={inputLimit}
-              inputLength={inputLength}
-              isCharLimitExceeded={isCharLimitExceeded}
-            />
-            {!reply && (
-              <>
-                <i className='hidden h-8 w-[1px] bg-[#B9CAD3] dark:bg-[#3E4144] xs:block' />
-                <Button
-                  className='group relative hidden rounded-full border border-light-line-reply p-[1px]
-                             text-main-accent dark:border-light-secondary xs:block'
-                  disabled
-                  type='button'
-                >
-                  <HeroIcon className='h-5 w-5' iconName='PlusIcon' />
-                  <ToolTip tip='Add' modal={modal} />
-                </Button>
-              </>
-            )}
-          </motion.div>
+        <div className='flex shrink-0 items-center gap-2'>
+          {inputLength > 0 && (
+            <motion.div
+              className='flex items-center gap-2'
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+            >
+              <ProgressBar
+                modal={modal}
+                inputLimit={inputLimit}
+                inputLength={inputLength}
+                isCharLimitExceeded={isCharLimitExceeded}
+              />
+              {!reply && (
+                <>
+                  <i className='hidden h-6 w-[1px] bg-[#B9CAD3] dark:bg-[#3E4144] xs:block' />
+                  <Button
+                    className='group relative hidden rounded-full border border-light-line-reply p-[1px]
+                               text-main-accent dark:border-light-secondary xs:block'
+                    disabled
+                    type='button'
+                  >
+                    <HeroIcon className='h-4 w-4' iconName='PlusIcon' />
+                    <ToolTip tip='Add' modal={modal} />
+                  </Button>
+                </>
+              )}
+            </motion.div>
+          )}
 
           {!reply && (
-            <div className='relative'>
+            <div className='relative shrink-0'>
               <button
                 type='button'
                 onClick={() => setShowDrafts((v) => !v)}
-                className='rounded-xl border border-light-border bg-main-background px-3 py-2 text-xs font-bold text-light-secondary transition-colors hover:border-main-accent/50 hover:text-main-accent dark:border-dark-border dark:text-dark-secondary'
+                className='whitespace-nowrap rounded-xl border border-light-border bg-main-background px-3 py-2 text-xs font-bold text-light-secondary transition-colors hover:border-main-accent/50 hover:text-main-accent dark:border-dark-border dark:text-dark-secondary'
               >
                 Drafts{drafts.length > 0 ? ` (${drafts.length})` : ''}
               </button>
