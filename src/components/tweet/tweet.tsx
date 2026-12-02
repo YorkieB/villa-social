@@ -27,6 +27,7 @@ export type TweetProps = TweetType & {
   pinned?: boolean;
   profile?: User | null;
   parentTweet?: boolean;
+  algorithmReason?: string;
 };
 
 export const variants: Variants = {
@@ -58,7 +59,8 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
     parentTweet,
     userReplies,
     userRetweets,
-    user: tweetUserData
+    user: tweetUserData,
+    algorithmReason
   } = tweet;
 
   const { id: ownerId, name, username, verified, photoURL } = tweetUserData;
@@ -115,6 +117,12 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
           onClick={delayScroll(200)}
         >
           <div className='grid grid-cols-[auto,1fr] gap-x-3 gap-y-1'>
+            {algorithmReason && !modal && (
+              <div className='col-span-2 mb-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-light-secondary dark:text-dark-secondary'>
+                <span className='inline-block h-1.5 w-1.5 rounded-full bg-main-accent' />
+                <span>{algorithmReason}</span>
+              </div>
+            )}
             <AnimatePresence initial={false}>
               {modal ? null : pinned ? (
                 <TweetStatus type='pin'>

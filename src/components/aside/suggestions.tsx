@@ -96,13 +96,22 @@ export function Suggestions(): JSX.Element {
     );
   }
 
+  const followingSet = new Set(user?.following ?? []);
   const combined = [
     ...(adminData ? [adminData] : []),
     ...(suggestionsData ?? [])
-  ].filter(
-    (u, idx, arr) =>
-      u.id !== user?.id && arr.findIndex((x) => x.id === u.id) === idx
-  );
+  ]
+    .filter(
+      (u, idx, arr) =>
+        u.id !== user?.id && arr.findIndex((x) => x.id === u.id) === idx
+    )
+    // Fair rotation: prioritize accounts not yet connected and smaller/newer creators
+    .sort((a, b) => {
+      const aConn = followingSet.has(a.id) ? 1 : 0;
+      const bConn = followingSet.has(b.id) ? 1 : 0;
+      if (aConn !== bConn) return aConn - bConn;
+      return (a.followers?.length ?? 0) - (b.followers?.length ?? 0);
+    });
 
   const visibleSuggestions =
     combined.length >= 2

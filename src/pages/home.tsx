@@ -1,9 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { orderBy, Timestamp } from 'firebase/firestore';
+import { useAuth } from '@lib/context/auth-context';
 import { useWindow } from '@lib/context/window-context';
 import { useInfiniteScroll } from '@lib/hooks/useInfiniteScroll';
 import { tweetsCollection } from '@lib/firebase/collections';
+import {
+  rankEthicalFeed,
+  loadFeedPreferences,
+  saveFeedPreferences
+} from '@lib/algorithm/ethical-feed';
+import { DEFAULT_FEED_PREFERENCES } from '@lib/types/algorithm';
 import { HomeLayout, ProtectedLayout } from '@components/layout/common-layout';
 import { MainLayout } from '@components/layout/main-layout';
 import { SEO } from '@components/common/seo';
@@ -12,10 +19,12 @@ import { Input } from '@components/input/input';
 import { UpdateUsername } from '@components/home/update-username';
 import { MainHeader } from '@components/home/main-header';
 import { Tweet } from '@components/tweet/tweet';
+import { HeroIcon } from '@components/ui/hero-icon';
 import { Loading } from '@components/ui/loading';
 import { Error } from '@components/ui/error';
 import type { ReactElement, ReactNode } from 'react';
 import type { TweetWithUser } from '@lib/types/tweet';
+import type { FeedMode, FeedPreferences, RankedTweet } from '@lib/types/algorithm';
 
 const IS_DEMO_MODE = process.env.NEXT_PUBLIC_API_KEY === 'demo-api-key';
 const DEMO_TS = Timestamp.fromMillis(1764691200000);
@@ -123,12 +132,19 @@ const DEMO_TWEETS: TweetWithUser[] = [
 ];
 
 export default function Home(): JSX.Element {
+  const { user } = useAuth();
   const { isMobile } = useWindow();
   const [mounted, setMounted] = useState(false);
   const [feedTab, setFeedTab] = useState<'forYou' | 'following'>('forYou');
   const [localPosts, setLocalPosts] = useState<TweetWithUser[]>([]);
+  const [feedPrefs, setFeedPrefs] = useState<FeedPreferences>(
+    DEFAULT_FEED_PREFERENCES
+  );
+  const [showFeedControls, setShowFeedControls] = useState(false);
+
   useEffect(() => {
     setMounted(true);
+    setFeedPrefs(loadFeedPreferences());
     const onLocalPost = (e: Event): void => {
       const detail = (e as CustomEvent<TweetWithUser>).detail;
       if (!detail) return;
@@ -136,9 +152,24 @@ export default function Home(): JSX.Element {
         prev.some((p) => p.id === detail.id) ? prev : [detail, ...prev]
       );
     };
+    const onPrefsUpdated = (): void => {
+      setFeedPrefs(loadFeedPreferences());
+    };
     window.addEventListener('villa-local-post', onLocalPost);
-    return () => window.removeEventListener('villa-local-post', onLocalPost);
+    window.addEventListener('villa-feed-prefs-updated', onPrefsUpdated);
+    return () => {
+      window.removeEventListener('villa-local-post', onLocalPost);
+      window.removeEventListener('villa-feed-prefs-updated', onPrefsUpdated);
+    };
   }, []);
+
+  const updatePrefs = (patch: Partial<FeedPreferences>): void => {
+    setFeedPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      saveFeedPreferences(next);
+      return next;
+    });
+  };
 
   const { data: liveData, loading: liveLoading, LoadMore } = useInfiniteScroll(
     tweetsCollection,
@@ -154,7 +185,30 @@ export default function Home(): JSX.Element {
   const dedupedLocal = localPosts.filter(
     (lp) => !(baseData ?? []).some((bp) => bp.id === lp.id)
   );
-  const data = baseData ? [...dedupedLocal, ...baseData] : dedupedLocal;
+  const rawData = useMemo(
+    () => (baseData ? [...dedupedLocal, ...baseData] : dedupedLocal),
+    [baseData, dedupedLocal]
+  );
+
+  const data: RankedTweet[] = useMemo(() => {
+    if (feedTab === 'following') {
+      const followingSet = new Set(user?.following ?? []);
+      return rawData
+        .filter(
+          (p) => p.createdBy === user?.id || followingSet.has(p.createdBy)
+        )
+        .map((p) => ({
+          ...p,
+          algorithmReason: feedPrefs.showWhySeeingThis
+            ? p.createdBy === user?.id
+              ? 'Your post · Chronological'
+              : 'Connected · Chronological'
+            : undefined
+        }));
+    }
+    return rankEthicalFeed(rawData, user, feedPrefs);
+  }, [feedTab, rawData, user, feedPrefs]);
+
   const loading = IS_DEMO_MODE ? !mounted : liveLoading;
 
   return (
@@ -163,7 +217,7 @@ export default function Home(): JSX.Element {
       <MainHeader
         useMobileSidebar
         title='Villa Lounge'
-        className='flex items-center justify-between border-b border-light-border px-4 py-3 dark:border-dark-border'
+        className='relative flex items-center justify-between border-b border-light-border px-4 py-3 dark:border-dark-border'
       >
         <div className='flex items-center gap-2'>
           <div className='inline-flex rounded-full bg-main-background p-0.5 border border-light-border dark:border-dark-border'>
@@ -187,8 +241,114 @@ export default function Home(): JSX.Element {
                   : 'text-light-secondary dark:text-dark-secondary hover:text-light-primary'
               }`}
             >
-              Following
+              Connected
             </button>
+          </div>
+          <div className='relative'>
+            <button
+              type='button'
+              title='Ethical Feed Controls'
+              onClick={() => setShowFeedControls((v) => !v)}
+              className='inline-flex items-center gap-1 rounded-full border border-light-border bg-main-background px-2.5 py-1 text-xs font-bold text-light-secondary transition-colors hover:border-main-accent/50 hover:text-main-accent dark:border-dark-border dark:text-dark-secondary'
+            >
+              <HeroIcon
+                className='h-3.5 w-3.5'
+                iconName='AdjustmentsHorizontalIcon'
+              />
+              <span className='hidden sm:inline'>Fair Feed</span>
+            </button>
+            {showFeedControls && (
+              <div className='absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl border border-light-border bg-main-sidebar-background p-4 shadow-xl dark:border-dark-border'>
+                <div className='mb-3 flex items-center justify-between'>
+                  <span className='text-xs font-extrabold uppercase tracking-wide text-main-accent'>
+                    Ethical Feed Controls
+                  </span>
+                  <button
+                    type='button'
+                    onClick={() => setShowFeedControls(false)}
+                    className='text-xs font-bold text-light-secondary hover:text-light-primary'
+                  >
+                    Done
+                  </button>
+                </div>
+
+                <div className='mb-3 flex flex-col gap-1.5'>
+                  {(
+                    [
+                      ['fair_balanced', 'Fair & Balanced', 'Equal reach + anti-rage-bait'],
+                      ['chronological', 'Strict Chronological', 'Newest first, zero ranking'],
+                      ['new_voices', 'New Voices First', 'Boost small & new creators']
+                    ] as [FeedMode, string, string][]
+                  ).map(([modeKey, label, desc]) => (
+                    <button
+                      key={modeKey}
+                      type='button'
+                      onClick={() => updatePrefs({ mode: modeKey })}
+                      className={`flex flex-col rounded-xl border p-2 text-left transition-colors ${
+                        feedPrefs.mode === modeKey
+                          ? 'border-main-accent bg-main-accent/10'
+                          : 'border-light-border hover:border-main-accent/40 dark:border-dark-border'
+                      }`}
+                    >
+                      <span className='text-xs font-bold text-light-primary dark:text-dark-primary'>
+                        {label}
+                      </span>
+                      <span className='text-[11px] text-light-secondary dark:text-dark-secondary'>
+                        {desc}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className='mb-3'>
+                  <div className='mb-1 flex justify-between text-[11px] font-bold'>
+                    <span>New Creator Discovery</span>
+                    <span className='text-main-accent'>
+                      {feedPrefs.newCreatorsBoost}%
+                    </span>
+                  </div>
+                  <input
+                    type='range'
+                    min={0}
+                    max={100}
+                    step={10}
+                    value={feedPrefs.newCreatorsBoost}
+                    onChange={(e) =>
+                      updatePrefs({ newCreatorsBoost: Number(e.target.value) })
+                    }
+                    className='w-full accent-main-accent'
+                  />
+                </div>
+
+                <label className='mb-2 flex cursor-pointer items-center justify-between text-xs font-semibold'>
+                  <span>Show &ldquo;Why you&rsquo;re seeing this&rdquo;</span>
+                  <input
+                    type='checkbox'
+                    checked={feedPrefs.showWhySeeingThis}
+                    onChange={(e) =>
+                      updatePrefs({ showWhySeeingThis: e.target.checked })
+                    }
+                    className='h-4 w-4 accent-main-accent'
+                  />
+                </label>
+
+                <label className='flex cursor-pointer items-center justify-between text-xs font-semibold'>
+                  <span>Audio &amp; File craft boost</span>
+                  <input
+                    type='checkbox'
+                    checked={feedPrefs.audioCraftBoost}
+                    onChange={(e) =>
+                      updatePrefs({ audioCraftBoost: e.target.checked })
+                    }
+                    className='h-4 w-4 accent-main-accent'
+                  />
+                </label>
+
+                <p className='mt-3 border-t border-light-border pt-2 text-[10px] leading-snug text-light-secondary dark:border-dark-border dark:text-dark-secondary'>
+                  Zero pay-to-win: verified &amp; Villa+ badges have 0× ranking boost.
+                </p>
+              </div>
+            )}
           </div>
           <UpdateUsername />
         </div>

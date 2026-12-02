@@ -28,6 +28,12 @@ import { SEO } from '@components/common/seo';
 import { HeroIcon } from '@components/ui/hero-icon';
 import { InputAccentRadio } from '@components/input/input-accent-radio';
 import { InputThemeRadio } from '@components/input/input-theme-radio';
+import {
+  loadFeedPreferences,
+  saveFeedPreferences
+} from '@lib/algorithm/ethical-feed';
+import { DEFAULT_FEED_PREFERENCES } from '@lib/types/algorithm';
+import type { FeedMode, FeedPreferences } from '@lib/types/algorithm';
 import type { ReactElement, ReactNode, ChangeEvent } from 'react';
 import type { Theme, Accent } from '@lib/types/theme';
 import type { User } from '@lib/types/user';
@@ -228,6 +234,7 @@ type SettingsTab =
   | 'privacy'
   | 'notifications'
   | 'content'
+  | 'algorithm'
   | 'display'
   | 'villa';
 
@@ -320,6 +327,7 @@ const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
   { id: 'privacy', label: 'Privacy & Safety' },
   { id: 'notifications', label: 'Notifications' },
   { id: 'content', label: 'Content & Feed' },
+  { id: 'algorithm', label: 'Ethical Algorithm' },
   { id: 'display', label: 'Display & Accessibility' },
   { id: 'villa', label: 'Villa & KM Radio' }
 ];
@@ -329,11 +337,16 @@ export default function SettingsPage(): JSX.Element {
   const currentUser = user as User;
   const [activeTab, setActiveTab] = useState<SettingsTab>('account');
   const [prefs, setPrefs] = useState<VillaPrefs>(DEFAULT_PREFS);
+  const [feedPrefs, setFeedPrefs] = useState<FeedPreferences>(
+    DEFAULT_FEED_PREFERENCES
+  );
+  const [algoMuteInput, setAlgoMuteInput] = useState('');
   const [mutedWordInput, setMutedWordInput] = useState('');
   const [blockedInput, setBlockedInput] = useState('');
   const [prefsSavedToast, setPrefsSavedToast] = useState(false);
 
   useEffect(() => {
+    setFeedPrefs(loadFeedPreferences());
     try {
       const raw = localStorage.getItem('villa_settings_v1');
       if (raw) setPrefs({ ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<VillaPrefs>) });
@@ -1225,6 +1238,197 @@ export default function SettingsPage(): JSX.Element {
                 <option>United States</option>
               </select>
             </Row>
+          </Section>
+        )}
+
+        {/* ── Ethical Algorithm & Feed Transparency ── */}
+        {activeTab === 'algorithm' && (
+          <Section
+            title='Ethical Algorithm &amp; Feed Transparency'
+            description='Control how your Villa Lounge feed is ordered. Zero pay-to-win, zero outrage boosting.'
+          >
+            <Row label='Default feed ranking mode'>
+              <div className='grid gap-2 sm:grid-cols-3'>
+                {(
+                  [
+                    [
+                      'fair_balanced',
+                      'Fair & Balanced',
+                      'Recency + capped engagement + 25% new voices'
+                    ],
+                    [
+                      'chronological',
+                      'Strict Chronological',
+                      'Pure newest-first timeline with zero ranking'
+                    ],
+                    [
+                      'new_voices',
+                      'New Voices First',
+                      'Extra visibility for smaller & new creators'
+                    ]
+                  ] as [FeedMode, string, string][]
+                ).map(([modeKey, label, desc]) => (
+                  <button
+                    key={modeKey}
+                    type='button'
+                    onClick={() => {
+                      const next = { ...feedPrefs, mode: modeKey };
+                      setFeedPrefs(next);
+                      saveFeedPreferences(next);
+                      window.dispatchEvent(new Event('villa-feed-prefs-updated'));
+                      setPrefsSavedToast(true);
+                    }}
+                    className={cn(
+                      'flex flex-col rounded-xl border p-3 text-left transition-colors',
+                      feedPrefs.mode === modeKey
+                        ? 'border-main-accent bg-main-accent/10'
+                        : 'border-light-border dark:border-dark-border'
+                    )}
+                  >
+                    <span className='text-xs font-extrabold'>{label}</span>
+                    <span className='mt-0.5 text-[11px] text-secondary'>
+                      {desc}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </Row>
+
+            <Row
+              label={`New & small creator discovery (${feedPrefs.newCreatorsBoost}%)`}
+              hint='Guarantees fair reach for accounts with smaller followings.'
+            >
+              <input
+                type='range'
+                min={0}
+                max={100}
+                step={10}
+                value={feedPrefs.newCreatorsBoost}
+                onChange={(e) => {
+                  const next = {
+                    ...feedPrefs,
+                    newCreatorsBoost: Number(e.target.value)
+                  };
+                  setFeedPrefs(next);
+                  saveFeedPreferences(next);
+                  window.dispatchEvent(new Event('villa-feed-prefs-updated'));
+                }}
+                className='w-full accent-main-accent'
+              />
+            </Row>
+
+            <ToggleRow
+              label='Show "Why you are seeing this" tags'
+              description='Displays a transparent reason pill on every post in your feed.'
+              checked={feedPrefs.showWhySeeingThis}
+              onChange={(v) => {
+                const next = { ...feedPrefs, showWhySeeingThis: v };
+                setFeedPrefs(next);
+                saveFeedPreferences(next);
+                window.dispatchEvent(new Event('villa-feed-prefs-updated'));
+              }}
+            />
+
+            <ToggleRow
+              label='Original audio & file craft boost'
+              description='Give a gentle boost to posts with original MP3 tracks or file attachments.'
+              checked={feedPrefs.audioCraftBoost}
+              onChange={(v) => {
+                const next = { ...feedPrefs, audioCraftBoost: v };
+                setFeedPrefs(next);
+                saveFeedPreferences(next);
+                window.dispatchEvent(new Event('villa-feed-prefs-updated'));
+              }}
+            />
+
+            <Row
+              label='Muted keywords in feed'
+              hint='Posts containing these words are filtered locally before ranking.'
+            >
+              <div className='flex gap-2'>
+                <input
+                  type='text'
+                  value={algoMuteInput}
+                  onChange={(e) => setAlgoMuteInput(e.target.value)}
+                  placeholder='Add keyword to mute...'
+                  className='flex-1 rounded-md border border-light-border bg-transparent px-3 py-1.5 text-sm outline-none focus:border-main-accent dark:border-dark-border'
+                />
+                <button
+                  type='button'
+                  onClick={() => {
+                    const kw = algoMuteInput.trim();
+                    if (!kw || feedPrefs.muteKeywords.includes(kw)) return;
+                    const next = {
+                      ...feedPrefs,
+                      muteKeywords: [...feedPrefs.muteKeywords, kw]
+                    };
+                    setFeedPrefs(next);
+                    saveFeedPreferences(next);
+                    setAlgoMuteInput('');
+                    window.dispatchEvent(new Event('villa-feed-prefs-updated'));
+                  }}
+                  className='rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white'
+                >
+                  Mute
+                </button>
+              </div>
+              {feedPrefs.muteKeywords.length > 0 && (
+                <div className='mt-2 flex flex-wrap gap-1.5'>
+                  {feedPrefs.muteKeywords.map((kw) => (
+                    <span
+                      key={kw}
+                      className='inline-flex items-center gap-1 rounded-full border border-light-border px-2.5 py-0.5 text-xs font-semibold dark:border-dark-border'
+                    >
+                      {kw}
+                      <button
+                        type='button'
+                        onClick={() => {
+                          const next = {
+                            ...feedPrefs,
+                            muteKeywords: feedPrefs.muteKeywords.filter(
+                              (x) => x !== kw
+                            )
+                          };
+                          setFeedPrefs(next);
+                          saveFeedPreferences(next);
+                          window.dispatchEvent(
+                            new Event('villa-feed-prefs-updated')
+                          );
+                        }}
+                        className='text-secondary hover:text-accent-red'
+                      >
+                        &times;
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </Row>
+
+            <div className='rounded-2xl border border-light-border bg-main-background/70 p-4 text-xs leading-relaxed dark:border-dark-border'>
+              <p className='font-extrabold text-main-accent'>
+                Villa Social Fair Feed Charter
+              </p>
+              <ul className='mt-1.5 list-disc space-y-1 pl-4 text-secondary'>
+                <li>
+                  <strong>Zero pay-to-win:</strong> Verified and Villa+ badges
+                  have 0× ranking multiplier.
+                </li>
+                <li>
+                  <strong>Anti-snowball cap:</strong> Engagement is
+                  logarithmically capped so mega-accounts cannot drown out new
+                  creators.
+                </li>
+                <li>
+                  <strong>Anti-rage-bait guard:</strong> Ratioed/controversy-heavy
+                  posts receive zero engagement boost.
+                </li>
+                <li>
+                  <strong>Author diversity cap:</strong> No account appears
+                  back-to-back or more than twice per 10-post window.
+                </li>
+              </ul>
+            </div>
           </Section>
         )}
 
