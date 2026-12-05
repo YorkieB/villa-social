@@ -85,15 +85,20 @@ export function ImagePreview({
   };
 
   const isTweet = tweet ?? viewTweet;
+  const isSingleMedia = previewCount === 1;
 
   return (
     <div
       className={cn(
-        'grid grid-cols-2 grid-rows-2 overflow-hidden rounded-2xl',
-        viewTweet
-          ? 'h-[51vw] xs:h-[42vw] md:h-[305px]'
-          : 'h-[42vw] xs:h-[37vw] md:h-[271px]',
-        isTweet ? 'mt-2 gap-0.5' : 'gap-3'
+        isSingleMedia
+          ? 'relative w-fit max-w-full overflow-hidden rounded-2xl'
+          : cn(
+              'grid grid-cols-2 grid-rows-2 overflow-hidden rounded-2xl',
+              viewTweet
+                ? 'h-[51vw] xs:h-[42vw] md:h-[305px]'
+                : 'h-[42vw] xs:h-[37vw] md:h-[271px]'
+            ),
+        isTweet ? (isSingleMedia ? 'mt-2' : 'mt-2 gap-0.5') : !isSingleMedia && 'gap-3'
       )}
     >
       <Modal
@@ -156,8 +161,11 @@ export function ImagePreview({
                   <video
                     ref={videoRef}
                     className={cn(
-                      `relative h-full w-full cursor-pointer transition 
+                      `relative cursor-pointer transition 
                        hover:brightness-75 hover:duration-200`,
+                      isSingleMedia
+                        ? 'max-h-[520px] w-full bg-black object-contain'
+                        : 'h-full w-full',
                       isTweet
                         ? postImageBorderRadius[previewCount][index]
                         : 'rounded-2xl'
@@ -167,11 +175,24 @@ export function ImagePreview({
                     muted
                   />
                 </>
+              ) : isSingleMedia ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={src}
+                  alt={alt || 'Uploaded image'}
+                  className={cn(
+                    'block max-h-[520px] w-auto max-w-full cursor-pointer object-contain transition hover:brightness-95',
+                    isTweet
+                      ? postImageBorderRadius[previewCount][index]
+                      : 'rounded-2xl'
+                  )}
+                />
               ) : (
                 <NextImage
                   className='relative h-full w-full cursor-pointer transition 
                              hover:brightness-75 hover:duration-200'
                   imgClassName={cn(
+                    'object-top',
                     isTweet
                       ? postImageBorderRadius[previewCount][index]
                       : 'rounded-2xl'
