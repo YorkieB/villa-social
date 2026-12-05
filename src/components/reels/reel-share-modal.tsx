@@ -23,6 +23,7 @@ export type ShareableReel = {
   authorName: string;
   authorHandle: string;
   caption: string;
+  videoUrl?: string;
 };
 
 type ReelShareModalProps = {
@@ -144,10 +145,19 @@ export function ReelShareModal({
         { merge: true }
       );
       const msgRef = doc(conversationMessagesCollection(convId));
+      const hasPlayableVideo =
+        Boolean(reel.videoUrl) && !reel.videoUrl?.startsWith('blob:');
       await setDoc(msgRef, {
         id: msgRef.id,
         conversationId: convId,
         text: encryptedBody,
+        ...(hasPlayableVideo
+          ? {
+              attachmentUrl: reel.videoUrl,
+              attachmentType: 'video/mp4',
+              attachmentName: `Reel by @${reel.authorHandle}.mp4`
+            }
+          : {}),
         sentBy: currentUserId,
         sentAt: serverTimestamp(),
         readBy: [currentUserId]

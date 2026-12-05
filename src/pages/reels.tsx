@@ -721,7 +721,8 @@ export default function ReelsPage(): JSX.Element {
                       id: reel.id,
                       authorName: reel.authorName,
                       authorHandle: reel.authorHandle,
-                      caption: reel.caption
+                      caption: reel.caption,
+                      videoUrl: reel.videoUrl
                     })
                   }
                   className='flex flex-col items-center gap-1'

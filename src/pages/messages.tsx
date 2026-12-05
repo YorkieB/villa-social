@@ -21,6 +21,7 @@ import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { toast } from 'react-hot-toast';
 import cn from 'clsx';
 import { storage } from '@lib/firebase/app';
+import { loadAllReels } from '@lib/reels-data';
 import { useAuth } from '@lib/context/auth-context';
 import {
   decryptDmText,
@@ -1521,6 +1522,28 @@ export default function MessagesPage(): JSX.Element {
                           <p className='whitespace-pre-wrap break-words'>
                             {renderDmText(m.text)}
                           </p>
+                          {!m.attachmentUrl && (() => {
+                            const reelMatch = m.text?.match(/\/reels#([a-zA-Z0-9_-]+)/);
+                            if (!reelMatch) return null;
+                            const matchedReel = loadAllReels().find(
+                              (r) => r.id === reelMatch[1]
+                            );
+                            if (
+                              !matchedReel?.videoUrl ||
+                              matchedReel.videoUrl.startsWith('blob:')
+                            ) {
+                              return null;
+                            }
+                            return (
+                              <div className='mt-1.5'>
+                                <video
+                                  controls
+                                  src={matchedReel.videoUrl}
+                                  className='max-h-56 w-full rounded-xl bg-black object-contain'
+                                />
+                              </div>
+                            );
+                          })()}
                           {m.attachmentUrl && (
                             <div className='mt-1.5'>
                               {m.attachmentType?.startsWith('image/') ? (
@@ -1540,7 +1563,7 @@ export default function MessagesPage(): JSX.Element {
                                 <video
                                   controls
                                   src={m.attachmentUrl}
-                                  className='max-h-56 w-full rounded-xl bg-black'
+                                  className='max-h-56 w-full rounded-xl bg-black object-contain'
                                 />
                               ) : m.attachmentType?.startsWith('audio/') ? (
                                 <audio
