@@ -69,7 +69,10 @@ export function UserHomeLayout({ children }: LayoutProps): JSX.Element {
             <UserHomeCover coverData={coverData} />
             <div className='relative flex flex-col gap-3 px-4 py-3'>
               <div className='flex justify-between'>
-                <UserHomeAvatar profileData={profileData} />
+                <UserHomeAvatar
+                  profileData={profileData}
+                  username={userData.username}
+                />
                 {isOwner ? (
                   <UserEditProfile />
                 ) : (

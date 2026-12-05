@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import cn from 'clsx';
 import { NextImage } from '@components/ui/next-image';
+import { getAvatarRingKind, getAvatarRingGradient } from '@lib/user-rings';
 
 type UserAvatarProps = {
   src: string;
@@ -24,8 +25,12 @@ export function UserAvatar({
 }: UserAvatarProps): JSX.Element {
   const pictureSize = size ?? 48;
   const imgRadius = shape === 'circle' ? 'rounded-full' : 'rounded-lg';
+  const outerRadius = shape === 'circle' ? 'rounded-full' : 'rounded-[11px]';
+  const innerRadius = shape === 'circle' ? 'rounded-full' : 'rounded-[9px]';
+  const ringKind = getAvatarRingKind(username);
+  const ringGradient = getAvatarRingGradient(ringKind);
 
-  const img = (
+  const rawImg = (
     <NextImage
       useSkeleton
       imgClassName={imgRadius}
@@ -35,6 +40,21 @@ export function UserAvatar({
       alt={alt}
       key={src}
     />
+  );
+
+  const img = ringKind ? (
+    <span
+      title={
+        ringKind === 'girls' ? 'Villa Roster' : 'Founding Member'
+      }
+      className={cn('inline-block p-[2px]', outerRadius, ringGradient)}
+    >
+      <span className={cn('block bg-main-background p-[1.5px]', innerRadius)}>
+        {rawImg}
+      </span>
+    </span>
+  ) : (
+    rawImg
   );
 
   if (noLink || !username) {
