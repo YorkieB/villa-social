@@ -23,6 +23,7 @@ export default defineConfig({
       CLOUDFLARE_ACCOUNT_ID: bindings.text("1a8428a800c31c9ee8d9c82093e92f8e"),
       YOTI_BASE_URL: bindings.text("https://api.yoti.com/idverify/v1"),
       CLOUDFLARE_API_TOKEN: bindings.secret(),
+      GIPHY_API_KEY: bindings.secret(),
     },
   }),
 });
