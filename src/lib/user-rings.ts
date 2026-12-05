@@ -32,7 +32,7 @@ export function getAvatarRingKind(username?: string | null): AvatarRingKind {
 
 export function getAvatarRingGradient(kind: AvatarRingKind): string {
   if (kind === 'girls') {
-    return 'bg-gradient-to-tr from-amber-400 via-rose-500 to-amber-500';
+    return 'bg-gradient-to-tr from-yellow-500 via-yellow-200 to-yellow-600';
   }
   if (kind === 'founding') {
     return 'bg-gradient-to-tr from-emerald-400 via-teal-500 to-cyan-500';
@@ -42,7 +42,7 @@ export function getAvatarRingGradient(kind: AvatarRingKind): string {
 
 export function getAvatarRingStyle(kind: AvatarRingKind): string | undefined {
   if (kind === 'girls') {
-    return 'linear-gradient(135deg, #f59e0b 0%, #f43f5e 52%, #fbbf24 100%)';
+    return 'linear-gradient(135deg, #D4AF37 0%, #FFF3B0 35%, #F5D061 60%, #B8860B 100%)';
   }
   if (kind === 'founding') {
     return 'linear-gradient(135deg, #10b981 0%, #14b8a6 52%, #06b6d4 100%)';
