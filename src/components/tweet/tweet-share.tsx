@@ -46,8 +46,8 @@ export function TweetShare({
 
   const tweetUrl =
     typeof window !== 'undefined'
-      ? `${window.location.origin}/tweet/${tweetId}`
-      : `${siteURL}/tweet/${tweetId}`;
+      ? `${window.location.origin}/post/${tweetId}`
+      : `${siteURL}/post/${tweetId}`;
 
   useEffect(() => {
     if (!open) return;

@@ -126,7 +126,7 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
     !revealShielded &&
     !modal;
 
-  const tweetLink = `/tweet/${tweetId}`;
+  const tweetLink = `/post/${tweetId}`;
 
   const userId = user?.id as string;
 
@@ -507,7 +507,7 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                   <div
                     onClick={(e) => {
                       e.stopPropagation();
-                      void router.push(`/tweet/${quotedPost.id}`);
+                      void router.push(`/post/${quotedPost.id}`);
                     }}
                     className='my-2 cursor-pointer rounded-2xl border border-light-border bg-main-background/60 p-3 text-xs transition hover:border-main-accent/50 dark:border-dark-border'
                   >

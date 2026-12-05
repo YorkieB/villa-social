@@ -298,7 +298,7 @@ export default function NotificationsPage(): JSX.Element {
             {filtered.map((item) => {
               const isUnread = item.timestampMs > lastSeenAt;
               const href = item.tweetId
-                ? `/tweet/${item.tweetId}`
+                ? `/post/${item.tweetId}`
                 : `/user/${item.actor.username}`;
               const actionText =
                 item.kind === 'like'

@@ -447,7 +447,7 @@ export function Input({
               : wasThread
               ? 'Your thread was sent'
               : 'Your post was sent'}
-            <Link href={`/tweet/${tweetId}`}>
+            <Link href={`/post/${tweetId}`}>
               <a className='custom-underline font-bold'>View</a>
             </Link>
           </span>

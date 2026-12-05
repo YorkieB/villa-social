@@ -225,7 +225,7 @@ export function TweetActions({
 
   const handleCopyLink = (closeMenu: () => void) => async (): Promise<void> => {
     closeMenu();
-    const url = `${window.location.origin}/tweet/${tweetId}`;
+    const url = `${window.location.origin}/post/${tweetId}`;
     try {
       await navigator.clipboard.writeText(url);
       toast.success('Post link copied');
@@ -236,7 +236,7 @@ export function TweetActions({
 
   const handleCopyEmbed = (closeMenu: () => void) => async (): Promise<void> => {
     closeMenu();
-    const url = `${window.location.origin}/tweet/${tweetId}`;
+    const url = `${window.location.origin}/post/${tweetId}`;
     const embed = `<blockquote class="villa-social-post"><p>${tweetText.slice(0, 140)}</p><a href="${url}">View on Villa Social (@${username})</a></blockquote>`;
     try {
       await navigator.clipboard.writeText(embed);
@@ -319,7 +319,7 @@ export function TweetActions({
       if (parentId) {
         const parentSnapshot = await getDoc(doc(tweetsCollection, parentId));
         if (parentSnapshot.exists()) {
-          await push(`/tweet/${parentId}`, undefined, { scroll: false });
+          await push(`/post/${parentId}`, undefined, { scroll: false });
           delayScroll(200)();
           await sleep(50);
         } else await push('/home');
