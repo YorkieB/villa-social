@@ -237,7 +237,7 @@ export default function Home(): JSX.Element {
   const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [reportedTweetIds, setReportedTweetIds] = useState<string[]>([]);
   const [hiddenPostIds, setHiddenPostIds] = useState<string[]>([]);
-  const [showFlaggedPreview, setShowFlaggedPreview] = useState(true);
+  const [showFlaggedPreview, setShowFlaggedPreview] = useState(false);
   const [ageSafety, setAgeSafety] = useState<AgeSafetyState>(
     DEFAULT_AGE_SAFETY_STATE
   );
