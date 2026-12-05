@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import type { EmojiClickData } from 'emoji-picker-react';
 
@@ -24,11 +25,65 @@ export function EmojiPicker({
   placement = 'bottom',
   inline = false
 }: EmojiPickerProps): JSX.Element {
-  const ref = useRef<HTMLDivElement>(null);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(
+    null
+  );
+
+  const pickerWidth = 300;
+  const pickerHeight = 300;
+
+  useLayoutEffect(() => {
+    if (inline || typeof window === 'undefined') return;
+    const updatePosition = (): void => {
+      const parentRect = anchorRef.current?.parentElement?.getBoundingClientRect();
+      if (!parentRect) return;
+
+      const spaceBelow = window.innerHeight - parentRect.bottom - 12;
+      const spaceAbove = parentRect.top - 12;
+
+      let top: number;
+      if (placement === 'bottom') {
+        top =
+          spaceBelow >= pickerHeight || spaceBelow >= spaceAbove
+            ? parentRect.bottom + 8
+            : Math.max(8, parentRect.top - pickerHeight - 8);
+      } else {
+        top =
+          spaceAbove >= pickerHeight || spaceAbove >= spaceBelow
+            ? Math.max(8, parentRect.top - pickerHeight - 8)
+            : Math.min(
+                window.innerHeight - pickerHeight - 8,
+                parentRect.bottom + 8
+              );
+      }
+
+      top = Math.max(8, Math.min(top, window.innerHeight - pickerHeight - 8));
+      const left = Math.max(
+        8,
+        Math.min(parentRect.left, window.innerWidth - pickerWidth - 8)
+      );
+      setCoords({ top, left });
+    };
+
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [inline, placement]);
 
   useEffect(() => {
     function handleClick(e: MouseEvent): void {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        pickerRef.current &&
+        !pickerRef.current.contains(target) &&
+        !anchorRef.current?.parentElement?.contains(target)
+      ) {
         onClose();
       }
     }
@@ -41,24 +96,37 @@ export function EmojiPicker({
     onClose();
   }
 
-  return (
+  const pickerNode = (
     <div
-      ref={ref}
-      className={
+      ref={pickerRef}
+      style={
         inline
-          ? 'max-h-[70vh] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-light-border bg-main-sidebar-background shadow-2xl dark:border-dark-border'
-          : `absolute left-1/2 z-50 max-h-[70vh] max-w-[calc(100vw-2rem)] -translate-x-1/2 overflow-hidden rounded-2xl border border-light-border bg-main-sidebar-background shadow-xl dark:border-dark-border sm:left-0 sm:translate-x-0 ${
-              placement === 'top' ? 'bottom-10' : 'top-10'
-            }`
+          ? undefined
+          : coords
+            ? { position: 'fixed', top: coords.top, left: coords.left, zIndex: 9999 }
+            : { position: 'fixed', top: -9999, left: -9999, zIndex: 9999 }
       }
+      className='max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border border-light-border bg-main-sidebar-background shadow-2xl dark:border-dark-border'
     >
       <EmojiPickerLib
         onEmojiClick={handleEmojiClick}
         theme={'dark' as never}
         skinTonesDisabled
-        width={300}
-        height={placement === 'top' ? 270 : 340}
+        previewConfig={{ showPreview: false }}
+        width={pickerWidth}
+        height={pickerHeight}
       />
     </div>
+  );
+
+  if (inline) return pickerNode;
+
+  return (
+    <>
+      <span ref={anchorRef} className='hidden' aria-hidden='true' />
+      {typeof document !== 'undefined'
+        ? createPortal(pickerNode, document.body)
+        : null}
+    </>
   );
 }
