@@ -14,6 +14,7 @@ export type User = {
   verified: boolean;
   following: string[];
   followers: string[];
+  followerTimestamps?: Record<string, Timestamp>;
   createdAt: Timestamp;
   updatedAt: Timestamp | null;
   totalTweets: number;

@@ -7,6 +7,7 @@ import {
   getDocs,
   updateDoc,
   deleteDoc,
+  deleteField,
   increment,
   writeBatch,
   arrayUnion,
@@ -104,6 +105,7 @@ export async function manageFollow(
     });
     batch.update(targetUserDocRef, {
       followers: arrayUnion(userId),
+      [`followerTimestamps.${userId}`]: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
   } else {
@@ -113,6 +115,7 @@ export async function manageFollow(
     });
     batch.update(targetUserDocRef, {
       followers: arrayRemove(userId),
+      [`followerTimestamps.${userId}`]: deleteField(),
       updatedAt: serverTimestamp()
     });
   }

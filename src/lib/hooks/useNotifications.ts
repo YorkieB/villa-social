@@ -179,6 +179,7 @@ export function useNotifications(): {
       if (followerId === user.id) continue;
       const actor = userMap.get(followerId);
       if (!actor) continue;
+      const followTs = user.followerTimestamps?.[followerId] ?? actor.createdAt;
       items.push({
         id: `follow-${followerId}`,
         kind: 'follow',
@@ -188,8 +189,8 @@ export function useNotifications(): {
           username: actor.username,
           photoURL: actor.photoURL
         },
-        timestampMs: getMillis(actor.updatedAt ?? actor.createdAt),
-        createdAt: actor.updatedAt ?? actor.createdAt
+        timestampMs: getMillis(followTs),
+        createdAt: followTs
       });
     }
 
