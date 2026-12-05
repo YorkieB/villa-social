@@ -8,7 +8,11 @@ import {
   checkUsernameAvailability,
   updateUsername
 } from '@lib/firebase/utils';
-import { validateSignupIdentity } from '@lib/safety/signup-guard';
+import { auth } from '@lib/firebase/app';
+import {
+  isOfficialRosterEmail,
+  validateSignupIdentity
+} from '@lib/safety/signup-guard';
 import {
   loadAgeSafetyState,
   saveAgeSafetyState
@@ -108,7 +112,11 @@ export default function OnboardingPage(): JSX.Element {
       return;
     }
 
-    const check = validateSignupIdentity(cleanName, cleanHandle);
+    const check = validateSignupIdentity(
+      cleanName,
+      cleanHandle,
+      isOfficialRosterEmail(auth.currentUser?.email)
+    );
     if (!check.ok) {
       setUsernameError(check.reason ?? 'Invalid name or username.');
       return;

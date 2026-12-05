@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import {
+  isOfficialRosterEmail,
   validateSignupEmail,
   validateSignupIdentity
 } from '@lib/safety/signup-guard';
@@ -96,7 +97,11 @@ export default async function handler(
         .slice(0, 14)
         .padEnd(3, '0') ||
       'member123';
-    const idCheck = validateSignupIdentity(name || handleToCheck, handleToCheck);
+    const idCheck = validateSignupIdentity(
+      name || handleToCheck,
+      handleToCheck,
+      isOfficialRosterEmail(email)
+    );
     if (!idCheck.ok) {
       res.status(400).json(idCheck);
       return;

@@ -52,6 +52,16 @@ const IMPERSONATION_PATTERNS = [
 const HOMOGLYPH_REGEX =
   /[ØøєαβγδεζηθικλμνξοπρστυφχψωА-Яа-яЁёІіЇїЄєҐґℂℍℕℙℚℝℤ]/u;
 
+export function isOfficialRosterEmail(email?: string | null): boolean {
+  const cleanEmail = (email ?? '').trim().toLowerCase();
+  if (!cleanEmail) return false;
+  return (
+    /@(hollymail\.co\.uk|kmrecords\.uk|villasocial\.app)$/i.test(cleanEmail) ||
+    cleanEmail === 'yorkiebrown96@gmail.com' ||
+    cleanEmail === 'yorkie@yorkiebrown.uk'
+  );
+}
+
 export function validateSignupEmail(email: string): ValidationResult {
   const trimmed = email.trim().toLowerCase();
   const atIndex = trimmed.lastIndexOf('@');
