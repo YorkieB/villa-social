@@ -37,6 +37,7 @@ export default function OnboardingPage(): JSX.Element {
   const router = useRouter();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const yotiEnabled = process.env.NEXT_PUBLIC_YOTI_ENABLED === 'true';
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [dob, setDob] = useState('');
@@ -188,7 +189,7 @@ export default function OnboardingPage(): JSX.Element {
         ...(ageGroup === 'under_18' ? { isPrivate: true } : {})
       });
 
-      setStep(2);
+      setStep(yotiEnabled ? 2 : 3);
     } catch {
       toast.error('Could not save your profile. Please try again.');
     } finally {
@@ -224,7 +225,7 @@ export default function OnboardingPage(): JSX.Element {
     const yotiStatus = params.get('yoti_status');
     const savedSession = sessionStorage.getItem('villa_yoti_session_id');
     if (yotiStatus === 'success' && savedSession) {
-      setStep(2);
+      setStep(yotiEnabled ? 2 : 3);
       setYotiLoading(true);
       fetch('/api/auth/yoti-session', {
         method: 'POST',
@@ -247,7 +248,7 @@ export default function OnboardingPage(): JSX.Element {
         .catch(() => toast.error('Could not confirm Yoti verification.'))
         .finally(() => setYotiLoading(false));
     } else if (yotiStatus === 'error') {
-      setStep(2);
+      setStep(yotiEnabled ? 2 : 3);
       toast.error('Yoti verification was cancelled or failed.');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -343,7 +344,8 @@ export default function OnboardingPage(): JSX.Element {
             <div>
               <p className='text-sm font-extrabold'>Welcome to Villa Social</p>
               <p className='text-[11px] text-light-secondary dark:text-dark-secondary'>
-                Step {step} of 3
+                Step {yotiEnabled ? step : step === 3 ? 2 : 1} of{' '}
+                {yotiEnabled ? 3 : 2}
               </p>
             </div>
           </div>
@@ -357,8 +359,12 @@ export default function OnboardingPage(): JSX.Element {
         </div>
 
         {/* Progress Bar */}
-        <div className='mb-6 grid grid-cols-3 gap-2'>
-          {[1, 2, 3].map((n) => (
+        <div
+          className={`mb-6 grid gap-2 ${
+            yotiEnabled ? 'grid-cols-3' : 'grid-cols-2'
+          }`}
+        >
+          {(yotiEnabled ? [1, 2, 3] : [1, 3]).map((n) => (
             <div
               key={n}
               className={`h-1.5 rounded-full transition-colors ${
@@ -652,7 +658,7 @@ export default function OnboardingPage(): JSX.Element {
             <div className='flex items-center justify-between gap-3 pt-1'>
               <button
                 type='button'
-                onClick={() => setStep(2)}
+                onClick={() => setStep(yotiEnabled ? 2 : 1)}
                 className='text-xs font-semibold text-light-secondary hover:underline dark:text-dark-secondary'
               >
                 &larr; Back

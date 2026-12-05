@@ -13,7 +13,7 @@ export function UserHomeCover({ coverData }: UserHomeCoverProps): JSX.Element {
   const { open, openModal, closeModal } = useModal();
 
   return (
-    <div className='mt-0.5 h-36 xs:h-48 sm:h-52'>
+    <div className='mt-0.5 h-36 overflow-hidden xs:h-48 sm:h-52'>
       <Modal open={open} closeModal={closeModal}>
         <ImageModal imageData={coverData as ImageData} previewCount={1} />
       </Modal>
@@ -25,7 +25,8 @@ export function UserHomeCover({ coverData }: UserHomeCoverProps): JSX.Element {
           <NextImage
             useSkeleton
             layout='fill'
-            imgClassName='object-cover'
+            className='h-full w-full'
+            imgClassName='h-full w-full object-cover'
             src={coverData.src}
             alt={coverData.alt}
             key={coverData.src}
