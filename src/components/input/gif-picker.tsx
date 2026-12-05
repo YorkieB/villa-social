@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { HeroIcon } from '@components/ui/hero-icon';
 
 type GifResult = {
@@ -16,22 +17,76 @@ type GifPickerProps = {
   placement?: 'bottom' | 'top';
 };
 
-const TENOR_KEY = 'AIzaSyAyimkuYQYF_FXVALexPuGQctUWRURdCYQ'; // Tenor v2 public demo key
-
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function GifPicker({
   onGifSelect,
   onClose,
   placement = 'bottom'
 }: GifPickerProps) {
-  const ref = useRef<HTMLDivElement>(null);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<HTMLSpanElement>(null);
   const [query, setQuery] = useState('');
   const [gifs, setGifs] = useState<GifResult[]>([]);
   const [loading, setLoading] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(
+    null
+  );
+
+  const pickerWidth = 320;
+  const pickerHeight = 320;
+
+  useLayoutEffect(() => {
+    if (typeof window === 'undefined') return;
+    const updatePosition = (): void => {
+      const parentRect = anchorRef.current?.parentElement?.getBoundingClientRect();
+      if (!parentRect) return;
+
+      const spaceBelow = window.innerHeight - parentRect.bottom - 12;
+      const spaceAbove = parentRect.top - 12;
+
+      let top: number;
+      if (placement === 'bottom') {
+        top =
+          spaceBelow >= pickerHeight || spaceBelow >= spaceAbove
+            ? parentRect.bottom + 8
+            : Math.max(8, parentRect.top - pickerHeight - 8);
+      } else {
+        top =
+          spaceAbove >= pickerHeight || spaceAbove >= spaceBelow
+            ? Math.max(8, parentRect.top - pickerHeight - 8)
+            : Math.min(
+                window.innerHeight - pickerHeight - 8,
+                parentRect.bottom + 8
+              );
+      }
+
+      top = Math.max(8, Math.min(top, window.innerHeight - pickerHeight - 8));
+      const left = Math.max(
+        8,
+        Math.min(parentRect.left, window.innerWidth - pickerWidth - 8)
+      );
+      setCoords({ top, left });
+    };
+
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [placement]);
 
   useEffect(() => {
     const handler = (e: MouseEvent): void => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+      const target = e.target as Node;
+      if (
+        pickerRef.current &&
+        !pickerRef.current.contains(target) &&
+        !anchorRef.current?.parentElement?.contains(target)
+      ) {
+        onClose();
+      }
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
@@ -61,12 +116,15 @@ export function GifPicker({
     else if (val.length === 0) void fetchGifs('music');
   };
 
-  return (
+  const pickerNode = (
     <div
-      ref={ref}
-      className={`absolute left-0 z-50 flex w-80 flex-col rounded-2xl border border-light-border bg-main-sidebar-background shadow-xl dark:border-dark-border ${
-        placement === 'top' ? 'bottom-10' : 'top-10'
-      }`}
+      ref={pickerRef}
+      style={
+        coords
+          ? { position: 'fixed', top: coords.top, left: coords.left, zIndex: 9999 }
+          : { position: 'fixed', top: -9999, left: -9999, zIndex: 9999 }
+      }
+      className='flex w-80 max-w-[calc(100vw-1rem)] max-h-[75vh] flex-col overflow-hidden rounded-2xl border border-light-border bg-main-sidebar-background shadow-2xl dark:border-dark-border'
     >
       {/* Search */}
       <div className='flex items-center gap-2 border-b border-light-border px-3 py-2 dark:border-dark-border'>
@@ -84,7 +142,7 @@ export function GifPicker({
       </div>
 
       {/* Grid */}
-      <div className='grid max-h-72 grid-cols-2 gap-1 overflow-y-auto p-2'>
+      <div className='grid max-h-60 grid-cols-2 gap-1 overflow-y-auto p-2'>
         {loading && (
           <div className='col-span-2 flex justify-center py-6'>
             <span className='text-xs text-amber-500'>Loading…</span>
@@ -119,9 +177,18 @@ export function GifPicker({
           ))}
       </div>
 
-      <p className='border-t border-[#2f2f3a] px-3 py-1 text-center text-[10px] text-[#71767B]'>
-        Powered by Tenor
+      <p className='border-t border-light-border px-3 py-1 text-center text-[10px] text-light-secondary dark:border-dark-border dark:text-dark-secondary'>
+        Powered by GIPHY
       </p>
     </div>
+  );
+
+  return (
+    <>
+      <span ref={anchorRef} className='hidden' aria-hidden='true' />
+      {typeof document !== 'undefined'
+        ? createPortal(pickerNode, document.body)
+        : null}
+    </>
   );
 }
