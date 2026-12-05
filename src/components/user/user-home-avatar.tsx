@@ -3,7 +3,7 @@ import { Button } from '@components/ui/button';
 import { NextImage } from '@components/ui/next-image';
 import { Modal } from '@components/modal/modal';
 import { ImageModal } from '@components/modal/image-modal';
-import { getAvatarRingKind, getAvatarRingGradient } from '@lib/user-rings';
+import { getAvatarRingKind, getAvatarRingStyle } from '@lib/user-rings';
 import type { ImageData } from '@lib/types/file';
 
 type UserHomeAvatarProps = {
@@ -17,7 +17,7 @@ export function UserHomeAvatar({
 }: UserHomeAvatarProps): JSX.Element {
   const { open, openModal, closeModal } = useModal();
   const ringKind = getAvatarRingKind(username);
-  const ringGradient = getAvatarRingGradient(ringKind);
+  const ringStyle = getAvatarRingStyle(ringKind);
 
   return (
     <div className='mb-8 xs:mb-14 sm:mb-16'>
@@ -30,27 +30,32 @@ export function UserHomeAvatar({
         />
       </Modal>
       <Button
-        className={`accent-tab absolute -mt-3 aspect-square w-24 -translate-y-1/2 overflow-hidden rounded-full ${ringGradient} p-[3.5px] shadow-md disabled:cursor-auto disabled:opacity-100 xs:w-32 sm:w-36 [&:hover>div>figure>span]:brightness-75`}
+        className='accent-tab absolute -mt-3 aspect-square w-24 -translate-y-1/2 overflow-hidden rounded-full !bg-transparent !p-0 disabled:cursor-auto disabled:opacity-100 xs:w-32 sm:w-36'
         onClick={openModal}
         disabled={!profileData}
       >
-        {profileData ? (
-          <div className='h-full w-full overflow-hidden rounded-full bg-main-background p-[3px]'>
-            <NextImage
-              useSkeleton
-              className='hover-animation relative h-full w-full overflow-hidden rounded-full'
-              imgClassName='h-full w-full rounded-full object-cover'
-              src={profileData.src}
-              alt={profileData.alt}
-              layout='fill'
-              key={profileData.src}
-            />
-          </div>
-        ) : (
-          <div className='h-full rounded-full bg-main-background p-1'>
-            <div className='h-full rounded-full bg-main-sidebar-background' />
-          </div>
-        )}
+        <div
+          style={ringStyle ? { background: ringStyle } : undefined}
+          className='h-full w-full rounded-full p-[4px]'
+        >
+          {profileData ? (
+            <div className='h-full w-full overflow-hidden rounded-full bg-main-background p-[2px]'>
+              <NextImage
+                useSkeleton
+                className='hover-animation relative h-full w-full overflow-hidden rounded-full'
+                imgClassName='h-full w-full rounded-full object-cover'
+                src={profileData.src}
+                alt={profileData.alt}
+                layout='fill'
+                key={profileData.src}
+              />
+            </div>
+          ) : (
+            <div className='h-full w-full rounded-full bg-main-background p-1'>
+              <div className='h-full w-full rounded-full bg-main-sidebar-background' />
+            </div>
+          )}
+        </div>
       </Button>
     </div>
   );

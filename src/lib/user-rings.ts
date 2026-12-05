@@ -39,3 +39,13 @@ export function getAvatarRingGradient(kind: AvatarRingKind): string {
   }
   return 'bg-main-background';
 }
+
+export function getAvatarRingStyle(kind: AvatarRingKind): string | undefined {
+  if (kind === 'girls') {
+    return 'linear-gradient(135deg, #f59e0b 0%, #f43f5e 52%, #fbbf24 100%)';
+  }
+  if (kind === 'founding') {
+    return 'linear-gradient(135deg, #10b981 0%, #14b8a6 52%, #06b6d4 100%)';
+  }
+  return undefined;
+}

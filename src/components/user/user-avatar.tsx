@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import cn from 'clsx';
 import { NextImage } from '@components/ui/next-image';
-import { getAvatarRingKind, getAvatarRingGradient } from '@lib/user-rings';
+import { getAvatarRingKind, getAvatarRingStyle } from '@lib/user-rings';
 
 type UserAvatarProps = {
   src: string;
@@ -28,7 +28,7 @@ export function UserAvatar({
   const outerRadius = shape === 'circle' ? 'rounded-full' : 'rounded-[11px]';
   const innerRadius = shape === 'circle' ? 'rounded-full' : 'rounded-[9px]';
   const ringKind = getAvatarRingKind(username);
-  const ringGradient = getAvatarRingGradient(ringKind);
+  const ringStyle = getAvatarRingStyle(ringKind);
 
   const rawImg = (
     <NextImage
@@ -42,12 +42,13 @@ export function UserAvatar({
     />
   );
 
-  const img = ringKind ? (
+  const img = ringStyle ? (
     <span
       title={
         ringKind === 'girls' ? 'Villa Roster' : 'Founding Member'
       }
-      className={cn('inline-block p-[2px]', outerRadius, ringGradient)}
+      style={{ background: ringStyle }}
+      className={cn('inline-block p-[2px]', outerRadius)}
     >
       <span className={cn('block bg-main-background p-[1.5px]', innerRadius)}>
         {rawImg}
