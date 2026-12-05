@@ -154,7 +154,7 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
     >
       <Modal
         className='flex items-start justify-center'
-        modalClassName='bg-main-background rounded-2xl max-w-xl w-full my-8 overflow-hidden'
+        modalClassName='bg-main-background rounded-2xl max-w-xl w-full my-8'
         open={open}
         closeModal={closeModal}
       >

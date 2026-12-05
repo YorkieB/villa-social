@@ -245,6 +245,7 @@ export function InputOptions({
             </Button>
             {showGif && onGifSelect && (
               <GifPicker
+                placement={modal ? 'top' : 'bottom'}
                 onGifSelect={handleGifSelect}
                 onClose={() => setShowGif(false)}
               />
@@ -280,6 +281,7 @@ export function InputOptions({
             </Button>
             {showEmoji && (
               <EmojiPicker
+                placement={modal ? 'top' : 'bottom'}
                 onEmojiClick={handleEmojiClick}
                 onClose={() => setShowEmoji(false)}
               />
