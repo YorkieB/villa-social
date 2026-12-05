@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CUSTOM_EMOJI_MAP } from '@lib/custom-emojis';
 import type { ReactNode } from 'react';
 
 export type SubtitleCue = {
@@ -139,10 +140,25 @@ export function RichReelText({
   text,
   linkClassName = 'font-bold text-main-accent hover:underline'
 }: RichReelTextProps): JSX.Element {
-  const parts = text.split(/([#@][A-Za-z0-9_]+)/g);
+  const parts = text.split(/([#@][A-Za-z0-9_]+|:[a-zA-Z0-9_]+:)/g);
   return (
     <>
       {parts.map((part, idx): ReactNode => {
+        if (part.startsWith(':') && part.endsWith(':') && part.length > 2) {
+          const custom = CUSTOM_EMOJI_MAP[part.slice(1, -1)];
+          if (custom) {
+            return (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={idx}
+                src={custom.imgUrl}
+                alt={custom.names[0]}
+                title={part}
+                className='mx-0.5 inline-block h-5 w-5 align-text-bottom object-contain'
+              />
+            );
+          }
+        }
         if (part.startsWith('#') && part.length > 1) {
           const tag = part.slice(1);
           return (

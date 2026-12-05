@@ -22,6 +22,7 @@ import { toast } from 'react-hot-toast';
 import cn from 'clsx';
 import { storage } from '@lib/firebase/app';
 import { loadAllReels } from '@lib/reels-data';
+import { CUSTOM_EMOJI_MAP } from '@lib/custom-emojis';
 import { useAuth } from '@lib/context/auth-context';
 import {
   decryptDmText,
@@ -156,8 +157,23 @@ const SUGGESTED_MEMBERS: User[] = [
 ];
 
 function renderDmText(text: string): ReactNode {
-  const parts = text.split(/(https?:\/\/[^\s]+)/g);
+  const parts = text.split(/(https?:\/\/[^\s]+|:[a-zA-Z0-9_]+:)/g);
   return parts.map((part, idx) => {
+    if (part.startsWith(':') && part.endsWith(':') && part.length > 2) {
+      const custom = CUSTOM_EMOJI_MAP[part.slice(1, -1)];
+      if (custom) {
+        return (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={idx}
+            src={custom.imgUrl}
+            alt={custom.names[0]}
+            title={part}
+            className='mx-0.5 inline-block h-6 w-6 align-text-bottom object-contain'
+          />
+        );
+      }
+    }
     if (!/^https?:\/\//i.test(part)) {
       return <span key={idx}>{part}</span>;
     }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { limit, query } from 'firebase/firestore';
 import { useCollection } from '@lib/hooks/useCollection';
 import { usersCollection } from '@lib/firebase/collections';
+import { CUSTOM_EMOJI_MAP } from '@lib/custom-emojis';
 import TextArea from 'react-textarea-autosize';
 import { motion } from 'framer-motion';
 import { useModal } from '@lib/hooks/useModal';
@@ -155,6 +156,15 @@ export function InputForm({
       )
     : [];
   const detectedTags = inputValue.match(/(#[a-zA-Z0-9_]+|@[a-zA-Z0-9_.-]+)/g) ?? [];
+  const detectedCustomEmojis = useMemo(() => {
+    const tokens = inputValue.match(/:[a-zA-Z0-9_]+:/g) ?? [];
+    return tokens
+      .map((tok) => ({ tok, emoji: CUSTOM_EMOJI_MAP[tok.slice(1, -1)] }))
+      .filter(
+        (x): x is { tok: string; emoji: NonNullable<typeof x.emoji> } =>
+          Boolean(x.emoji)
+      );
+  }, [inputValue]);
 
   return (
     <div className='flex min-h-[48px] w-full flex-col justify-center gap-4'>
@@ -281,6 +291,23 @@ export function InputForm({
                 ))}
               </div>
             )}
+
+          {detectedCustomEmojis.length > 0 && (
+            <div className='flex flex-wrap items-center gap-1.5 rounded-xl border border-light-border bg-main-background/70 px-2.5 py-1.5 dark:border-dark-border'>
+              <span className='text-[11px] font-semibold text-light-secondary dark:text-dark-secondary'>
+                Emoji preview:
+              </span>
+              {detectedCustomEmojis.map(({ emoji }, idx) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={`${emoji.id}-${idx}`}
+                  src={emoji.imgUrl}
+                  alt={emoji.names[0]}
+                  className='inline-block h-7 w-7 object-contain'
+                />
+              ))}
+            </div>
+          )}
 
           {detectedTags.length > 0 && (
             <div className='flex flex-wrap gap-1.5'>
