@@ -33,63 +33,7 @@ export type ReelItem = {
 
 export const REELS_STORAGE_KEY = 'villa_social_published_reels_v1';
 
-export const INITIAL_REELS: ReelItem[] = [
-  {
-    id: 'reel-1',
-    authorName: 'Kayleigh Merez',
-    authorHandle: 'kayleighmerez',
-    avatar: '/villa-avatar.svg',
-    caption:
-      'Late-night acoustic warm-up before tracking vocals in Penzance #Acoustic #KMRecords',
-    soundTitle: 'Original Sound — Kayleigh Merez',
-    videoUrl: '/reels/reel-1.mp4',
-    subtitles: [
-      { start: 0, end: 1.5, text: 'Late-night acoustic warm-up' },
-      { start: 1.5, end: 3.1, text: 'Tracking vocals in Penzance' }
-    ],
-    likes: 128,
-    comments: [
-      {
-        id: 'c1',
-        author: 'leahcarter',
-        text: 'Tone on that acoustic is unreal!',
-        createdAt: '14m ago'
-      }
-    ]
-  },
-  {
-    id: 'reel-2',
-    authorName: 'Leah Carter',
-    authorHandle: 'leahcarter',
-    avatar: '/villa-avatar.svg',
-    caption:
-      'Behind the scenes shooting the Salt & Gold live session #Songwriting #NewMusic',
-    soundTitle: 'Salt & Gold (Live Demo) — Leah Carter',
-    videoUrl: '/reels/reel-2.mp4',
-    subtitles: [
-      { start: 0, end: 1.5, text: 'Salt and Gold live session' },
-      { start: 1.5, end: 3.1, text: 'Behind the scenes in the studio' }
-    ],
-    likes: 94,
-    comments: []
-  },
-  {
-    id: 'reel-3',
-    authorName: 'Sam Reid',
-    authorHandle: 'samreid',
-    avatar: '/villa-avatar.svg',
-    caption:
-      'Afternoon Drive desk check at KM Radio UK — send your shoutouts! #VillaRadio',
-    soundTitle: 'KM Radio Drive Intro — Sam Reid',
-    videoUrl: '/reels/reel-3.mp4',
-    subtitles: [
-      { start: 0, end: 1.5, text: 'Afternoon Drive on KM Radio UK' },
-      { start: 1.5, end: 3.1, text: 'Send your shoutouts now!' }
-    ],
-    likes: 76,
-    comments: []
-  }
-];
+export const INITIAL_REELS: ReelItem[] = [];
 
 function parseTimestampToSeconds(ts: string): number {
   const clean = ts.trim().replace(',', '.');

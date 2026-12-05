@@ -85,7 +85,9 @@ export default function ReelsPage(): JSX.Element {
           .includes(q);
       });
   }, [reels, filterUser, searchQuery, feedTab, savedSet]);
-  const [activeReelId, setActiveReelId] = useState<string>(INITIAL_REELS[0].id);
+  const [activeReelId, setActiveReelId] = useState<string>(
+    INITIAL_REELS[0]?.id ?? ''
+  );
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
 
   useEffect(() => {
@@ -493,7 +495,9 @@ export default function ReelsPage(): JSX.Element {
                   ? `No Reels matching "${searchQuery.trim()}"`
                   : feedTab === 'saved'
                     ? 'No saved Reels yet — tap Save on any Reel to keep it here.'
-                    : `No Reels by @${filterUser} yet`}
+                    : filterUser
+                      ? `No Reels by @${filterUser} yet`
+                      : 'No Reels yet — create your first Reel in Creator Studio.'}
               </p>
               {searchQuery.trim() ? (
                 <button
@@ -511,10 +515,16 @@ export default function ReelsPage(): JSX.Element {
                 >
                   Browse All Reels
                 </button>
-              ) : (
+              ) : filterUser ? (
                 <Link href='/reels'>
                   <a className='rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white'>
                     Back to all Reels
+                  </a>
+                </Link>
+              ) : (
+                <Link href='/studio'>
+                  <a className='rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white'>
+                    Open Creator Studio
                   </a>
                 </Link>
               )}
