@@ -578,7 +578,7 @@ export default function ReelsPage(): JSX.Element {
                     triggerPlaybackFlash(reel.id, 'pause');
                   }
                 }}
-                className='h-full w-full cursor-pointer object-cover'
+                className='h-full w-full cursor-pointer bg-black object-contain'
               />
 
               {/* Quick flash Play / Pause indicator on click */}

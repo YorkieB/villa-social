@@ -318,7 +318,7 @@ export default function StudioPage(): JSX.Element {
                 ref={livePreviewRef}
                 muted
                 playsInline
-                className='h-full w-full object-cover'
+                className='h-full w-full bg-black object-contain'
                 style={{ filter: activeFilter.css }}
               />
             ) : videoUrl ? (
@@ -328,7 +328,7 @@ export default function StudioPage(): JSX.Element {
                 controls
                 loop
                 playsInline
-                className='h-full w-full object-cover'
+                className='h-full w-full bg-black object-contain'
                 style={{ filter: activeFilter.css }}
               />
             ) : (
