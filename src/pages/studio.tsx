@@ -309,7 +309,7 @@ export default function StudioPage(): JSX.Element {
         </Link>
       </MainHeader>
 
-      <div className='grid gap-6 p-5 md:grid-cols-[260px,1fr]'>
+      <div className='grid gap-6 p-5 md:grid-cols-[260px,minmax(0,1fr)]'>
         {/* Left: 9:16 Vertical Preview Monitor */}
         <div className='flex flex-col items-center gap-3'>
           <div className='relative flex h-[440px] w-full max-w-[260px] items-center justify-center overflow-hidden rounded-3xl border border-light-border bg-black shadow-lg dark:border-dark-border'>
@@ -357,8 +357,11 @@ export default function StudioPage(): JSX.Element {
         </div>
 
         {/* Right: Studio Controls */}
-        <form onSubmit={handlePublishToReels} className='flex flex-col gap-4'>
-          <div>
+        <form
+          onSubmit={handlePublishToReels}
+          className='flex min-w-0 flex-col gap-4'
+        >
+          <div className='min-w-0'>
             <p className='mb-2 text-xs font-extrabold uppercase tracking-wide text-light-secondary'>
               1. Video Source
             </p>
@@ -370,15 +373,36 @@ export default function StudioPage(): JSX.Element {
               className='hidden'
               onChange={handleVideoUpload}
             />
-            <div className='flex flex-wrap gap-2'>
+            <div className='flex min-w-0 flex-wrap items-center gap-2'>
               <button
                 type='button'
                 onClick={() => videoInputRef.current?.click()}
-                className='inline-flex items-center gap-2 rounded-xl border border-dashed border-main-accent/60 bg-main-accent/10 px-4 py-2 text-xs font-bold text-main-accent hover:bg-main-accent/20'
+                className='inline-flex max-w-full min-w-0 items-center gap-2 rounded-xl border border-dashed border-main-accent/60 bg-main-accent/10 px-4 py-2 text-xs font-bold text-main-accent hover:bg-main-accent/20'
               >
-                <HeroIcon className='h-4 w-4' iconName='ArrowUpTrayIcon' />
-                {videoName ? `✓ ${videoName}` : 'Upload Video (.mp4 / .mov)'}
+                <HeroIcon
+                  className='h-4 w-4 shrink-0'
+                  iconName='ArrowUpTrayIcon'
+                />
+                <span className='truncate'>
+                  {videoName ? `✓ ${videoName}` : 'Upload Video (.mp4 / .mov)'}
+                </span>
               </button>
+              {(videoUrl || videoName) && (
+                <button
+                  type='button'
+                  aria-label='Remove uploaded video'
+                  onClick={() => {
+                    videoFileRef.current = null;
+                    setVideoUrl('');
+                    setVideoName('');
+                    if (videoInputRef.current) videoInputRef.current.value = '';
+                  }}
+                  className='inline-flex items-center gap-1.5 rounded-xl border border-accent-red/40 bg-accent-red/10 px-3 py-2 text-xs font-bold text-accent-red hover:bg-accent-red/20'
+                >
+                  <HeroIcon className='h-4 w-4 shrink-0' iconName='TrashIcon' />
+                  <span>Remove</span>
+                </button>
+              )}
               {isRecording ? (
                 <button
                   type='button'
