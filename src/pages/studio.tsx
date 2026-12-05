@@ -1,10 +1,13 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { limit, query } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { toast } from 'react-hot-toast';
 import { storage } from '@lib/firebase/app';
+import { usersCollection } from '@lib/firebase/collections';
 import { useAuth } from '@lib/context/auth-context';
+import { useCollection } from '@lib/hooks/useCollection';
 import { HomeLayout, ProtectedLayout } from '@components/layout/common-layout';
 import { MainLayout } from '@components/layout/main-layout';
 import { SEO } from '@components/common/seo';
@@ -42,11 +45,25 @@ const FILTERS: VideoFilter[] = [
   { id: 'mono', label: 'Crisp Mono', css: 'grayscale(1) contrast(1.15)' }
 ];
 
+const STUDIO_HASHTAG_SUGGESTIONS = [
+  'KMRecords',
+  'TonightSingle',
+  'VillaRadio',
+  'Acoustic',
+  'Songwriting',
+  'NewMusic',
+  'LiveGigs'
+];
+
 type StudioDraft = {
   id: string;
   caption: string;
   soundTitle: string;
   filterId: string;
+  videoUrl?: string;
+  videoName?: string;
+  trimStart?: number;
+  trimEnd?: number;
   updatedAt: string;
 };
 
@@ -67,6 +84,57 @@ export default function StudioPage(): JSX.Element {
   const [publishing, setPublishing] = useState<boolean>(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [drafts, setDrafts] = useState<StudioDraft[]>([]);
+  const [savedSnapshot, setSavedSnapshot] = useState<string>('');
+  const [pendingRoute, setPendingRoute] = useState<string | null>(null);
+  const [showLeaveModal, setShowLeaveModal] = useState<boolean>(false);
+
+  const { data: liveUsers } = useCollection(query(usersCollection, limit(100)), {
+    allowNull: true
+  });
+
+  const activeTokenMatch = caption.match(/(^|\s)([@#][a-zA-Z0-9_.-]*)$/);
+  const activeToken = activeTokenMatch ? activeTokenMatch[2] : '';
+  const mentionQuery = activeToken.startsWith('@')
+    ? activeToken.slice(1).toLowerCase()
+    : '';
+  const mentionMatches = useMemo(() => {
+    if (!activeToken.startsWith('@') || !liveUsers?.length) return [];
+    return liveUsers
+      .filter(
+        (u) =>
+          u.username?.toLowerCase().includes(mentionQuery) ||
+          u.name?.toLowerCase().includes(mentionQuery)
+      )
+      .slice(0, 6)
+      .map((u) => ({ username: u.username, name: u.name }));
+  }, [activeToken, liveUsers, mentionQuery]);
+  const hashtagMatches = activeToken.startsWith('#')
+    ? STUDIO_HASHTAG_SUGGESTIONS.filter((t) =>
+        t.toLowerCase().includes(activeToken.slice(1).toLowerCase())
+      )
+    : [];
+  const detectedTags = caption.match(/(#[a-zA-Z0-9_]+|@[a-zA-Z0-9_.-]+)/g) ?? [];
+
+  const handleSelectCaptionSuggestion = (replacement: string): void => {
+    setCaption((prev) =>
+      prev.replace(/(^|\s)([@#][a-zA-Z0-9_.-]*)$/, `$1${replacement}`)
+    );
+  };
+
+  const currentSnapshot = JSON.stringify({
+    videoUrl: videoUrl.trim(),
+    audioUrl: audioUrl.trim(),
+    soundTitle: soundTitle.trim(),
+    caption: caption.trim(),
+    selectedFilter
+  });
+  const hasAnyContent = Boolean(
+    videoUrl.trim() ||
+      audioUrl.trim() ||
+      soundTitle.trim() ||
+      caption.trim()
+  );
+  const hasUnsavedChanges = hasAnyContent && currentSnapshot !== savedSnapshot;
 
   const videoInputRef = useRef<HTMLInputElement>(null);
   const videoFileRef = useRef<File | Blob | null>(null);
@@ -87,6 +155,46 @@ export default function StudioPage(): JSX.Element {
       streamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return undefined;
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent): void => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+
+    const handleDocumentClick = (e: MouseEvent): void => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest('a[href]') as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const href = anchor.getAttribute('href');
+      if (
+        !href ||
+        href.startsWith('#') ||
+        href.startsWith('mailto:') ||
+        href.startsWith('tel:') ||
+        anchor.target === '_blank'
+      ) {
+        return;
+      }
+      if (href === '/studio' || href === router.asPath) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setPendingRoute(href);
+      setShowLeaveModal(true);
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    document.addEventListener('click', handleDocumentClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      document.removeEventListener('click', handleDocumentClick, true);
+    };
+  }, [hasUnsavedChanges, router.asPath]);
 
   const handleVideoUpload = (e: ChangeEvent<HTMLInputElement>): void => {
     const file = e.target.files?.[0];
@@ -153,6 +261,11 @@ export default function StudioPage(): JSX.Element {
       caption: caption.trim() || 'Untitled Reel Draft',
       soundTitle: soundTitle.trim() || 'Original Sound',
       filterId: selectedFilter,
+      ...(videoUrl.trim() && !videoUrl.startsWith('blob:')
+        ? { videoUrl: videoUrl.trim(), videoName: videoName || undefined }
+        : {}),
+      trimStart,
+      trimEnd,
       updatedAt: new Date().toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit'
@@ -160,6 +273,7 @@ export default function StudioPage(): JSX.Element {
     };
     const next = [draft, ...drafts];
     setDrafts(next);
+    setSavedSnapshot(currentSnapshot);
     try {
       localStorage.setItem(STUDIO_DRAFTS_KEY, JSON.stringify(next));
     } catch {
@@ -172,6 +286,12 @@ export default function StudioPage(): JSX.Element {
     setCaption(draft.caption);
     setSoundTitle(draft.soundTitle);
     setSelectedFilter(draft.filterId || 'none');
+    if (draft.videoUrl) {
+      setVideoUrl(draft.videoUrl);
+      setVideoName(draft.videoName || 'Saved draft video');
+    }
+    if (typeof draft.trimStart === 'number') setTrimStart(draft.trimStart);
+    if (typeof draft.trimEnd === 'number') setTrimEnd(draft.trimEnd);
     toast.success('Draft loaded into Studio');
   };
 
@@ -302,11 +422,27 @@ export default function StudioPage(): JSX.Element {
         title='Creator Studio'
         className='flex items-center justify-between border-b border-light-border px-4 py-3 dark:border-dark-border'
       >
-        <Link href='/reels'>
-          <a className='rounded-full border border-light-border bg-main-background px-3.5 py-1.5 text-xs font-bold hover:border-main-accent/50 dark:border-dark-border'>
-            View Reels
-          </a>
-        </Link>
+        <div className='flex items-center gap-2'>
+          <button
+            type='button'
+            onClick={() => {
+              const el = document.getElementById('studio-drafts');
+              if (el) {
+                el.scrollIntoView({ behavior: 'smooth' });
+              } else {
+                toast('No saved Studio drafts yet — click Save Draft below.');
+              }
+            }}
+            className='rounded-full border border-light-border bg-main-background px-3.5 py-1.5 text-xs font-bold hover:border-main-accent/50 dark:border-dark-border'
+          >
+            Drafts ({drafts.length})
+          </button>
+          <Link href='/reels'>
+            <a className='rounded-full border border-light-border bg-main-background px-3.5 py-1.5 text-xs font-bold hover:border-main-accent/50 dark:border-dark-border'>
+              View Reels
+            </a>
+          </Link>
+        </div>
       </MainHeader>
 
       <div className='grid gap-6 p-5 md:grid-cols-[260px,minmax(0,1fr)]'>
@@ -536,6 +672,49 @@ export default function StudioPage(): JSX.Element {
               placeholder='Describe your video, tag collaborators @username, and add #hashtags...'
               className='w-full rounded-2xl border border-light-border bg-main-background p-3 text-sm outline-none focus:border-main-accent dark:border-dark-border'
             />
+            {(mentionMatches.length > 0 || hashtagMatches.length > 0) && (
+              <div className='mt-2 flex flex-wrap gap-1.5 rounded-xl border border-light-border bg-main-background p-2 shadow-sm dark:border-dark-border'>
+                {mentionMatches.map((u) => (
+                  <button
+                    key={u.username}
+                    type='button'
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleSelectCaptionSuggestion(`@${u.username} `);
+                    }}
+                    className='inline-flex items-center gap-1 rounded-full border border-main-accent/40 bg-main-accent/10 px-2.5 py-1 text-xs font-bold text-main-accent hover:bg-main-accent hover:text-white'
+                  >
+                    <span>@{u.username}</span>
+                    <span className='opacity-75'>({u.name})</span>
+                  </button>
+                ))}
+                {hashtagMatches.map((tag) => (
+                  <button
+                    key={tag}
+                    type='button'
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleSelectCaptionSuggestion(`#${tag} `);
+                    }}
+                    className='inline-flex items-center rounded-full border border-main-accent/40 bg-main-accent/10 px-2.5 py-1 text-xs font-bold text-main-accent hover:bg-main-accent hover:text-white'
+                  >
+                    #{tag}
+                  </button>
+                ))}
+              </div>
+            )}
+            {detectedTags.length > 0 && (
+              <div className='mt-2 flex flex-wrap gap-1.5'>
+                {Array.from(new Set(detectedTags)).map((tok) => (
+                  <span
+                    key={tok}
+                    className='rounded-full bg-main-accent/15 px-2.5 py-0.5 text-[11px] font-bold text-main-accent'
+                  >
+                    {tok}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className='flex flex-wrap items-center justify-end gap-2 border-t border-light-border pt-3 dark:border-dark-border'>
@@ -562,7 +741,10 @@ export default function StudioPage(): JSX.Element {
       </div>
 
       {drafts.length > 0 && (
-        <section className='border-t border-light-border p-5 pb-28 dark:border-dark-border sm:pb-5'>
+        <section
+          id='studio-drafts'
+          className='border-t border-light-border p-5 pb-28 dark:border-dark-border sm:pb-5'
+        >
           <h2 className='mb-3 text-xs font-extrabold uppercase tracking-wide text-light-secondary'>
             Saved Drafts ({drafts.length})
           </h2>
@@ -606,6 +788,70 @@ export default function StudioPage(): JSX.Element {
             })}
           </div>
         </section>
+      )}
+
+      {showLeaveModal && (
+        <div
+          role='dialog'
+          aria-modal='true'
+          aria-label='Save Studio draft'
+          onClick={() => {
+            setShowLeaveModal(false);
+            setPendingRoute(null);
+          }}
+          className='fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]'
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className='w-full max-w-sm rounded-2xl border border-light-border bg-main-sidebar-background p-5 shadow-2xl dark:border-dark-border'
+          >
+            <h2 className='text-base font-extrabold text-light-primary dark:text-dark-primary'>
+              Save as a draft?
+            </h2>
+            <p className='mt-1.5 text-xs text-light-secondary dark:text-dark-secondary'>
+              You have unsaved changes in Creator Studio. Would you like to save
+              them as a draft before leaving?
+            </p>
+            <div className='mt-4 flex flex-col gap-2'>
+              <button
+                type='button'
+                onClick={() => {
+                  handleSaveDraft();
+                  const dest = pendingRoute;
+                  setShowLeaveModal(false);
+                  setPendingRoute(null);
+                  if (dest) void router.push(dest);
+                }}
+                className='w-full rounded-full bg-main-accent py-2 text-xs font-bold text-white hover:brightness-95'
+              >
+                Save Draft &amp; Leave
+              </button>
+              <button
+                type='button'
+                onClick={() => {
+                  setSavedSnapshot(currentSnapshot);
+                  const dest = pendingRoute;
+                  setShowLeaveModal(false);
+                  setPendingRoute(null);
+                  if (dest) void router.push(dest);
+                }}
+                className='w-full rounded-full border border-light-border bg-main-background py-2 text-xs font-bold text-light-primary hover:border-accent-red/50 hover:text-accent-red dark:border-dark-border dark:text-dark-primary'
+              >
+                Discard &amp; Leave
+              </button>
+              <button
+                type='button'
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  setPendingRoute(null);
+                }}
+                className='w-full rounded-full py-2 text-xs font-bold text-light-secondary hover:text-light-primary dark:text-dark-secondary'
+              >
+                Keep Editing
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </MainContainer>
   );
