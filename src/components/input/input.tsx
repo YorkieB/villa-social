@@ -609,6 +609,18 @@ export function Input({
       {loading && (
         <motion.i className='h-1 animate-pulse bg-main-accent' {...variants} />
       )}
+      {modal && closeModal && (
+        <div className='flex items-center justify-end px-3 pt-2.5 -mb-2'>
+          <button
+            type='button'
+            onClick={closeModal}
+            aria-label='Close'
+            className='custom-button main-tab flex h-8 w-8 items-center justify-center rounded-full p-1.5 text-light-secondary transition hover:bg-light-primary/10 hover:text-light-primary dark:text-dark-secondary dark:hover:bg-dark-primary/10 dark:hover:text-dark-primary'
+          >
+            <HeroIcon className='h-5 w-5' iconName='XMarkIcon' />
+          </button>
+        </div>
+      )}
       {children}
       {reply && visited && (
         <motion.p
