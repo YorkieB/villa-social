@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@components/ui/button';
 import { HeroIcon } from '@components/ui/hero-icon';
@@ -18,6 +18,41 @@ export type PostDraft = {
   location?: string;
   updatedAt: string;
 };
+
+const POPULAR_LOCATIONS = [
+  'London, United Kingdom',
+  'Manchester, United Kingdom',
+  'Birmingham, United Kingdom',
+  'Leeds, United Kingdom',
+  'Liverpool, United Kingdom',
+  'Bristol, United Kingdom',
+  'Edinburgh, United Kingdom',
+  'Glasgow, United Kingdom',
+  'Brighton, United Kingdom',
+  'Cardiff, United Kingdom',
+  'Marbella, Spain',
+  'Madrid, Spain',
+  'Barcelona, Spain',
+  'Malaga, Spain',
+  'Ibiza, Spain',
+  'Los Angeles, USA',
+  'New York, USA',
+  'Miami, USA',
+  'Nashville, USA',
+  'Austin, USA',
+  'Paris, France',
+  'Rome, Italy',
+  'Milan, Italy',
+  'Amsterdam, Netherlands',
+  'Berlin, Germany',
+  'Dublin, Ireland',
+  'Lisbon, Portugal',
+  'Toronto, Canada',
+  'Sydney, Australia',
+  'Melbourne, Australia',
+  'Tokyo, Japan',
+  'Dubai, UAE'
+];
 
 type InputOptionsProps = {
   reply?: boolean;
@@ -80,7 +115,86 @@ export function InputOptions({
   const [showPoll, setShowPoll] = useState(false);
   const [showLocationInput, setShowLocationInput] = useState(false);
   const [locationDraft, setLocationDraft] = useState('');
+  const [locationSuggestions, setLocationSuggestions] = useState<string[]>([]);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [activeLocationIdx, setActiveLocationIdx] = useState(-1);
   const [showDrafts, setShowDrafts] = useState(false);
+
+  useEffect(() => {
+    if (!showLocationInput) return;
+    const q = locationDraft.trim();
+    if (!q) {
+      setLocationSuggestions([]);
+      setLocationLoading(false);
+      setActiveLocationIdx(-1);
+      return;
+    }
+
+    const lower = q.toLowerCase();
+    const localMatches = POPULAR_LOCATIONS.filter((place) =>
+      place.toLowerCase().includes(lower)
+    ).slice(0, 5);
+    setLocationSuggestions(localMatches);
+    setActiveLocationIdx(-1);
+
+    if (q.length < 2) {
+      setLocationLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setLocationLoading(true);
+      void (async (): Promise<void> => {
+        try {
+          const res = await fetch(
+            `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6`,
+            { signal: controller.signal }
+          );
+          if (!res.ok) return;
+          const data = (await res.json()) as {
+            features?: Array<{
+              properties?: {
+                name?: string;
+                city?: string;
+                state?: string;
+                country?: string;
+              };
+            }>;
+          };
+          const remotePlaces = (data.features ?? [])
+            .map((f) => {
+              const p = f.properties ?? {};
+              const parts = [p.name, p.city, p.state, p.country].filter(
+                (v, i, arr): v is string =>
+                  Boolean(v) && arr.indexOf(v) === i
+              );
+              return parts.slice(0, 3).join(', ');
+            })
+            .filter(Boolean);
+
+          const merged: string[] = [];
+          for (const item of [...localMatches, ...remotePlaces]) {
+            if (!merged.some((m) => m.toLowerCase() === item.toLowerCase())) {
+              merged.push(item);
+            }
+          }
+          setLocationSuggestions(merged.slice(0, 6));
+        } catch {
+          // ignore abort / network errors; localMatches remain visible
+        } finally {
+          if (!controller.signal.aborted) {
+            setLocationLoading(false);
+          }
+        }
+      })();
+    }, 200);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [locationDraft, showLocationInput]);
 
   const handleMediaClick = (): void => inputFileRef.current?.click();
 
@@ -319,7 +433,7 @@ export function InputOptions({
               <div
                 role='dialog'
                 aria-label='Add location'
-                className='absolute bottom-full left-0 z-50 mb-2 flex w-64 flex-col gap-2 rounded-2xl border border-light-border bg-main-sidebar-background p-3 text-light-primary shadow-xl dark:border-dark-border dark:text-dark-primary'
+                className='absolute bottom-full left-0 z-50 mb-2 flex w-72 flex-col gap-2 rounded-2xl border border-light-border bg-main-sidebar-background p-3 text-light-primary shadow-xl dark:border-dark-border dark:text-dark-primary'
               >
                 <div className='flex items-center justify-between'>
                   <span className='text-xs font-extrabold'>Add location</span>
@@ -337,13 +451,33 @@ export function InputOptions({
                     value={locationDraft}
                     onChange={(e) => setLocationDraft(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
+                      if (e.key === 'ArrowDown' && locationSuggestions.length > 0) {
                         e.preventDefault();
-                        onLocationChange?.(locationDraft.trim());
+                        setActiveLocationIdx((prev) =>
+                          prev < locationSuggestions.length - 1 ? prev + 1 : 0
+                        );
+                      } else if (
+                        e.key === 'ArrowUp' &&
+                        locationSuggestions.length > 0
+                      ) {
+                        e.preventDefault();
+                        setActiveLocationIdx((prev) =>
+                          prev > 0 ? prev - 1 : locationSuggestions.length - 1
+                        );
+                      } else if (e.key === 'Escape') {
+                        setShowLocationInput(false);
+                      } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const chosen =
+                          activeLocationIdx >= 0 &&
+                          locationSuggestions[activeLocationIdx]
+                            ? locationSuggestions[activeLocationIdx]
+                            : locationDraft.trim();
+                        onLocationChange?.(chosen);
                         setShowLocationInput(false);
                       }
                     }}
-                    placeholder='e.g. London, UK'
+                    placeholder='Type a city or place...'
                     className='min-w-0 flex-1 rounded-lg border border-light-border bg-main-background px-2.5 py-1 text-xs outline-none focus:border-main-accent dark:border-dark-border'
                   />
                   <button
@@ -357,6 +491,44 @@ export function InputOptions({
                     Set
                   </button>
                 </div>
+                {(locationSuggestions.length > 0 || locationLoading) && (
+                  <ul
+                    role='listbox'
+                    aria-label='Location suggestions'
+                    className='max-h-44 overflow-y-auto rounded-xl border border-light-border bg-main-background py-1 dark:border-dark-border'
+                  >
+                    {locationSuggestions.map((place, idx) => (
+                      <li key={place}>
+                        <button
+                          type='button'
+                          role='option'
+                          aria-selected={idx === activeLocationIdx}
+                          onClick={() => {
+                            setLocationDraft(place);
+                            onLocationChange?.(place);
+                            setShowLocationInput(false);
+                          }}
+                          className={`flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs transition ${
+                            idx === activeLocationIdx
+                              ? 'bg-main-accent/15 text-main-accent font-semibold'
+                              : 'hover:bg-main-accent/10'
+                          }`}
+                        >
+                          <HeroIcon
+                            className='h-3.5 w-3.5 shrink-0 text-main-accent'
+                            iconName='MapPinIcon'
+                          />
+                          <span className='truncate'>{place}</span>
+                        </button>
+                      </li>
+                    ))}
+                    {locationLoading && (
+                      <li className='px-2.5 py-1 text-[11px] text-light-secondary dark:text-dark-secondary'>
+                        Searching places...
+                      </li>
+                    )}
+                  </ul>
+                )}
                 <button
                   type='button'
                   onClick={() => {
