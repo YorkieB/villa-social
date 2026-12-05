@@ -5,6 +5,7 @@ import { Button } from '@components/ui/button';
 import { HeroIcon } from '@components/ui/hero-icon';
 import { NextImage } from '@components/ui/next-image';
 import { ToolTip } from '@components/ui/tooltip';
+import { getAvatarRingStyle } from '@lib/user-rings';
 import type { ReactNode, ChangeEvent } from 'react';
 import type { User } from '@lib/types/user';
 
@@ -86,7 +87,7 @@ export function EditProfileModal({
           loading && 'pointer-events-none opacity-50'
         )}
       >
-        <div className='group relative mt-[52px] h-36 xs:h-44 sm:h-48'>
+        <div className='group relative mt-[52px] h-36 overflow-hidden xs:h-44 sm:h-48'>
           <input
             className='hidden'
             type='file'
@@ -97,8 +98,8 @@ export function EditProfileModal({
           {coverPhotoURL ? (
             <NextImage
               useSkeleton
-              className='relative h-full'
-              imgClassName='object-cover transition group-hover:brightness-75 duration-200
+              className='relative h-full w-full'
+              imgClassName='h-full w-full object-cover transition group-hover:brightness-75 duration-200
                             group-focus-within:brightness-75'
               src={coverPhotoURL}
               alt={name}
@@ -144,18 +145,21 @@ export function EditProfileModal({
               onChange={editImage('profile')}
             />
             <div
-              className='group absolute aspect-square w-24 -translate-y-1/2
-                         overflow-hidden rounded-full xs:w-32 sm:w-36'
+              style={{ background: getAvatarRingStyle('founding') }}
+              className='group absolute flex aspect-square w-24 -translate-y-1/2 items-center justify-center
+                         overflow-hidden rounded-full p-[4px] xs:w-32 sm:w-36'
             >
-              <NextImage
-                useSkeleton
-                className='h-full w-full bg-main-background inner:!m-1 inner:rounded-full'
-                imgClassName='rounded-full transition group-hover:brightness-75 duration-200
-                              group-focus-within:brightness-75'
-                src={photoURL}
-                alt={name}
-                layout='fill'
-              />
+              <div className='flex h-full w-full items-center justify-center overflow-hidden rounded-full'>
+                <NextImage
+                  useSkeleton
+                  className='relative h-full w-full overflow-hidden rounded-full'
+                  imgClassName='h-full w-full rounded-full object-cover object-center transition group-hover:brightness-75 duration-200
+                                group-focus-within:brightness-75'
+                  src={photoURL}
+                  alt={name}
+                  layout='fill'
+                />
+              </div>
               <Button
                 className='group/inner absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2
                            bg-light-primary/60 p-2 hover:bg-image-preview-hover/50 
