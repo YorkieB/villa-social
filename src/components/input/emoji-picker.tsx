@@ -46,8 +46,8 @@ export function EmojiPicker({
       ref={ref}
       className={
         inline
-          ? 'rounded-2xl border border-light-border bg-main-sidebar-background shadow-2xl dark:border-dark-border'
-          : `absolute left-0 z-50 rounded-2xl border border-light-border bg-main-sidebar-background shadow-xl dark:border-dark-border ${
+          ? 'max-h-[70vh] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-light-border bg-main-sidebar-background shadow-2xl dark:border-dark-border'
+          : `absolute left-1/2 z-50 max-h-[70vh] max-w-[calc(100vw-2rem)] -translate-x-1/2 overflow-hidden rounded-2xl border border-light-border bg-main-sidebar-background shadow-xl dark:border-dark-border sm:left-0 sm:translate-x-0 ${
               placement === 'top' ? 'bottom-10' : 'top-10'
             }`
       }
@@ -56,8 +56,8 @@ export function EmojiPicker({
         onEmojiClick={handleEmojiClick}
         theme={'dark' as never}
         skinTonesDisabled
-        width={320}
-        height={380}
+        width={300}
+        height={placement === 'top' ? 270 : 340}
       />
     </div>
   );
