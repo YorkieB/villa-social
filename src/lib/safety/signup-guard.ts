@@ -170,6 +170,6 @@ export function getTrustPermissions(
     maxMentions: 5,
     allowExternalLinks: true,
     allowColdDMs: true,
-    maxPostsPerHour: tier === 'trusted' ? 60 : 20
+    maxPostsPerHour: tier === 'trusted' ? 60 : 30
   };
 }
