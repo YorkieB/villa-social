@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { doc, updateDoc } from 'firebase/firestore';
 import { toast } from 'react-hot-toast';
+import { useAuth } from '@lib/context/auth-context';
+import { usersCollection } from '@lib/firebase/collections';
 import { Modal } from '@components/modal/modal';
 import { HeroIcon } from '@components/ui/hero-icon';
 import {
@@ -22,8 +25,19 @@ export function AgeCheckModal({
   purpose = 'post',
   onVerified
 }: AgeCheckModalProps): JSX.Element {
+  const { user } = useAuth();
   const [dob, setDob] = useState('');
   const [confirmed, setConfirmed] = useState(false);
+
+  const persistAgeToProfile = (next: AgeSafetyState): void => {
+    if (!user?.id) return;
+    void updateDoc(doc(usersCollection, user.id), {
+      ageGroup: next.ageGroup,
+      ageVerified: next.ageVerified,
+      ...(next.ageCheckMethod ? { ageCheckMethod: next.ageCheckMethod } : {}),
+      ...(next.ageGroup === 'under_18' ? { isPrivate: true } : {})
+    }).catch(() => undefined);
+  };
 
   const handleDobVerify = (e: React.FormEvent): void => {
     e.preventDefault();
@@ -41,6 +55,7 @@ export function AgeCheckModal({
         ageCheckMethod: 'dob_declared',
         hideSensitiveForAdults: true
       });
+      persistAgeToProfile(next);
       toast.success('Under-18 Safe Mode enabled.');
       onVerified?.(next);
       closeModal();
@@ -56,6 +71,7 @@ export function AgeCheckModal({
       ageVerified: true,
       ageCheckMethod: 'dob_declared'
     });
+    persistAgeToProfile(next);
     toast.success('Age verified (18+). Explicit creator & viewer controls unlocked.');
     onVerified?.(next);
     closeModal();
@@ -69,6 +85,7 @@ export function AgeCheckModal({
       ageVerified: true,
       ageCheckMethod: 'provider_verified'
     });
+    persistAgeToProfile(next);
     toast.success('Verified via Age-Assurance Provider hook (18+).');
     onVerified?.(next);
     closeModal();
@@ -83,6 +100,7 @@ export function AgeCheckModal({
       ageCheckMethod: 'dob_declared',
       hideSensitiveForAdults: true
     });
+    persistAgeToProfile(next);
     toast.success('Under-18 Safe Mode enabled.');
     onVerified?.(next);
     closeModal();

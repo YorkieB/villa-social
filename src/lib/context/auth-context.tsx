@@ -20,6 +20,10 @@ import {
 } from 'firebase/firestore';
 import { auth } from '@lib/firebase/app';
 import {
+  loadAgeSafetyState,
+  saveAgeSafetyState
+} from '@lib/safety/age-safety';
+import {
   usersCollection,
   userStatsCollection,
   userBookmarksCollection
@@ -210,6 +214,24 @@ export function AuthContextProvider({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
+
+  useEffect(() => {
+    if (!user?.id || !user.ageVerified) return;
+    const current = loadAgeSafetyState();
+    if (
+      !current.ageVerified ||
+      (user.ageGroup && current.ageGroup !== user.ageGroup)
+    ) {
+      saveAgeSafetyState({
+        ...current,
+        ageGroup: user.ageGroup ?? current.ageGroup,
+        ageVerified: true,
+        ageCheckMethod: user.ageCheckMethod ?? current.ageCheckMethod,
+        hideSensitiveForAdults:
+          user.ageGroup === 'under_18' ? true : current.hideSensitiveForAdults
+      });
+    }
+  }, [user?.id, user?.ageVerified, user?.ageGroup, user?.ageCheckMethod]);
 
   const signInWithGoogle = async (): Promise<void> => {
     try {

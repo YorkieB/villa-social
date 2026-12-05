@@ -58,6 +58,9 @@ export default function OnboardingPage(): JSX.Element {
     setUsername(currentUser.username || '');
     setBio(currentUser.bio || '');
     setYotiVerified(Boolean(currentUser.identityVerified));
+    if (currentUser.ageVerified) {
+      setStep(yotiEnabled && !currentUser.identityVerified ? 2 : 3);
+    }
     setSelectedTopics(loadFeedPreferences().boostTopics ?? []);
     getDocs(query(usersCollection, limit(30)))
       .then((snap) => {
@@ -185,6 +188,7 @@ export default function OnboardingPage(): JSX.Element {
         ageGroup,
         ageVerified: true,
         ageCheckMethod: 'dob_declared',
+        onboardingCompleted: true,
         ...(ageGroup === 'under_18' ? { isPrivate: true } : {})
       });
 
