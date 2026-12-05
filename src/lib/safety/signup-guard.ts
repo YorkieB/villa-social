@@ -132,10 +132,13 @@ export function resolveTrustTier(
   user?: Partial<User> | null,
   nowMs: number = Date.now()
 ): TrustTier {
-  if (!user) return 'probation';
-  if (user.verified || user.identityVerified || user.trustTier === 'trusted') {
+  if (user?.verified || user?.identityVerified || user?.trustTier === 'trusted') {
     return 'trusted';
   }
+  if (process.env.NEXT_PUBLIC_PROBATION_ENABLED !== 'true') {
+    return 'standard';
+  }
+  if (!user) return 'probation';
   if (user.trustTier === 'standard') return 'standard';
   if (user.trustTier === 'probation') return 'probation';
 
