@@ -15,7 +15,6 @@ import { MainContainer } from '@components/home/main-container';
 import { UserCard } from '@components/user/user-card';
 import { Loading } from '@components/ui/loading';
 import { variants } from '@components/aside/aside-trends';
-import { FALLBACK_SUGGESTIONS } from '@components/aside/suggestions';
 import type { ReactElement, ReactNode } from 'react';
 
 export default function People(): JSX.Element {
@@ -30,11 +29,7 @@ export default function People(): JSX.Element {
 
   const { back } = useRouter();
 
-  const fallbackUsers = FALLBACK_SUGGESTIONS.filter(
-    (f) => f.id !== user?.id && !(data ?? []).some((u) => u.id === f.id)
-  );
-  const peopleList =
-    data && data.length >= 2 ? data : [...(data ?? []), ...fallbackUsers];
+  const peopleList = data ?? [];
 
   return (
     <MainContainer>

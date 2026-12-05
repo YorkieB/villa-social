@@ -113,15 +113,7 @@ export function Suggestions(): JSX.Element {
       return (a.followers?.length ?? 0) - (b.followers?.length ?? 0);
     });
 
-  const visibleSuggestions =
-    combined.length >= 2
-      ? combined.slice(0, 3)
-      : [
-          ...combined,
-          ...FALLBACK_SUGGESTIONS.filter(
-            (f) => f.id !== user?.id && !combined.some((c) => c.id === f.id)
-          )
-        ].slice(0, 3);
+  const visibleSuggestions = combined.slice(0, 3);
 
   return (
     <section className='hover-animation rounded-2xl border border-light-border bg-main-sidebar-background shadow-sm dark:border-dark-border'>
@@ -130,9 +122,15 @@ export function Suggestions(): JSX.Element {
       ) : (
         <motion.div className='inner:px-4 inner:py-3' {...variants}>
           <h2 className='text-xl font-bold'>Who to connect</h2>
-          {visibleSuggestions.map((userData) => (
-            <UserCard {...userData} key={userData.id} />
-          ))}
+          {visibleSuggestions.length > 0 ? (
+            visibleSuggestions.map((userData) => (
+              <UserCard {...userData} key={userData.id} />
+            ))
+          ) : (
+            <p className='text-sm text-light-secondary dark:text-dark-secondary'>
+              No other members yet — invite friends or testers to join!
+            </p>
+          )}
           <Link href='/people'>
             <a
               className='custom-button accent-tab hover-card block w-full rounded-2xl

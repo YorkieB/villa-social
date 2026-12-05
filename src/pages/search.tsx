@@ -15,7 +15,6 @@ import { MainContainer } from '@components/home/main-container';
 import { Tweet } from '@components/tweet/tweet';
 import { UserCard } from '@components/user/user-card';
 import { Loading } from '@components/ui/loading';
-import { FALLBACK_SUGGESTIONS } from '@components/aside/suggestions';
 import type { ReactElement, ReactNode } from 'react';
 
 export default function SearchPage(): JSX.Element {
@@ -47,12 +46,7 @@ export default function SearchPage(): JSX.Element {
   }, [tweetsData, needle]);
 
   const matchingPeople = useMemo(() => {
-    const combined = [
-      ...(usersData ?? []),
-      ...FALLBACK_SUGGESTIONS.filter(
-        (f) => !(usersData ?? []).some((u) => u.id === f.id)
-      )
-    ];
+    const combined = usersData ?? [];
     if (!needle) return combined;
     return combined.filter(
       (u) =>

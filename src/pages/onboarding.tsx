@@ -27,7 +27,6 @@ import { SEO } from '@components/common/seo';
 import { VillaLogo } from '@components/ui/villa-logo';
 import { HeroIcon } from '@components/ui/hero-icon';
 import { FollowButton } from '@components/ui/follow-button';
-import { FALLBACK_SUGGESTIONS } from '@components/aside/suggestions';
 import type { ReactElement, ReactNode } from 'react';
 import type { User } from '@lib/types/user';
 
@@ -606,14 +605,7 @@ export default function OnboardingPage(): JSX.Element {
               />
               <div className='flex max-h-56 flex-col gap-2 overflow-y-auto'>
                 {(() => {
-                  const combined = [
-                    ...directoryUsers,
-                    ...FALLBACK_SUGGESTIONS.filter(
-                      (f) =>
-                        f.id !== currentUser?.id &&
-                        !directoryUsers.some((u) => u.id === f.id)
-                    )
-                  ];
+                  const combined = directoryUsers;
                   const q = peopleSearch.trim().toLowerCase();
                   const filtered = q
                     ? combined.filter(

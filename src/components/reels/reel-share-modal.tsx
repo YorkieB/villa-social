@@ -16,7 +16,6 @@ import {
   usersCollection
 } from '@lib/firebase/collections';
 import { siteURL } from '@lib/env';
-import { FALLBACK_SUGGESTIONS } from '@components/aside/suggestions';
 import type { User } from '@lib/types/user';
 
 export type ShareableReel = {
@@ -51,18 +50,10 @@ export function ReelShareModal({
         const loaded = snap.docs
           .map((d) => d.data())
           .filter((u) => u.id !== currentUserId);
-        const merged = [
-          ...loaded,
-          ...FALLBACK_SUGGESTIONS.filter(
-            (f) => f.id !== currentUserId && !loaded.some((u) => u.id === f.id)
-          )
-        ];
-        setProfiles(merged);
+        setProfiles(loaded);
       })
       .catch(() => {
-        setProfiles(
-          FALLBACK_SUGGESTIONS.filter((f) => f.id !== currentUserId)
-        );
+        setProfiles([]);
       });
   }, [reel, currentUserId]);
 

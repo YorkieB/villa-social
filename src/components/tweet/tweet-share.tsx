@@ -22,7 +22,6 @@ import { siteURL } from '@lib/env';
 import { Modal } from '@components/modal/modal';
 import { HeroIcon } from '@components/ui/hero-icon';
 import { ToolTip } from '@components/ui/tooltip';
-import { FALLBACK_SUGGESTIONS } from '@components/aside/suggestions';
 import type { User } from '@lib/types/user';
 
 type TweetShareProps = {
@@ -57,16 +56,10 @@ export function TweetShare({
         const loaded = snap.docs
           .map((d) => d.data())
           .filter((u) => u.id !== userId);
-        const merged = [
-          ...loaded,
-          ...FALLBACK_SUGGESTIONS.filter(
-            (f) => f.id !== userId && !loaded.some((u) => u.id === f.id)
-          )
-        ];
-        setProfiles(merged);
+        setProfiles(loaded);
       })
       .catch(() => {
-        setProfiles(FALLBACK_SUGGESTIONS.filter((f) => f.id !== userId));
+        setProfiles([]);
       });
   }, [open, userId]);
 
