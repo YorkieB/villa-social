@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useEffect } from 'react';
 import { doc } from 'firebase/firestore';
 import { useDocument } from '@lib/hooks/useDocument';
@@ -8,11 +9,13 @@ import type { RefObject } from 'react';
 type ViewParentTweetProps = {
   parentId: string;
   viewTweetRef: RefObject<HTMLElement>;
+  depth?: number;
 };
 
 export function ViewParentTweet({
   parentId,
-  viewTweetRef
+  viewTweetRef,
+  depth = 0
 }: ViewParentTweetProps): JSX.Element | null {
   const { data, loading } = useDocument(doc(tweetsCollection, parentId), {
     includeUser: true,
@@ -20,9 +23,9 @@ export function ViewParentTweet({
   });
 
   useEffect(() => {
-    if (!loading) viewTweetRef.current?.scrollIntoView();
+    if (!loading && depth === 0) viewTweetRef.current?.scrollIntoView();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data?.id, loading]);
+  }, [data?.id, loading, depth]);
 
   if (loading) return null;
   if (!data)
@@ -33,17 +36,23 @@ export function ViewParentTweet({
                      text-light-secondary dark:text-dark-secondary'
         >
           This post was deleted by the author.{' '}
-          <a
-            className='custom-underline text-main-accent'
-            href='https://help.twitter.com/rules-and-policies/notices-on-twitter'
-            target='_blank'
-            rel='noreferrer'
-          >
-            Learn more
-          </a>
+          <Link href='/help-center'>
+            <a className='custom-underline text-main-accent'>Learn more</a>
+          </Link>
         </p>
       </div>
     );
 
-  return <Tweet parentTweet {...data} />;
+  return (
+    <>
+      {data.parent?.id && depth < 12 && data.parent.id !== parentId && (
+        <ViewParentTweet
+          parentId={data.parent.id}
+          viewTweetRef={viewTweetRef}
+          depth={depth + 1}
+        />
+      )}
+      <Tweet parentTweet {...data} />
+    </>
+  );
 }
