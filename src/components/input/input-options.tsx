@@ -433,7 +433,7 @@ export function InputOptions({
               <div
                 role='dialog'
                 aria-label='Add location'
-                className='absolute bottom-full left-0 z-50 mb-2 flex w-72 flex-col gap-2 rounded-2xl border border-light-border bg-main-sidebar-background p-3 text-light-primary shadow-xl dark:border-dark-border dark:text-dark-primary'
+                className='absolute bottom-full right-0 z-50 mb-2 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-2xl border border-light-border bg-main-sidebar-background p-3 text-light-primary shadow-xl dark:border-dark-border dark:text-dark-primary'
               >
                 <div className='flex items-center justify-between'>
                   <span className='text-xs font-extrabold'>Add location</span>
