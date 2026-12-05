@@ -92,10 +92,7 @@ export function GifPicker({
         )}
         {!loading && gifs.length === 0 && (
           <div className='col-span-2 px-3 py-6 text-center text-xs text-light-secondary dark:text-dark-secondary'>
-            No matching GIFs found for &ldquo;{query}&rdquo;. Add a{' '}
-            <code className='font-semibold'>GIPHY_API_KEY</code> or{' '}
-            <code className='font-semibold'>TENOR_API_KEY</code> in Cloudflare
-            for unlimited GIF search.
+            No GIFs found for &ldquo;{query}&rdquo;.
           </div>
         )}
         {!loading &&
@@ -120,11 +117,6 @@ export function GifPicker({
               />
             </button>
           ))}
-        {!loading && gifs.length === 0 && (
-          <div className='col-span-2 py-6 text-center text-xs text-[#71767B]'>
-            No GIFs found
-          </div>
-        )}
       </div>
 
       <p className='border-t border-[#2f2f3a] px-3 py-1 text-center text-[10px] text-[#71767B]'>
