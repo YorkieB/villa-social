@@ -41,6 +41,15 @@ export default async function handler(
     return;
   }
 
+  if (process.env.NEXT_PUBLIC_YOTI_ENABLED !== 'true') {
+    res.status(503).json({
+      ok: false,
+      disabled: true,
+      error: 'Yoti verification is temporarily paused during public beta.'
+    });
+    return;
+  }
+
   const {
     userId = 'anonymous',
     action = 'verify',

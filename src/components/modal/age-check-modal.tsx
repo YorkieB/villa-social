@@ -152,13 +152,6 @@ export function AgeCheckModal({
         <div className='flex flex-col gap-2 border-t border-light-border pt-3 dark:border-dark-border'>
           <button
             type='button'
-            onClick={handleProviderHook}
-            className='rounded-full border border-main-accent/40 bg-main-accent/10 px-4 py-2 text-xs font-bold text-main-accent hover:bg-main-accent/20'
-          >
-            Verify with Age-Assurance Provider (Yoti / Stripe Hook)
-          </button>
-          <button
-            type='button'
             onClick={handleUnder18SafeMode}
             className='rounded-full border border-light-border px-4 py-2 text-xs font-bold text-light-secondary hover:border-main-accent/40 dark:border-dark-border'
           >

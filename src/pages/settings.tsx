@@ -1122,65 +1122,16 @@ export default function SettingsPage(): JSX.Element {
                     </span>
                   </p>
                   <p className='mt-0.5 text-[11px] text-secondary'>
-                    Verify once with Yoti (zero ID photos stored on Villa) to
-                    skip new-account probation and unlock 18+ creator tools.
+                    Optional Yoti identity verification is temporarily paused
+                    during public beta.
                   </p>
                 </div>
                 <button
                   type='button'
-                  disabled={
-                    yotiLoading ||
-                    yotiVerifiedLocal ||
-                    Boolean(currentUser?.identityVerified)
-                  }
-                  onClick={async () => {
-                    setYotiLoading(true);
-                    try {
-                      const res = await fetch('/api/auth/yoti-session', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                          userId: currentUser?.id,
-                          action: 'verify'
-                        })
-                      });
-                      const data = (await res.json()) as {
-                        ok?: boolean;
-                        verified?: boolean;
-                        subjectHash?: string;
-                      };
-                      if (data.ok && data.verified) {
-                        setYotiVerifiedLocal(true);
-                        const nextAge = saveAgeSafetyState({
-                          ...ageSafety,
-                          ageGroup: 'adult',
-                          ageVerified: true,
-                          ageCheckMethod: 'provider_verified'
-                        });
-                        setAgeSafety(nextAge);
-                        if (currentUser?.id) {
-                          void updateDoc(doc(usersCollection, currentUser.id), {
-                            trustTier: 'trusted',
-                            identityVerified: true,
-                            identityProvider: 'yoti',
-                            ageGroup: 'adult',
-                            ageVerified: true,
-                            ageCheckMethod: 'provider_verified'
-                          }).catch(() => undefined);
-                        }
-                        setPrefsSavedToast(true);
-                      }
-                    } finally {
-                      setYotiLoading(false);
-                    }
-                  }}
-                  className='rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white hover:brightness-95 disabled:opacity-60'
+                  disabled
+                  className='cursor-not-allowed rounded-full border border-light-border px-4 py-1.5 text-xs font-bold text-light-secondary opacity-60 dark:border-dark-border dark:text-dark-secondary'
                 >
-                  {yotiVerifiedLocal || currentUser?.identityVerified
-                    ? '✓ Yoti Verified'
-                    : yotiLoading
-                      ? 'Verifying...'
-                      : 'Verify with Yoti'}
+                  Temporarily Paused
                 </button>
               </div>
               {isAdmin && (

@@ -213,7 +213,7 @@ export function Input({
 
     if (!trust.allowExternalLinks && extractUrls(inputValue).length > 0) {
       toast.error(
-        'External links are restricted during 7-day new-account probation. Verify with Yoti in Settings to unlock immediately.'
+        'External links are restricted during 7-day new-account probation.'
       );
       return;
     }
@@ -234,7 +234,7 @@ export function Input({
       if (recentPostTimes.length >= trust.maxPostsPerHour) {
         toast.error(
           trust.tier === 'probation'
-            ? `New accounts on 7-day probation are limited to ${trust.maxPostsPerHour} posts per hour. Verify with Yoti in Settings to unlock immediately.`
+            ? `New accounts on 7-day probation are limited to ${trust.maxPostsPerHour} posts per hour.`
             : `You have reached the hourly limit of ${trust.maxPostsPerHour} posts.`
         );
         return;

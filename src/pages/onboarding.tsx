@@ -505,48 +505,26 @@ export default function OnboardingPage(): JSX.Element {
                 />
                 <div className='text-xs leading-relaxed'>
                   <p className='font-extrabold text-light-primary dark:text-dark-primary'>
-                    Optional Yoti ID Check
+                    Account Trust &amp; Probation
                   </p>
                   <p className='mt-1 text-light-secondary dark:text-dark-secondary'>
-                    Verify once with Yoti to skip 7-day probation, unlock full
-                    messaging/links immediately, and confirm 18+ access.{' '}
-                    <strong>Zero ID photos are stored on Villa Social.</strong>
+                    Optional Yoti ID verification is temporarily paused during
+                    public beta. New accounts start with standard 7-day
+                    anti-spam safeguards.
                   </p>
                 </div>
               </div>
             </div>
 
-            {yotiVerified ? (
-              <div className='flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-600 dark:text-emerald-300'>
-                <span>✓ Identity verified with Yoti (Trusted tier)</span>
-                <button
-                  type='button'
-                  onClick={() => setStep(3)}
-                  className='rounded-full bg-main-accent px-4 py-1 text-white'
-                >
-                  Next
-                </button>
-              </div>
-            ) : (
-              <div className='flex flex-col gap-2.5 pt-1'>
-                <button
-                  type='button'
-                  disabled={yotiLoading}
-                  onClick={() => void handleYotiVerify()}
-                  className='w-full rounded-xl bg-main-accent py-2.5 text-sm font-extrabold text-white transition hover:brightness-105 disabled:opacity-50'
-                >
-                  {yotiLoading ? 'Verifying with Yoti...' : 'Verify with Yoti'}
-                </button>
-                <button
-                  type='button'
-                  disabled={yotiLoading}
-                  onClick={() => setStep(3)}
-                  className='w-full rounded-xl border border-light-border py-2.5 text-xs font-bold text-light-secondary transition hover:border-main-accent hover:text-main-accent dark:border-dark-border dark:text-dark-secondary'
-                >
-                  Continue with 7-day probation (verify later in Settings)
-                </button>
-              </div>
-            )}
+            <div className='flex flex-col gap-2.5 pt-1'>
+              <button
+                type='button'
+                onClick={() => setStep(3)}
+                className='w-full rounded-xl bg-main-accent py-2.5 text-sm font-extrabold text-white transition hover:brightness-105'
+              >
+                Continue
+              </button>
+            </div>
 
             <button
               type='button'
