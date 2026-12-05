@@ -1,3 +1,4 @@
+import { toast } from 'react-hot-toast';
 import { useAuth } from '@lib/context/auth-context';
 import { useModal } from '@lib/hooks/useModal';
 import { manageFollow } from '@lib/firebase/utils';
@@ -23,12 +24,21 @@ export function FollowButton({
 
   const { id: userId, following } = user ?? {};
 
-  const handleFollow = (): Promise<void> =>
-    manageFollow('follow', userId as string, userTargetId);
+  const handleFollow = async (): Promise<void> => {
+    try {
+      await manageFollow('follow', userId as string, userTargetId);
+    } catch {
+      toast.error('Could not connect right now. Please try again.');
+    }
+  };
 
   const handleUnfollow = async (): Promise<void> => {
-    await manageFollow('unfollow', userId as string, userTargetId);
-    closeModal();
+    try {
+      await manageFollow('unfollow', userId as string, userTargetId);
+      closeModal();
+    } catch {
+      toast.error('Could not disconnect right now. Please try again.');
+    }
   };
 
   const userIsFollowed = !!following?.includes(userTargetId ?? '');

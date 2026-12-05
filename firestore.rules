@@ -36,7 +36,11 @@ service cloud.firestore {
                       request.resource.data.verified == false
                       && (!('trustTier' in request.resource.data) || request.resource.data.trustTier == 'probation')
                     ));
-      allow update, delete: if isAuthorized(userId);
+      allow update: if isAuthorized(userId)
+                    || (request.auth != null
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['followers', 'followerTimestamps', 'updatedAt']));
+      allow delete: if isAuthorized(userId);
 
       match /{subcollection}/{docId} {
         allow read: if request.auth != null;
