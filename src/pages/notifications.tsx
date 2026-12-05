@@ -1,10 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { limit, orderBy, query } from 'firebase/firestore';
 import cn from 'clsx';
-import { useAuth } from '@lib/context/auth-context';
-import { useCollection } from '@lib/hooks/useCollection';
-import { tweetsCollection, usersCollection } from '@lib/firebase/collections';
+import { useNotifications } from '@lib/hooks/useNotifications';
 import { formatDate } from '@lib/date';
 import { HomeLayout, ProtectedLayout } from '@components/layout/common-layout';
 import { MainLayout } from '@components/layout/main-layout';
@@ -15,186 +12,13 @@ import { UserAvatar } from '@components/user/user-avatar';
 import { HeroIcon } from '@components/ui/hero-icon';
 import { Loading } from '@components/ui/loading';
 import type { ReactElement, ReactNode } from 'react';
-import type { User } from '@lib/types/user';
-import type { Timestamp } from 'firebase/firestore';
 
 type NotifTab = 'all' | 'mentions' | 'engagement' | 'connections';
 
-type NotificationItem = {
-  id: string;
-  kind: 'like' | 'repost' | 'reply' | 'mention' | 'follow';
-  actor: {
-    id: string;
-    name: string;
-    username: string;
-    photoURL: string;
-  };
-  tweetId?: string;
-  snippet?: string;
-  timestampMs: number;
-  createdAt?: Timestamp | null;
-};
-
-function getMillis(ts?: Timestamp | null): number {
-  if (!ts) return 0;
-  if (typeof (ts as { toMillis?: () => number }).toMillis === 'function') {
-    return (ts as { toMillis: () => number }).toMillis();
-  }
-  if (typeof (ts as { seconds?: number }).seconds === 'number') {
-    return (ts as { seconds: number }).seconds * 1000;
-  }
-  return 0;
-}
-
 export default function NotificationsPage(): JSX.Element {
-  const { user } = useAuth();
+  const { notifications, unreadCount, lastSeenAt, markAllRead, loading } =
+    useNotifications();
   const [activeTab, setActiveTab] = useState<NotifTab>('all');
-  const [lastSeenAt, setLastSeenAt] = useState<number>(0);
-
-  const storageKey = `villa_notifications_seen_at_${user?.id ?? 'guest'}`;
-
-  useEffect(() => {
-    try {
-      const saved = Number(localStorage.getItem(storageKey) ?? '0');
-      if (Number.isFinite(saved)) setLastSeenAt(saved);
-    } catch {
-      // ignore storage errors
-    }
-  }, [storageKey]);
-
-  const { data: recentTweets, loading: tweetsLoading } = useCollection(
-    query(tweetsCollection, orderBy('createdAt', 'desc'), limit(100)),
-    { includeUser: true, allowNull: true }
-  );
-
-  const { data: allUsers, loading: usersLoading } = useCollection(
-    query(usersCollection, limit(100)),
-    { allowNull: true }
-  );
-
-  const userMap = useMemo(() => {
-    const map = new Map<string, User>();
-    for (const u of allUsers ?? []) {
-      map.set(u.id, u);
-    }
-    return map;
-  }, [allUsers]);
-
-  const notifications = useMemo<NotificationItem[]>(() => {
-    if (!user) return [];
-    const items: NotificationItem[] = [];
-    const myTweetIds = new Set(
-      (recentTweets ?? [])
-        .filter((t) => t.createdBy === user.id)
-        .map((t) => t.id)
-    );
-    const mentionRegex = user.username
-      ? new RegExp(`@${user.username}(?![a-z0-9_])`, 'i')
-      : null;
-
-    for (const tweet of recentTweets ?? []) {
-      const tweetMs = getMillis(tweet.createdAt);
-
-      if (tweet.createdBy === user.id) {
-        for (const likerId of tweet.userLikes ?? []) {
-          if (likerId === user.id) continue;
-          const actor = userMap.get(likerId);
-          items.push({
-            id: `like-${tweet.id}-${likerId}`,
-            kind: 'like',
-            actor: {
-              id: likerId,
-              name: actor?.name ?? 'Villa Member',
-              username: actor?.username ?? 'member',
-              photoURL: actor?.photoURL ?? '/villa-avatar.svg'
-            },
-            tweetId: tweet.id,
-            snippet: tweet.text ?? 'your post',
-            timestampMs: tweetMs,
-            createdAt: tweet.createdAt
-          });
-        }
-
-        for (const reposterId of tweet.userRetweets ?? []) {
-          if (reposterId === user.id) continue;
-          const actor = userMap.get(reposterId);
-          items.push({
-            id: `repost-${tweet.id}-${reposterId}`,
-            kind: 'repost',
-            actor: {
-              id: reposterId,
-              name: actor?.name ?? 'Villa Member',
-              username: actor?.username ?? 'member',
-              photoURL: actor?.photoURL ?? '/villa-avatar.svg'
-            },
-            tweetId: tweet.id,
-            snippet: tweet.text ?? 'your post',
-            timestampMs: tweetMs,
-            createdAt: tweet.createdAt
-          });
-        }
-      } else {
-        const isReplyToMe =
-          (tweet.parent?.id && myTweetIds.has(tweet.parent.id)) ||
-          (tweet.parent?.username &&
-            user.username &&
-            tweet.parent.username.toLowerCase() ===
-              user.username.toLowerCase());
-
-        if (isReplyToMe) {
-          items.push({
-            id: `reply-${tweet.id}`,
-            kind: 'reply',
-            actor: {
-              id: tweet.user.id,
-              name: tweet.user.name,
-              username: tweet.user.username,
-              photoURL: tweet.user.photoURL
-            },
-            tweetId: tweet.id,
-            snippet: tweet.text ?? '',
-            timestampMs: tweetMs,
-            createdAt: tweet.createdAt
-          });
-        } else if (mentionRegex && tweet.text && mentionRegex.test(tweet.text)) {
-          items.push({
-            id: `mention-${tweet.id}`,
-            kind: 'mention',
-            actor: {
-              id: tweet.user.id,
-              name: tweet.user.name,
-              username: tweet.user.username,
-              photoURL: tweet.user.photoURL
-            },
-            tweetId: tweet.id,
-            snippet: tweet.text,
-            timestampMs: tweetMs,
-            createdAt: tweet.createdAt
-          });
-        }
-      }
-    }
-
-    for (const followerId of user.followers ?? []) {
-      if (followerId === user.id) continue;
-      const actor = userMap.get(followerId);
-      if (!actor) continue;
-      items.push({
-        id: `follow-${followerId}`,
-        kind: 'follow',
-        actor: {
-          id: actor.id,
-          name: actor.name,
-          username: actor.username,
-          photoURL: actor.photoURL
-        },
-        timestampMs: getMillis(actor.updatedAt ?? actor.createdAt),
-        createdAt: actor.updatedAt ?? actor.createdAt
-      });
-    }
-
-    return items.sort((a, b) => b.timestampMs - a.timestampMs);
-  }, [user, recentTweets, userMap]);
 
   const filtered = useMemo(() => {
     if (activeTab === 'all') return notifications;
@@ -210,22 +34,6 @@ export default function NotificationsPage(): JSX.Element {
     }
     return notifications.filter((n) => n.kind === 'follow');
   }, [notifications, activeTab]);
-
-  const handleMarkAllRead = (): void => {
-    const now = Date.now();
-    setLastSeenAt(now);
-    try {
-      localStorage.setItem(storageKey, String(now));
-    } catch {
-      // ignore storage errors
-    }
-  };
-
-  const unreadCount = notifications.filter(
-    (n) => n.timestampMs > lastSeenAt
-  ).length;
-
-  const loading = tweetsLoading || usersLoading;
 
   return (
     <MainContainer>
@@ -244,7 +52,7 @@ export default function NotificationsPage(): JSX.Element {
         {notifications.length > 0 && (
           <button
             type='button'
-            onClick={handleMarkAllRead}
+            onClick={markAllRead}
             className='rounded-full border border-light-border px-3 py-1.5 text-xs font-bold text-main-accent transition hover:border-main-accent hover:bg-main-accent/10 dark:border-dark-border'
           >
             Mark all read
@@ -328,13 +136,20 @@ export default function NotificationsPage(): JSX.Element {
               return (
                 <Link href={href} key={item.id}>
                   <div
+                    onClick={() => {
+                      if (isUnread) markAllRead();
+                    }}
                     className={cn(
                       'flex cursor-pointer items-start gap-3 px-4 py-3.5 transition hover:bg-main-sidebar-background/70',
                       isUnread && 'bg-main-accent/5'
                     )}
                   >
                     <div className={cn('mt-1 shrink-0', iconColor)}>
-                      <HeroIcon className='h-5 w-5' iconName={iconName} solid={item.kind === 'like'} />
+                      <HeroIcon
+                        className='h-5 w-5'
+                        iconName={iconName}
+                        solid={item.kind === 'like'}
+                      />
                     </div>
                     <UserAvatar
                       src={item.actor.photoURL}

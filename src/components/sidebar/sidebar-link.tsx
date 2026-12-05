@@ -7,6 +7,7 @@ import type { NavLink } from './sidebar';
 
 type SidebarLinkProps = NavLink & {
   username?: string;
+  badgeCount?: number;
 };
 
 export function SidebarLink({
@@ -15,7 +16,8 @@ export function SidebarLink({
   iconName,
   linkName,
   disabled,
-  canBeHidden
+  canBeHidden,
+  badgeCount = 0
 }: SidebarLinkProps): JSX.Element {
   const { asPath } = useRouter();
   const isActive = username ? asPath.includes(username) : asPath === href;
@@ -54,6 +56,11 @@ export function SidebarLink({
             solid={isActive}
           />
           <span className='hidden xl:inline'>{linkName}</span>
+          {badgeCount > 0 && (
+            <span className='ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full bg-main-accent px-1.5 py-0.5 text-[11px] font-extrabold leading-none text-white'>
+              {badgeCount > 99 ? '99+' : badgeCount}
+            </span>
+          )}
         </div>
       </a>
     </Link>

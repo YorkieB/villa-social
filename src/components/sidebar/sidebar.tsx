@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useAuth } from '@lib/context/auth-context';
 import { useWindow } from '@lib/context/window-context';
 import { useModal } from '@lib/hooks/useModal';
+import { useNotifications } from '@lib/hooks/useNotifications';
 import { Modal } from '@components/modal/modal';
 import { Input } from '@components/input/input';
 import { VillaLogo } from '@components/ui/villa-logo';
@@ -82,6 +83,7 @@ export function Sidebar(): JSX.Element {
   const { user, isAdmin } = useAuth();
   const { isMobile } = useWindow();
   const { open, openModal, closeModal } = useModal();
+  const { unreadCount } = useNotifications();
   const username = user?.username as string;
 
   return (
@@ -129,7 +131,13 @@ export function Sidebar(): JSX.Element {
             {navLinks
               .filter((l) => !l.disabled)
               .map(({ ...linkData }) => (
-                <SidebarLink {...linkData} key={linkData.href} />
+                <SidebarLink
+                  {...linkData}
+                  badgeCount={
+                    linkData.href === '/notifications' ? unreadCount : 0
+                  }
+                  key={linkData.href}
+                />
               ))}
             <SidebarLink
               href={`/user/${username}`}
