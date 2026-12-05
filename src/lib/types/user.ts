@@ -15,6 +15,7 @@ export type User = {
   following: string[];
   followers: string[];
   followerTimestamps?: Record<string, Timestamp>;
+  savedReels?: string[];
   createdAt: Timestamp;
   updatedAt: Timestamp | null;
   totalTweets: number;

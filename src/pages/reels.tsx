@@ -2,8 +2,10 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { ref, deleteObject } from 'firebase/storage';
+import { arrayRemove, arrayUnion, doc, updateDoc } from 'firebase/firestore';
 import { toast } from 'react-hot-toast';
 import { storage } from '@lib/firebase/app';
+import { usersCollection } from '@lib/firebase/collections';
 import { useAuth } from '@lib/context/auth-context';
 import {
   INITIAL_REELS,
@@ -30,22 +32,57 @@ export default function ReelsPage(): JSX.Element {
     typeof query.user === 'string' ? query.user.replace(/^@/, '').trim() : '';
 
   const [reels, setReels] = useState<ReelItem[]>(INITIAL_REELS);
+  const [feedTab, setFeedTab] = useState<'all' | 'saved'>('all');
+  const [savedReelIds, setSavedReelIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const savedStorageKey = `villa_saved_reels_${user?.id ?? 'guest'}`;
+
+  useEffect(() => {
+    const fromFirestore = Array.isArray(user?.savedReels)
+      ? user?.savedReels ?? []
+      : [];
+    let fromStorage: string[] = [];
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(savedStorageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw) as unknown;
+          if (Array.isArray(parsed)) {
+            fromStorage = parsed.filter(
+              (v): v is string => typeof v === 'string'
+            );
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+    const merged = Array.from(new Set([...fromFirestore, ...fromStorage]));
+    setSavedReelIds(merged);
+  }, [user?.id, user?.savedReels, savedStorageKey]);
+
+  const savedSet = useMemo(() => new Set(savedReelIds), [savedReelIds]);
+
   const visibleReels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return reels.filter((r) => {
-      if (
-        filterUser &&
-        r.authorHandle.toLowerCase() !== filterUser.toLowerCase()
-      ) {
-        return false;
-      }
-      if (!q) return true;
-      return `${r.authorName} @${r.authorHandle} ${r.caption} ${r.soundTitle}`
-        .toLowerCase()
-        .includes(q);
-    });
-  }, [reels, filterUser, searchQuery]);
+    return reels
+      .map((r) => ({ ...r, saved: savedSet.has(r.id) }))
+      .filter((r) => {
+        if (feedTab === 'saved' && !r.saved) {
+          return false;
+        }
+        if (
+          filterUser &&
+          r.authorHandle.toLowerCase() !== filterUser.toLowerCase()
+        ) {
+          return false;
+        }
+        if (!q) return true;
+        return `${r.authorName} @${r.authorHandle} ${r.caption} ${r.soundTitle}`
+          .toLowerCase()
+          .includes(q);
+      });
+  }, [reels, filterUser, searchQuery, feedTab, savedSet]);
   const [activeReelId, setActiveReelId] = useState<string>(INITIAL_REELS[0].id);
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
 
@@ -175,11 +212,28 @@ export default function ReelsPage(): JSX.Element {
   };
 
   const toggleSave = (id: string): void => {
-    const target = reels.find((r) => r.id === id);
-    const nextSaved = !(target?.saved ?? false);
+    const nextSaved = !savedSet.has(id);
+    setSavedReelIds((prev) => {
+      const nextIds = nextSaved
+        ? Array.from(new Set([...prev, id]))
+        : prev.filter((item) => item !== id);
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(savedStorageKey, JSON.stringify(nextIds));
+        } catch {
+          // ignore storage errors
+        }
+      }
+      return nextIds;
+    });
     setReels((prev) =>
       prev.map((r) => (r.id === id ? { ...r, saved: nextSaved } : r))
     );
+    if (user?.id) {
+      void updateDoc(doc(usersCollection, user.id), {
+        savedReels: nextSaved ? arrayUnion(id) : arrayRemove(id)
+      }).catch(() => undefined);
+    }
     toast.success(nextSaved ? 'Saved Reel' : 'Removed from saved');
   };
 
@@ -315,6 +369,37 @@ export default function ReelsPage(): JSX.Element {
         </div>
       </MainHeader>
 
+      {/* All Reels / Saved tabs */}
+      <div className='flex items-center gap-1 border-b border-light-border bg-main-background/70 px-4 pt-2 dark:border-dark-border'>
+        <button
+          type='button'
+          onClick={() => setFeedTab('all')}
+          className={`border-b-2 px-3 pb-2 text-xs font-bold transition ${
+            feedTab === 'all'
+              ? 'border-main-accent text-main-accent'
+              : 'border-transparent text-light-secondary hover:text-light-primary dark:text-dark-secondary dark:hover:text-dark-primary'
+          }`}
+        >
+          All Reels
+        </button>
+        <button
+          type='button'
+          onClick={() => setFeedTab('saved')}
+          className={`flex items-center gap-1.5 border-b-2 px-3 pb-2 text-xs font-bold transition ${
+            feedTab === 'saved'
+              ? 'border-main-accent text-main-accent'
+              : 'border-transparent text-light-secondary hover:text-light-primary dark:text-dark-secondary dark:hover:text-dark-primary'
+          }`}
+        >
+          <span>Saved</span>
+          {savedReelIds.length > 0 && (
+            <span className='rounded-full bg-main-accent/15 px-1.5 py-0.5 text-[10px] font-extrabold text-main-accent'>
+              {savedReelIds.length}
+            </span>
+          )}
+        </button>
+      </div>
+
       {/* Search bar to find Reels by topic, #hashtag, @creator, or sound */}
       <div className='border-b border-light-border bg-main-background/50 px-4 py-2.5 dark:border-dark-border'>
         <div className='flex items-center gap-2 rounded-full border border-light-border bg-main-sidebar-background px-3.5 py-1.5 focus-within:border-main-accent dark:border-dark-border'>
@@ -397,7 +482,9 @@ export default function ReelsPage(): JSX.Element {
               <p className='text-sm font-bold'>
                 {searchQuery.trim()
                   ? `No Reels matching "${searchQuery.trim()}"`
-                  : `No Reels by @${filterUser} yet`}
+                  : feedTab === 'saved'
+                    ? 'No saved Reels yet — tap Save on any Reel to keep it here.'
+                    : `No Reels by @${filterUser} yet`}
               </p>
               {searchQuery.trim() ? (
                 <button
@@ -406,6 +493,14 @@ export default function ReelsPage(): JSX.Element {
                   className='rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white'
                 >
                   Clear search
+                </button>
+              ) : feedTab === 'saved' ? (
+                <button
+                  type='button'
+                  onClick={() => setFeedTab('all')}
+                  className='rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white'
+                >
+                  Browse All Reels
                 </button>
               ) : (
                 <Link href='/reels'>
