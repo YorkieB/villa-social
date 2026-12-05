@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { orderBy, Timestamp } from 'firebase/firestore';
 import { useAuth } from '@lib/context/auth-context';
@@ -339,10 +339,21 @@ export default function Home(): JSX.Element {
 
   const activeCustomFeed = customFeeds.find((f) => f.id === activeCustomFeedId);
 
+  const stableOrderRef = useRef<{ contextKey: string; ids: string[] }>({
+    contextKey: '',
+    ids: []
+  });
+
   const data: RankedTweet[] = useMemo(() => {
+    const contextKey = `${feedTab}:${feedPrefs.mode}:${feedPrefs.newCreatorsBoost}:${String(
+      feedPrefs.audioCraftBoost
+    )}:${activeCustomFeed?.id ?? ''}:${ageSafety.ageGroup}`;
+
+    let rawOutput: RankedTweet[];
+
     if (activeCustomFeed) {
       const idSet = new Set(activeCustomFeed.postIds);
-      return rawData
+      rawOutput = rawData
         .filter((p) => idSet.has(p.id))
         .map((p) => ({
           ...p,
@@ -350,10 +361,9 @@ export default function Home(): JSX.Element {
             ? `Custom feed · ${activeCustomFeed.name}`
             : undefined
         }));
-    }
-    if (feedTab === 'following') {
+    } else if (feedTab === 'following') {
       const followingSet = new Set(user?.following ?? []);
-      return rawData
+      rawOutput = rawData
         .filter((p) => {
           if (p.createdBy !== user?.id && !followingSet.has(p.createdBy)) {
             return false;
@@ -372,43 +382,71 @@ export default function Home(): JSX.Element {
               : 'Connected · Chronological'
             : undefined
         }));
-    }
-    const ranked = rankEthicalFeed(
-      rawData,
-      user,
-      feedPrefs,
-      Date.now(),
-      ageSafety.ageGroup
-    );
-    const flaggedVisible =
-      showFlaggedPreview &&
-      !blockedIds.includes(DEMO_FLAGGED_POST.createdBy) &&
-      !reportedTweetIds.includes(DEMO_FLAGGED_POST.id) &&
-      !hiddenPostIds.includes(DEMO_FLAGGED_POST.id);
-    const adultDemoVisible =
-      showFlaggedPreview &&
-      !blockedIds.includes(DEMO_18PLUS_POST.createdBy) &&
-      !reportedTweetIds.includes(DEMO_18PLUS_POST.id) &&
-      !hiddenPostIds.includes(DEMO_18PLUS_POST.id);
+    } else {
+      const ranked = rankEthicalFeed(
+        rawData,
+        user,
+        feedPrefs,
+        Date.now(),
+        ageSafety.ageGroup
+      );
+      const flaggedVisible =
+        showFlaggedPreview &&
+        !blockedIds.includes(DEMO_FLAGGED_POST.createdBy) &&
+        !reportedTweetIds.includes(DEMO_FLAGGED_POST.id) &&
+        !hiddenPostIds.includes(DEMO_FLAGGED_POST.id);
+      const adultDemoVisible =
+        showFlaggedPreview &&
+        !blockedIds.includes(DEMO_18PLUS_POST.createdBy) &&
+        !reportedTweetIds.includes(DEMO_18PLUS_POST.id) &&
+        !hiddenPostIds.includes(DEMO_18PLUS_POST.id);
 
-    const extras: RankedTweet[] = [];
-    if (flaggedVisible) {
-      extras.push({
-        ...DEMO_FLAGGED_POST,
-        algorithmReason: feedPrefs.showWhySeeingThis
-          ? 'Safety Demo · Auto-shielded scam example'
-          : undefined
-      });
+      const extras: RankedTweet[] = [];
+      if (flaggedVisible) {
+        extras.push({
+          ...DEMO_FLAGGED_POST,
+          algorithmReason: feedPrefs.showWhySeeingThis
+            ? 'Safety Demo · Auto-shielded scam example'
+            : undefined
+        });
+      }
+      if (adultDemoVisible) {
+        extras.push({
+          ...DEMO_18PLUS_POST,
+          algorithmReason: feedPrefs.showWhySeeingThis
+            ? 'Age-Check Demo · 18+ Shielded (Adults only)'
+            : undefined
+        });
+      }
+      rawOutput = extras.length ? [...ranked, ...extras] : ranked;
     }
-    if (adultDemoVisible) {
-      extras.push({
-        ...DEMO_18PLUS_POST,
-        algorithmReason: feedPrefs.showWhySeeingThis
-          ? 'Age-Check Demo · 18+ Shielded (Adults only)'
-          : undefined
-      });
+
+    // Preserve rendered order for existing posts so liking/reposting/replying updates in place
+    // instead of jumping posts around while the user interacts with them.
+    if (
+      stableOrderRef.current.contextKey !== contextKey ||
+      stableOrderRef.current.ids.length === 0
+    ) {
+      stableOrderRef.current = {
+        contextKey,
+        ids: rawOutput.map((p) => p.id)
+      };
+      return rawOutput;
     }
-    return extras.length ? [...ranked, ...extras] : ranked;
+
+    const byId = new Map(rawOutput.map((p) => [p.id, p]));
+    const prevIds = stableOrderRef.current.ids.filter((id) => byId.has(id));
+    const prevSet = new Set(prevIds);
+    const newItems = rawOutput.filter((p) => !prevSet.has(p.id));
+    const ordered = [
+      ...newItems,
+      ...prevIds.map((id) => byId.get(id) as RankedTweet)
+    ];
+    stableOrderRef.current = {
+      contextKey,
+      ids: ordered.map((p) => p.id)
+    };
+    return ordered;
   }, [
     feedTab,
     rawData,

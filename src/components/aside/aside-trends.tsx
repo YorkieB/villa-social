@@ -75,18 +75,15 @@ export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
       {loading ? (
         <Loading />
       ) : (
-        <motion.div
-          className={cn('inner:px-4 inner:py-3', inTrendsPage && 'mt-0.5')}
-          {...variants}
-        >
+        <motion.div className={cn(inTrendsPage && 'mt-0.5')} {...variants}>
           {!inTrendsPage && (
-            <h2 className='text-xl font-extrabold'>Trends for you</h2>
+            <h2 className='px-4 py-3 text-xl font-extrabold'>Trends for you</h2>
           )}
           {trends.length > 0 ? (
             trends.map(({ name, tag, count }, idx) => (
               <Link href={`/hashtag/${encodeURIComponent(tag)}`} key={tag}>
-                <a className='hover-animation accent-tab hover-card relative flex items-center justify-between gap-2 border-t border-light-border/60 dark:border-dark-border/60'>
-                  <span className='flex min-w-0 items-center gap-2.5 truncate'>
+                <div className='hover-animation accent-tab hover-card flex w-full cursor-pointer items-center justify-between gap-3 border-t border-light-border/60 px-4 py-3 dark:border-dark-border/60'>
+                  <span className='flex min-w-0 flex-1 items-center gap-2.5 truncate'>
                     <span
                       className={cn(
                         'h-5 w-1 shrink-0 rounded-full',
@@ -98,18 +95,18 @@ export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
                   <span className='shrink-0 text-xs font-medium text-light-secondary dark:text-dark-secondary'>
                     {formatNumber(count)} {count === 1 ? 'post' : 'posts'}
                   </span>
-                </a>
+                </div>
               </Link>
             ))
           ) : (
-            <p className='border-t border-light-border/60 text-sm text-light-secondary dark:border-dark-border/60 dark:text-dark-secondary'>
+            <p className='border-t border-light-border/60 px-4 py-3 text-sm text-light-secondary dark:border-dark-border/60 dark:text-dark-secondary'>
               No trending hashtags yet — add a #hashtag to a post to start one.
             </p>
           )}
           {!inTrendsPage && trends.length > 0 && (
             <Link
               href='/trends'
-              className='custom-button accent-tab hover-card block w-full rounded-2xl rounded-t-none text-center text-main-accent'
+              className='custom-button accent-tab hover-card block w-full rounded-2xl rounded-t-none px-4 py-3 text-center text-main-accent'
             >
               Show more
             </Link>
