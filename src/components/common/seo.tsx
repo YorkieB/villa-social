@@ -14,17 +14,29 @@ export function SEO({
   description
 }: MainLayoutProps): JSX.Element {
   const { asPath } = useRouter();
+  const baseUrl = siteURL || 'https://villasocial.app';
+  const ogImage = image
+    ? image.startsWith('http')
+      ? image
+      : `${baseUrl}${image}`
+    : `${baseUrl}/villa-og.jpg`;
 
   return (
     <Head>
       <title>{title}</title>
-      <meta name='og:title' content={title} />
+      <meta property='og:site_name' content='Villa Social' />
+      <meta property='og:type' content='website' />
+      <meta property='og:title' content={title} />
       {description && <meta name='description' content={description} />}
-      {description && <meta name='og:description' content={description} />}
-      {image && <meta property='og:image' content={image} />}
+      {description && <meta property='og:description' content={description} />}
+      <meta property='og:image' content={ogImage} />
+      <meta name='twitter:card' content='summary_large_image' />
+      <meta name='twitter:title' content={title} />
+      {description && <meta name='twitter:description' content={description} />}
+      <meta name='twitter:image' content={ogImage} />
       <meta
-        name='og:url'
-        content={`${siteURL}${asPath === '/' ? '' : asPath}`}
+        property='og:url'
+        content={`${baseUrl}${asPath === '/' ? '' : asPath}`}
       />
     </Head>
   );

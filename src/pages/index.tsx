@@ -10,6 +10,7 @@ export default function Login(): JSX.Element {
       <SEO
         title='Villa Social — Share, connect, and belong'
         description='Join Villa Social — an open social network for everyone, by K M Records.'
+        image='/villa-og.jpg'
       />
       <LoginMain />
       <LoginFooter />

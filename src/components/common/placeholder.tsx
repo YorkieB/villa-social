@@ -7,7 +7,7 @@ export function Placeholder(): JSX.Element {
       <SEO
         title='Villa Social'
         description='Share, connect, and belong. Join Villa Social by K M Records.'
-        image='/home.png'
+        image='/villa-og.jpg'
       />
       <i>
         <VillaLogo size={80} />
