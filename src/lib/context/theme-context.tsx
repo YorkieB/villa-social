@@ -28,7 +28,7 @@ const MIGRATION_KEY = 'villa_bento_daylight_v3';
 
 /** Remap legacy accent values to Villa Social Bento Daylight equivalents */
 function migrateAccent(accent: Accent | null): Accent {
-  if (!accent || accent === 'blue') return 'yellow';
+  if (!accent) return 'yellow';
   return accent;
 }
 
@@ -100,6 +100,11 @@ export function ThemeContextProvider({
 
   useEffect(() => {
     if (user && userAccent) {
+      if (typeof window !== 'undefined' && localStorage.getItem(MIGRATION_KEY)) {
+        setAccent(userAccent);
+        localStorage.setItem('accent', userAccent);
+        return;
+      }
       const migrated = migrateAccent(userAccent);
       setAccent(migrated);
       // If migration changed the value, persist it back to Firebase
@@ -108,6 +113,48 @@ export function ThemeContextProvider({
       }
     }
   }, [userId, userAccent]);
+
+  // Apply persisted Display & Accessibility preferences (font size, reduce motion, high contrast)
+  useEffect(() => {
+    const FONT_SIZE_PX: Record<string, string> = {
+      small: '14px',
+      default: '16px',
+      large: '18px',
+      xl: '20px'
+    };
+
+    const applyDisplayPrefs = (): void => {
+      if (typeof window === 'undefined') return;
+      const root = document.documentElement;
+      try {
+        const raw = localStorage.getItem('villa_settings_v1');
+        const parsed = raw
+          ? (JSON.parse(raw) as {
+              fontSize?: string;
+              reduceMotion?: boolean;
+              highContrast?: boolean;
+            })
+          : {};
+        const sizeKey = parsed.fontSize ?? 'default';
+        root.dataset.fontSize = sizeKey;
+        root.style.fontSize = FONT_SIZE_PX[sizeKey] ?? '16px';
+        root.classList.toggle('villa-reduce-motion', Boolean(parsed.reduceMotion));
+        root.classList.toggle('villa-high-contrast', Boolean(parsed.highContrast));
+      } catch {
+        root.dataset.fontSize = 'default';
+        root.style.fontSize = '16px';
+        root.classList.remove('villa-reduce-motion', 'villa-high-contrast');
+      }
+    };
+
+    applyDisplayPrefs();
+    window.addEventListener('villa-prefs-changed', applyDisplayPrefs);
+    window.addEventListener('storage', applyDisplayPrefs);
+    return () => {
+      window.removeEventListener('villa-prefs-changed', applyDisplayPrefs);
+      window.removeEventListener('storage', applyDisplayPrefs);
+    };
+  }, []);
 
   useEffect(() => {
     const flipTheme = (theme: Theme): NodeJS.Timeout | undefined => {

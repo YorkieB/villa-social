@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
+import { Toaster } from 'react-hot-toast';
 import { useAuth } from '@lib/context/auth-context';
 import { sleep } from '@lib/utils';
 import { Placeholder } from '@components/common/placeholder';
@@ -17,7 +18,7 @@ export function AuthLayout({ children }: LayoutProps): JSX.Element {
 
       if (user) {
         await sleep(500);
-        void replace('/home');
+        void replace(user.onboardingCompleted === false ? '/onboarding' : '/home');
       } else if (!loading) {
         await sleep(500);
         setPending(false);
@@ -30,5 +31,10 @@ export function AuthLayout({ children }: LayoutProps): JSX.Element {
 
   if (loading || pending) return <Placeholder />;
 
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <Toaster position='bottom-center' />
+    </>
+  );
 }

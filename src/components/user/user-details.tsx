@@ -69,7 +69,11 @@ export function UserDetails({
                     {index === 1 ? (
                       <a
                         className='custom-underline text-main-accent'
-                        href={`https://${detail}`}
+                        href={
+                          /^https?:\/\//i.test(detail)
+                            ? detail
+                            : `https://${detail}`
+                        }
                         target='_blank'
                         rel='noreferrer'
                       >

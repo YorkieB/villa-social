@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { toast } from 'react-hot-toast';
+import { storage } from '@lib/firebase/app';
 import { useAuth } from '@lib/context/auth-context';
 import { HomeLayout, ProtectedLayout } from '@components/layout/common-layout';
 import { MainLayout } from '@components/layout/main-layout';
@@ -62,9 +64,12 @@ export default function StudioPage(): JSX.Element {
   const [trimStart, setTrimStart] = useState<number>(0);
   const [trimEnd, setTrimEnd] = useState<number>(60);
   const [isRecording, setIsRecording] = useState<boolean>(false);
+  const [publishing, setPublishing] = useState<boolean>(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [drafts, setDrafts] = useState<StudioDraft[]>([]);
 
   const videoInputRef = useRef<HTMLInputElement>(null);
+  const videoFileRef = useRef<File | Blob | null>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
   const livePreviewRef = useRef<HTMLVideoElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -86,6 +91,7 @@ export default function StudioPage(): JSX.Element {
   const handleVideoUpload = (e: ChangeEvent<HTMLInputElement>): void => {
     const file = e.target.files?.[0];
     if (!file) return;
+    videoFileRef.current = file;
     setVideoUrl(URL.createObjectURL(file));
     setVideoName(file.name);
     e.target.value = '';
@@ -118,6 +124,7 @@ export default function StudioPage(): JSX.Element {
       };
       recorder.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: 'video/webm' });
+        videoFileRef.current = blob;
         setVideoUrl(URL.createObjectURL(blob));
         setVideoName('studio-recording.webm');
         stream.getTracks().forEach((t) => t.stop());
@@ -161,38 +168,127 @@ export default function StudioPage(): JSX.Element {
     toast.success('Studio draft saved');
   };
 
-  const handlePublishToReels = (e: React.FormEvent): void => {
-    e.preventDefault();
-    if (!videoUrl) {
-      toast.error('Upload or record a video before publishing');
-      return;
-    }
-    const newReel = {
-      id: `reel-${Date.now()}`,
-      authorName: user?.name ?? 'Villa Member',
-      authorHandle: user?.username ?? 'member',
-      avatar: user?.photoURL ?? '/villa-avatar.svg',
-      caption: caption.trim() || 'Created in Villa Studio',
-      soundTitle:
-        soundTitle.trim() ||
-        `Original Sound — ${user?.name ?? 'Villa Member'}`,
-      videoUrl,
-      filterCss: activeFilter.css,
-      likes: 0,
-      comments: []
-    };
+  const handleLoadDraft = (draft: StudioDraft): void => {
+    setCaption(draft.caption);
+    setSoundTitle(draft.soundTitle);
+    setSelectedFilter(draft.filterId || 'none');
+    toast.success('Draft loaded into Studio');
+  };
+
+  const handleDeleteDraft = (id: string): void => {
+    const next = drafts.filter((d) => d.id !== id);
+    setDrafts(next);
     try {
-      const existingRaw = localStorage.getItem(PUBLISHED_REELS_KEY);
-      const existing = existingRaw ? (JSON.parse(existingRaw) as unknown[]) : [];
-      localStorage.setItem(
-        PUBLISHED_REELS_KEY,
-        JSON.stringify([newReel, ...existing])
-      );
+      localStorage.setItem(STUDIO_DRAFTS_KEY, JSON.stringify(next));
     } catch {
       // ignore storage errors
     }
-    toast.success('Published to Villa Reels!');
-    void router.push('/reels');
+    toast.success('Draft removed');
+  };
+
+  const handlePublishToReels = async (e: React.FormEvent): Promise<void> => {
+    e.preventDefault();
+    if (!videoUrl.trim()) {
+      toast.error('Upload, record, or enter a video URL before publishing');
+      return;
+    }
+    setPublishing(true);
+    setUploadProgress(null);
+    let finalVideoUrl = videoUrl.trim();
+
+    try {
+      if (videoFileRef.current) {
+        const fileOrBlob = videoFileRef.current;
+        const safeName = (videoName || 'reel.mp4').replace(
+          /[^a-zA-Z0-9._-]/g,
+          '_'
+        );
+        try {
+          storage.maxUploadRetryTime = 20000;
+          const storageRef = ref(
+            storage,
+            `reels/${user?.id ?? 'member'}/${Date.now()}-${safeName}`
+          );
+          const task = uploadBytesResumable(storageRef, fileOrBlob);
+          await new Promise<void>((resolve, reject) => {
+            task.on(
+              'state_changed',
+              (snapshot) => {
+                if (snapshot.totalBytes > 0) {
+                  setUploadProgress(
+                    Math.round(
+                      (snapshot.bytesTransferred / snapshot.totalBytes) * 100
+                    )
+                  );
+                }
+              },
+              (err) => reject(err),
+              () => resolve()
+            );
+          });
+          finalVideoUrl = await getDownloadURL(storageRef);
+        } catch (err) {
+          if (fileOrBlob.size <= 2 * 1024 * 1024) {
+            finalVideoUrl = await new Promise<string>((resolve) => {
+              const reader = new FileReader();
+              reader.onload = () =>
+                resolve(
+                  typeof reader.result === 'string'
+                    ? reader.result
+                    : finalVideoUrl
+                );
+              reader.onerror = () => resolve(finalVideoUrl);
+              reader.readAsDataURL(fileOrBlob);
+            });
+          } else {
+            const msg =
+              err instanceof Error ? err.message : 'Video upload failed';
+            toast.error(`Upload failed: ${msg}`);
+            return;
+          }
+        }
+      }
+
+      if (finalVideoUrl.startsWith('blob:')) {
+        toast.error('Could not persist video file — please try again');
+        return;
+      }
+
+      const newReel = {
+        id: `reel-${Date.now()}`,
+        authorName: user?.name ?? 'Villa Member',
+        authorHandle: user?.username ?? 'member',
+        avatar: user?.photoURL ?? '/villa-avatar.svg',
+        caption: caption.trim() || 'Created in Villa Studio',
+        soundTitle:
+          soundTitle.trim() ||
+          `Original Sound — ${user?.name ?? 'Villa Member'}`,
+        videoUrl: finalVideoUrl,
+        filterCss: activeFilter.css,
+        likes: 0,
+        comments: []
+      };
+      try {
+        const existingRaw = localStorage.getItem(PUBLISHED_REELS_KEY);
+        const existing = existingRaw
+          ? (JSON.parse(existingRaw) as Array<{ videoUrl?: string }>).filter(
+              (r) =>
+                typeof r.videoUrl === 'string' && !r.videoUrl.startsWith('blob:')
+            )
+          : [];
+        localStorage.setItem(
+          PUBLISHED_REELS_KEY,
+          JSON.stringify([newReel, ...existing])
+        );
+      } catch {
+        // ignore storage errors
+      }
+      toast.success('Published to Villa Reels!');
+      await router.push('/reels');
+    } finally {
+      setPublishing(false);
+      setUploadProgress(null);
+    }
   };
 
   const activeFilter =
@@ -228,6 +324,7 @@ export default function StudioPage(): JSX.Element {
             ) : videoUrl ? (
               <video
                 src={videoUrl}
+                aria-label='Studio video preview'
                 controls
                 loop
                 playsInline
@@ -268,6 +365,7 @@ export default function StudioPage(): JSX.Element {
             <input
               ref={videoInputRef}
               type='file'
+              aria-label='Upload video file'
               accept='video/mp4,video/webm,video/quicktime,video/*'
               className='hidden'
               onChange={handleVideoUpload}
@@ -300,6 +398,18 @@ export default function StudioPage(): JSX.Element {
                 </button>
               )}
             </div>
+            <input
+              type='text'
+              aria-label='Video URL'
+              value={videoUrl.startsWith('blob:') ? '' : videoUrl}
+              onChange={(e) => {
+                videoFileRef.current = null;
+                setVideoName('');
+                setVideoUrl(e.target.value);
+              }}
+              placeholder='Or paste video URL (.mp4 / /reels/...)'
+              className='mt-2 w-full rounded-xl border border-light-border bg-main-background px-3 py-2 text-xs outline-none focus:border-main-accent dark:border-dark-border'
+            />
           </div>
 
           <div>
@@ -311,6 +421,7 @@ export default function StudioPage(): JSX.Element {
                 <button
                   key={f.id}
                   type='button'
+                  aria-pressed={selectedFilter === f.id}
                   onClick={() => setSelectedFilter(f.id)}
                   className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
                     selectedFilter === f.id
@@ -332,6 +443,7 @@ export default function StudioPage(): JSX.Element {
               </label>
               <input
                 type='range'
+                aria-label='Trim Start seconds'
                 min={0}
                 max={30}
                 value={trimStart}
@@ -346,6 +458,7 @@ export default function StudioPage(): JSX.Element {
               </label>
               <input
                 type='range'
+                aria-label='Trim End seconds'
                 min={5}
                 max={120}
                 value={trimEnd}
@@ -362,6 +475,7 @@ export default function StudioPage(): JSX.Element {
             <input
               ref={audioInputRef}
               type='file'
+              aria-label='Upload audio file'
               accept='audio/*,.mp3,.wav,.m4a'
               className='hidden'
               onChange={handleAudioUpload}
@@ -377,10 +491,11 @@ export default function StudioPage(): JSX.Element {
               </button>
               <input
                 type='text'
+                aria-label='Track or sound title'
                 value={soundTitle}
                 onChange={(e) => setSoundTitle(e.target.value)}
                 placeholder='Track / Sound title...'
-                className='min-w-0 flex-1 rounded-xl border border-light-border bg-main-background px-3 py-2 text-xs outline-none focus:border-main-accent dark:border-dark-border'
+                className='min-w-[180px] flex-1 rounded-xl border border-light-border bg-main-background px-3 py-2 text-xs outline-none focus:border-main-accent dark:border-dark-border'
               />
             </div>
           </div>
@@ -391,6 +506,7 @@ export default function StudioPage(): JSX.Element {
             </p>
             <textarea
               rows={3}
+              aria-label='Reel caption and hashtags'
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               placeholder='Describe your video, tag collaborators @username, and add #hashtags...'
@@ -408,13 +524,65 @@ export default function StudioPage(): JSX.Element {
             </button>
             <button
               type='submit'
-              className='rounded-full bg-main-accent px-5 py-2 text-xs font-bold text-white hover:brightness-95'
+              disabled={publishing}
+              className='rounded-full bg-main-accent px-5 py-2 text-xs font-bold text-white hover:brightness-95 disabled:opacity-50'
             >
-              Publish to Reels
+              {publishing
+                ? uploadProgress !== null
+                  ? `Uploading ${uploadProgress}%...`
+                  : 'Publishing...'
+                : 'Publish to Reels'}
             </button>
           </div>
         </form>
       </div>
+
+      {drafts.length > 0 && (
+        <section className='border-t border-light-border p-5 pb-28 dark:border-dark-border sm:pb-5'>
+          <h2 className='mb-3 text-xs font-extrabold uppercase tracking-wide text-light-secondary'>
+            Saved Drafts ({drafts.length})
+          </h2>
+          <div className='flex flex-col gap-2.5'>
+            {drafts.map((draft) => {
+              const filterLabel =
+                FILTERS.find((f) => f.id === draft.filterId)?.label ??
+                'Original';
+              return (
+                <div
+                  key={draft.id}
+                  className='flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-light-border bg-main-background px-4 py-3 dark:border-dark-border'
+                >
+                  <div className='min-w-0 flex-1'>
+                    <p className='truncate text-sm font-bold text-light-primary dark:text-dark-primary'>
+                      {draft.caption}
+                    </p>
+                    <p className='mt-0.5 truncate text-xs text-light-secondary dark:text-dark-secondary'>
+                      {draft.soundTitle} · {filterLabel} · Saved{' '}
+                      {draft.updatedAt}
+                    </p>
+                  </div>
+                  <div className='flex items-center gap-2'>
+                    <button
+                      type='button'
+                      onClick={() => handleLoadDraft(draft)}
+                      className='rounded-full border border-main-accent/40 bg-main-accent/10 px-3 py-1 text-xs font-bold text-main-accent hover:bg-main-accent/20'
+                    >
+                      Load
+                    </button>
+                    <button
+                      type='button'
+                      onClick={() => handleDeleteDraft(draft.id)}
+                      className='rounded-full border border-light-border px-3 py-1 text-xs font-bold text-light-secondary hover:border-accent-red/50 hover:text-accent-red dark:border-dark-border'
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </MainContainer>
   );
 }

@@ -35,9 +35,9 @@ export function UserHeader(): JSX.Element {
   const { tweets, likes } = statsData ?? {};
 
   const [totalTweets, totalPhotos, totalLikes] = [
-    (user?.totalTweets ?? 0) + (tweets?.length ?? 0),
-    user?.totalPhotos,
-    likes?.length
+    Math.max(0, (user?.totalTweets ?? 0) + (tweets?.length ?? 0)),
+    Math.max(0, user?.totalPhotos ?? 0),
+    Math.max(0, likes?.length ?? 0)
   ];
 
   const currentPage = pathname.split('/').pop() ?? '';

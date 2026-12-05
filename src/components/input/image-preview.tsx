@@ -113,15 +113,17 @@ export function ImagePreview({
           handleNextIndex={handleNextIndex}
         />
       </Modal>
-      <AnimatePresence mode='popLayout'>
+      <AnimatePresence>
         {imagesPreview.map(({ id, src, alt }, index) => {
           const isVideo = imagesPreview[index].type?.includes('video');
 
           return (
-            <motion.button
-              type='button'
+            <motion.div
+              role='button'
+              tabIndex={0}
+              aria-label={alt || 'Preview media'}
               className={cn(
-                'accent-tab group relative transition-shadow',
+                'accent-tab group relative cursor-pointer transition-shadow',
                 isTweet
                   ? postImageBorderRadius[previewCount][index]
                   : 'rounded-2xl',
@@ -133,8 +135,14 @@ export function ImagePreview({
               )}
               {...variants}
               onClick={preventBubbling(handleSelectedImage(index, isVideo))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleSelectedImage(index, isVideo)();
+                }
+              }}
               layout={!isTweet ? true : false}
-              key={id}
+              key={id ?? `${src}-${index}`}
             >
               {isVideo ? (
                 <>
@@ -177,6 +185,7 @@ export function ImagePreview({
               )}
               {removeImage && (
                 <Button
+                  aria-label='Remove media'
                   className='group absolute top-0 left-0 translate-x-1 translate-y-1
                            bg-light-primary/75 p-1 backdrop-blur-sm 
                            hover:bg-image-preview-hover/75'
@@ -189,7 +198,7 @@ export function ImagePreview({
                   <ToolTip className='translate-y-2' tip='Remove' />
                 </Button>
               )}
-            </motion.button>
+            </motion.div>
           );
         })}
       </AnimatePresence>

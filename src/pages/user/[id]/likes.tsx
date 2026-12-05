@@ -1,7 +1,8 @@
 import { AnimatePresence } from 'framer-motion';
-import { query, where, orderBy } from 'firebase/firestore';
+import { query, where } from 'firebase/firestore';
 import { useCollection } from '@lib/hooks/useCollection';
 import { tweetsCollection } from '@lib/firebase/collections';
+import { mergeData } from '@lib/merge';
 import { useUser } from '@lib/context/user-context';
 import { UserLayout, ProtectedLayout } from '@components/layout/common-layout';
 import { MainLayout } from '@components/layout/main-layout';
@@ -18,14 +19,12 @@ export default function UserLikes(): JSX.Element {
 
   const { id, name, username } = user ?? {};
 
-  const { data, loading } = useCollection(
-    query(
-      tweetsCollection,
-      where('userLikes', 'array-contains', id),
-      orderBy('createdAt', 'desc')
-    ),
+  const { data: rawData, loading } = useCollection(
+    query(tweetsCollection, where('userLikes', 'array-contains', id)),
     { includeUser: true, allowNull: true }
   );
+
+  const data = mergeData(true, rawData);
 
   return (
     <section>
@@ -38,8 +37,10 @@ export default function UserLikes(): JSX.Element {
         <Loading className='mt-5' />
       ) : !data ? (
         <StatsEmpty
-          title={`@${username as string} hasn't liked any posts`}
-          description='When they do, those posts will show up here.'
+          title={`No liked posts from @${username as string} yet`}
+          description={`Posts that @${
+            username as string
+          } taps the heart on will be saved to this tab.`}
         />
       ) : (
         <AnimatePresence mode='popLayout'>

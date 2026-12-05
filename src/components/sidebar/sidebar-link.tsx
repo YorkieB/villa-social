@@ -23,6 +23,7 @@ export function SidebarLink({
   return (
     <Link href={href}>
       <a
+        aria-label={linkName}
         className={cn(
           'group py-0.5 outline-none',
           canBeHidden ? 'hidden xs:flex' : 'flex',
@@ -33,7 +34,8 @@ export function SidebarLink({
         <div
           className={cn(
             `relative flex w-full items-center justify-center gap-3
-             rounded-xl border px-3.5 py-2.5 text-[0.95rem] leading-none transition-all duration-150
+             rounded-xl border px-2.5 py-2 text-[0.95rem] leading-none transition-all duration-150
+             xs:px-3.5 xs:py-2.5
              group-hover:border-main-accent/40 group-hover:bg-main-accent/10
              group-focus-visible:ring-2 group-focus-visible:ring-main-accent/40 xl:justify-start`,
             isActive

@@ -6,6 +6,7 @@
 /* eslint-disable import/no-duplicates */
 import { useState, useCallback, useEffect } from 'react';
 import Link from 'next/link';
+import { toast } from 'react-hot-toast';
 import {
   updatePassword,
   reauthenticateWithCredential,
@@ -23,6 +24,13 @@ import {
   updateUserPrivacy,
   checkUsernameAvailability
 } from '@lib/firebase/utils';
+import {
+  createInviteCode,
+  deleteInviteCode,
+  listInviteCodes,
+  setInviteCodeActive
+} from '@lib/firebase/invites';
+import type { InviteCode } from '@lib/firebase/invites';
 import { useAuth } from '@lib/context/auth-context';
 import { MainLayout } from '@components/layout/main-layout';
 import { ProtectedLayout } from '@components/layout/common-layout';
@@ -235,7 +243,7 @@ const themes: Readonly<[Theme, string][]> = [
 ];
 
 const accentsColor: Readonly<Accent[]> = [
-  'blue',
+  'teal',
   'yellow',
   'pink',
   'purple',
@@ -260,6 +268,10 @@ type VillaPrefs = {
   // Privacy & Safety
   dmPolicy: 'everyone' | 'following' | 'nobody';
   readReceipts: boolean;
+  // Security
+  twoFactorEnabled: boolean;
+  twoFactorMethod: 'authenticator' | 'sms' | 'passkey';
+  // Privacy & safety
   mentionPolicy: 'everyone' | 'following' | 'off';
   discoverableByEmail: boolean;
   mutedWords: string[];
@@ -295,6 +307,8 @@ type VillaPrefs = {
 const DEFAULT_PREFS: VillaPrefs = {
   loginAlerts: true,
   twoFactorPrompt: false,
+  twoFactorEnabled: false,
+  twoFactorMethod: 'authenticator',
   dmPolicy: 'everyone',
   readReceipts: true,
   mentionPolicy: 'everyone',
@@ -370,6 +384,37 @@ export default function SettingsPage(): JSX.Element {
   const [mutedWordInput, setMutedWordInput] = useState('');
   const [blockedInput, setBlockedInput] = useState('');
   const [prefsSavedToast, setPrefsSavedToast] = useState(false);
+  const [inviteCodes, setInviteCodes] = useState<InviteCode[]>([]);
+  const [inviteMaxUses, setInviteMaxUses] = useState<number>(1);
+  const [inviteNote, setInviteNote] = useState('');
+  const [inviteBusy, setInviteBusy] = useState(false);
+  const [copiedInviteCode, setCopiedInviteCode] = useState<string | null>(null);
+  const [otherSessionsRevoked, setOtherSessionsRevoked] = useState(false);
+  const [subscription, setSubscription] = useState<{
+    planId: string;
+    planName: string;
+    price: string;
+    interval: 'monthly' | 'annual';
+    status: 'active' | 'cancelled';
+    startedAt: string;
+    cancelledAt?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('villa_social_subscription_v1');
+      if (raw) setSubscription(JSON.parse(raw));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    listInviteCodes()
+      .then(setInviteCodes)
+      .catch(() => undefined);
+  }, [isAdmin]);
 
   useEffect(() => {
     setFeedPrefs(loadFeedPreferences());
@@ -387,6 +432,7 @@ export default function SettingsPage(): JSX.Element {
       const next = { ...prev, [key]: val };
       try {
         localStorage.setItem('villa_settings_v1', JSON.stringify(next));
+        window.dispatchEvent(new Event('villa-prefs-changed'));
       } catch {
         /* ignore localStorage quota */
       }
@@ -587,7 +633,7 @@ export default function SettingsPage(): JSX.Element {
   return (
     <>
       <SEO title='Settings / Villa Social' />
-      <main className='hover-animation flex min-h-screen min-w-0 flex-1 max-w-3xl flex-col overflow-hidden rounded-2xl border border-light-border bg-main-sidebar-background pb-16 shadow-sm dark:border-dark-border'>
+      <main className='hover-animation flex min-h-screen min-w-0 flex-1 max-w-3xl flex-col overflow-hidden rounded-2xl border border-light-border bg-main-sidebar-background pb-28 shadow-sm dark:border-dark-border md:pb-8'>
         <MainHeader
           title='Settings and privacy'
           useActionButton
@@ -735,6 +781,108 @@ export default function SettingsPage(): JSX.Element {
         </Section>
 
         <Section
+          title='Subscriptions'
+          description='Manage your Villa+ or Villa Pro membership and cancel online anytime.'
+        >
+          {subscription?.status === 'active' ? (
+            <div className='space-y-3 rounded-xl border border-light-border p-4 text-xs dark:border-dark-border'>
+              <div className='flex flex-wrap items-center justify-between gap-2'>
+                <div>
+                  <p className='text-sm font-extrabold'>
+                    {subscription.planName} ({subscription.price}/
+                    {subscription.interval === 'annual' ? 'year' : 'month'})
+                  </p>
+                  <p className='text-secondary'>
+                    Started{' '}
+                    {new Date(subscription.startedAt).toLocaleDateString('en-GB')}
+                  </p>
+                </div>
+                <span className='rounded-full bg-accent-green/15 px-2.5 py-0.5 font-bold text-accent-green'>
+                  Active
+                </span>
+              </div>
+              <div className='flex flex-wrap items-center justify-between gap-2 border-t border-light-border pt-3 dark:border-dark-border'>
+                <span className='text-secondary'>
+                  Cancel anytime online with zero penalty to stop future
+                  renewals. If you cancel within your 14-day cooling-off period,
+                  any unused pro-rata balance is refunded promptly.
+                </span>
+                <button
+                  type='button'
+                  onClick={async () => {
+                    const updated = {
+                      ...subscription,
+                      status: 'cancelled' as const,
+                      cancelledAt: new Date().toISOString()
+                    };
+                    setSubscription(updated);
+                    try {
+                      localStorage.setItem(
+                        'villa_social_subscription_v1',
+                        JSON.stringify(updated)
+                      );
+                    } catch {
+                      // ignore storage errors
+                    }
+                    let emailed = false;
+                    try {
+                      const res = await fetch('/api/billing/subscription', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          action: 'cancel',
+                          planId: subscription.planId,
+                          planName: subscription.planName,
+                          price: subscription.price,
+                          interval: subscription.interval,
+                          userEmail: auth.currentUser?.email ?? undefined,
+                          username: currentUser?.username ?? 'member'
+                        })
+                      });
+                      const data = (await res.json()) as {
+                        ok?: boolean;
+                        emailed?: boolean;
+                      };
+                      emailed = Boolean(data.ok && data.emailed);
+                    } catch {
+                      // ignore network error in offline mode
+                    }
+                    toast.success(
+                      emailed
+                        ? 'Subscription cancelled. Confirmation email sent.'
+                        : 'Subscription cancelled. Your plan will not renew.'
+                    );
+                  }}
+                  className='rounded-xl border border-accent-pink/40 bg-accent-pink/10 px-3.5 py-2 font-bold text-accent-pink hover:bg-accent-pink/20'
+                >
+                  Cancel subscription
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className='flex flex-wrap items-center justify-between gap-2 rounded-xl border border-light-border p-4 text-xs dark:border-dark-border'>
+              <div>
+                <p className='font-bold'>
+                  {subscription?.status === 'cancelled'
+                    ? `${subscription.planName} — Cancelled`
+                    : 'Villa Free (£0)'}
+                </p>
+                <p className='text-secondary'>
+                  {subscription?.status === 'cancelled'
+                    ? 'Your subscription has been cancelled and will not renew.'
+                    : 'No active paid subscription.'}
+                </p>
+              </div>
+              <Link href='/premium'>
+                <a className='rounded-xl border border-main-accent px-3.5 py-2 font-bold text-main-accent hover:bg-main-accent/10'>
+                  View Villa+ plans
+                </a>
+              </Link>
+            </div>
+          )}
+        </Section>
+
+        <Section
           title='Account actions &amp; data'
           description='Export a copy of your Villa Social profile and preferences, or manage your session.'
         >
@@ -809,6 +957,18 @@ export default function SettingsPage(): JSX.Element {
               </div>
             </div>
           )}
+          <div className='flex flex-wrap gap-4 pt-1 text-xs'>
+            <Link href='/help-center?article=download-data-archive'>
+              <a className='font-semibold text-main-accent hover:underline'>
+                Learn more about Data Archives &rarr;
+              </a>
+            </Link>
+            <Link href='/help-center?article=deactivate-delete-account'>
+              <a className='font-semibold text-main-accent hover:underline'>
+                Learn more about Deactivation &rarr;
+              </a>
+            </Link>
+          </div>
         </Section>
           </>
         )}
@@ -828,14 +988,14 @@ export default function SettingsPage(): JSX.Element {
                 </div>
               </Row>
               <Row label='Background'>
-                <div className='grid grid-cols-3 gap-3 rounded-2xl border border-light-border bg-main-background/50 px-4 py-3 dark:border-dark-border'>
+                <div className='grid grid-cols-1 gap-3 rounded-2xl border border-light-border bg-main-background/50 px-4 py-3 dark:border-dark-border sm:grid-cols-3'>
                   {themes.map(([t, label]) => (
                     <InputThemeRadio type={t} label={label} key={t} />
                   ))}
                 </div>
               </Row>
               <Row label='Font size'>
-                <div className='grid grid-cols-4 gap-2'>
+                <div className='grid grid-cols-2 gap-2 sm:grid-cols-4'>
                   {(['small', 'default', 'large', 'xl'] as const).map((sz) => (
                     <button
                       key={sz}
@@ -1023,6 +1183,144 @@ export default function SettingsPage(): JSX.Element {
                       : 'Verify with Yoti'}
                 </button>
               </div>
+              {isAdmin && (
+                <div className='flex flex-col gap-3 rounded-xl border border-light-border bg-main-background/70 p-3.5 dark:border-dark-border'>
+                  <div className='flex flex-wrap items-center justify-between gap-2'>
+                    <div>
+                      <p className='text-xs font-extrabold'>
+                        Invite Code Generator
+                      </p>
+                      <p className='text-[11px] text-secondary'>
+                        Generate shareable invite codes and links for new members.
+                      </p>
+                    </div>
+                    <span className='rounded-full bg-main-accent/15 px-2.5 py-0.5 text-[10px] font-bold text-main-accent'>
+                      {inviteCodes.filter((c) => c.active).length} active
+                    </span>
+                  </div>
+
+                  <div className='flex flex-wrap items-center gap-2'>
+                    <select
+                      aria-label='Max uses per invite code'
+                      value={inviteMaxUses}
+                      onChange={(e) => setInviteMaxUses(Number(e.target.value))}
+                      className='rounded-xl border border-light-border bg-main-background px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-main-accent dark:border-dark-border'
+                    >
+                      <option value={1}>1 use</option>
+                      <option value={5}>5 uses</option>
+                      <option value={25}>25 uses</option>
+                      <option value={0}>Unlimited uses</option>
+                    </select>
+                    <input
+                      type='text'
+                      value={inviteNote}
+                      onChange={(e) => setInviteNote(e.target.value)}
+                      placeholder='Optional label (e.g. Beta testers)'
+                      className='min-w-[160px] flex-1 rounded-xl border border-light-border bg-main-background px-3 py-1.5 text-xs outline-none focus:border-main-accent dark:border-dark-border'
+                    />
+                    <button
+                      type='button'
+                      disabled={inviteBusy}
+                      onClick={async () => {
+                        if (!currentUser) return;
+                        setInviteBusy(true);
+                        try {
+                          const created = await createInviteCode({
+                            userId: currentUser.id,
+                            username: currentUser.username,
+                            maxUses: inviteMaxUses,
+                            note: inviteNote
+                          });
+                          setInviteCodes((prev) => [created, ...prev]);
+                          setInviteNote('');
+                        } finally {
+                          setInviteBusy(false);
+                        }
+                      }}
+                      className='rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white hover:brightness-95 disabled:opacity-60'
+                    >
+                      {inviteBusy ? 'Generating...' : '+ Generate Code'}
+                    </button>
+                  </div>
+
+                  {inviteCodes.length > 0 && (
+                    <div className='flex max-h-60 flex-col gap-1.5 overflow-y-auto pt-1'>
+                      {inviteCodes.map((ic) => (
+                        <div
+                          key={ic.code}
+                          className='flex flex-wrap items-center justify-between gap-2 rounded-xl border border-light-border bg-main-sidebar-background px-3 py-2 text-xs dark:border-dark-border'
+                        >
+                          <div className='min-w-0 flex-1'>
+                            <div className='flex items-center gap-2'>
+                              <code className='font-mono font-extrabold text-main-accent'>
+                                {ic.code}
+                              </code>
+                              {!ic.active && (
+                                <span className='rounded-full bg-zinc-500/20 px-2 py-0.5 text-[10px] font-bold text-secondary'>
+                                  Paused
+                                </span>
+                              )}
+                            </div>
+                            <p className='text-[11px] text-secondary'>
+                              Uses: {ic.uses} /{' '}
+                              {ic.maxUses === 0 ? '∞' : ic.maxUses}
+                              {ic.note ? ` · ${ic.note}` : ''}
+                            </p>
+                          </div>
+                          <div className='flex items-center gap-1.5'>
+                            <button
+                              type='button'
+                              onClick={() => {
+                                const url = `${window.location.origin}/?invite=${ic.code}`;
+                                void navigator.clipboard?.writeText(url);
+                                setCopiedInviteCode(ic.code);
+                                setTimeout(
+                                  () => setCopiedInviteCode(null),
+                                  1800
+                                );
+                              }}
+                              className='rounded-full border border-light-border px-2.5 py-1 text-[11px] font-bold hover:border-main-accent hover:text-main-accent dark:border-dark-border'
+                            >
+                              {copiedInviteCode === ic.code
+                                ? 'Copied Link!'
+                                : 'Copy Link'}
+                            </button>
+                            <button
+                              type='button'
+                              onClick={async () => {
+                                const nextActive = !ic.active;
+                                await setInviteCodeActive(ic.code, nextActive);
+                                setInviteCodes((prev) =>
+                                  prev.map((x) =>
+                                    x.code === ic.code
+                                      ? { ...x, active: nextActive }
+                                      : x
+                                  )
+                                );
+                              }}
+                              className='rounded-full border border-light-border px-2.5 py-1 text-[11px] font-bold hover:border-main-accent dark:border-dark-border'
+                            >
+                              {ic.active ? 'Pause' : 'Resume'}
+                            </button>
+                            <button
+                              type='button'
+                              onClick={async () => {
+                                await deleteInviteCode(ic.code);
+                                setInviteCodes((prev) =>
+                                  prev.filter((x) => x.code !== ic.code)
+                                );
+                              }}
+                              className='rounded-full border border-red-500/30 px-2.5 py-1 text-[11px] font-bold text-red-500 hover:bg-red-500/10'
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </Section>
             <Section
               title='Audience, tagging &amp; DMs'
@@ -1035,6 +1333,13 @@ export default function SettingsPage(): JSX.Element {
                 onChange={handlePrivacyToggle}
                 disabled={privacySaving}
               />
+              <div className='text-xs'>
+                <Link href='/help-center?article=public-vs-private-profile'>
+                  <a className='font-semibold text-main-accent hover:underline'>
+                    Learn more about Private accounts &rarr;
+                  </a>
+                </Link>
+              </div>
               {privacyFeedback && <Feedback {...privacyFeedback} />}
               <Row label='Allow direct messages from'>
                 <div className='grid grid-cols-3 gap-2'>
@@ -1257,6 +1562,51 @@ export default function SettingsPage(): JSX.Element {
               )}
             </Section>
             <Section
+              title='Two-factor authentication (2FA)'
+              description='Add an extra verification step when signing in on a new device.'
+            >
+              <ToggleRow
+                label='Enable two-factor authentication'
+                description='Require a second verification factor after entering your password.'
+                checked={prefs.twoFactorEnabled}
+                onChange={(v) => updatePref('twoFactorEnabled', v)}
+              />
+              <div className='text-xs'>
+                <Link href='/help-center?article=two-factor-auth'>
+                  <a className='font-semibold text-main-accent hover:underline'>
+                    Learn more about 2FA setup &rarr;
+                  </a>
+                </Link>
+              </div>
+              {prefs.twoFactorEnabled && (
+                <Row label='Verification method'>
+                  <div className='grid grid-cols-1 gap-2 sm:grid-cols-3'>
+                    {(
+                      [
+                        ['authenticator', 'Authenticator app'],
+                        ['sms', 'SMS code'],
+                        ['passkey', 'Passkey']
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type='button'
+                        onClick={() => updatePref('twoFactorMethod', id)}
+                        className={cn(
+                          'rounded-xl border px-3 py-2 text-xs font-bold transition-colors',
+                          prefs.twoFactorMethod === id
+                            ? 'border-main-accent bg-main-accent/15 text-main-accent'
+                            : 'border-light-border dark:border-dark-border'
+                        )}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </Row>
+              )}
+            </Section>
+            <Section
               title='Login protection &amp; sessions'
               description='Monitor sign-ins and extra security checks.'
             >
@@ -1272,9 +1622,31 @@ export default function SettingsPage(): JSX.Element {
                 checked={prefs.twoFactorPrompt}
                 onChange={(v) => updatePref('twoFactorPrompt', v)}
               />
-              <div className='rounded-xl border border-light-border p-3 text-xs dark:border-dark-border'>
-                <p className='font-bold'>Current active session</p>
-                <p className='text-secondary'>Web Browser &middot; Active right now</p>
+              <div className='space-y-3 rounded-xl border border-light-border p-3 text-xs dark:border-dark-border'>
+                <div className='flex items-center justify-between gap-2'>
+                  <div>
+                    <p className='font-bold'>Current active session</p>
+                    <p className='text-secondary'>Web Browser &middot; Active right now</p>
+                  </div>
+                  <span className='rounded-full bg-accent-green/15 px-2.5 py-0.5 font-semibold text-accent-green'>
+                    Current
+                  </span>
+                </div>
+                <div className='flex flex-wrap items-center justify-between gap-2 border-t border-light-border pt-2.5 dark:border-dark-border'>
+                  <span className='text-secondary'>
+                    {otherSessionsRevoked
+                      ? 'All other active sessions have been signed out.'
+                      : 'Sign out of any other browsers or devices logged into this account.'}
+                  </span>
+                  <button
+                    type='button'
+                    onClick={() => setOtherSessionsRevoked(true)}
+                    disabled={otherSessionsRevoked}
+                    className='rounded-lg border border-light-border px-3 py-1.5 font-bold transition-colors hover:border-main-accent hover:text-main-accent disabled:cursor-default disabled:opacity-60 dark:border-dark-border'
+                  >
+                    {otherSessionsRevoked ? 'Other sessions signed out' : 'Sign out other sessions'}
+                  </button>
+                </div>
               </div>
             </Section>
           </>

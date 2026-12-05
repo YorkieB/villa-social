@@ -27,6 +27,8 @@ export type User = {
   trustTier?: 'probation' | 'standard' | 'trusted';
   identityVerified?: boolean;
   identityProvider?: 'yoti' | 'phone' | 'none';
+  onboardingCompleted?: boolean;
+  underageLocked?: boolean;
 };
 
 export type EditableData = Extract<

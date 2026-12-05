@@ -15,8 +15,8 @@ const allNavs = [
     { name: 'Likes', path: 'likes' }
   ],
   [
-    { name: 'Following', path: 'following' },
-    { name: 'Followers', path: 'followers' }
+    { name: 'Connected', path: 'following' },
+    { name: 'Supporters', path: 'followers' }
   ]
 ] as const;
 

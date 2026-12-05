@@ -221,7 +221,7 @@ export function InputForm({
                          placeholder:text-light-secondary dark:placeholder:text-dark-secondary'
               value={inputValue}
               placeholder={
-                reply || replyModal ? 'Post your reply' : "What's on your mind?"
+                reply || replyModal ? 'Post your reply' : "What's up?"
               }
               onBlur={handleShowHideNav(true)}
               minRows={loading ? 1 : modal && !isUploadingImages ? 3 : 1}

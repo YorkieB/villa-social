@@ -13,12 +13,17 @@ type GifResult = {
 type GifPickerProps = {
   onGifSelect: (url: string, previewUrl: string) => void;
   onClose: () => void;
+  placement?: 'bottom' | 'top';
 };
 
 const TENOR_KEY = 'AIzaSyAyimkuYQYF_FXVALexPuGQctUWRURdCYQ'; // Tenor v2 public demo key
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-export function GifPicker({ onGifSelect, onClose }: GifPickerProps) {
+export function GifPicker({
+  onGifSelect,
+  onClose,
+  placement = 'bottom'
+}: GifPickerProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
   const [gifs, setGifs] = useState<GifResult[]>([]);
@@ -59,7 +64,9 @@ export function GifPicker({ onGifSelect, onClose }: GifPickerProps) {
   return (
     <div
       ref={ref}
-      className='absolute top-10 left-0 z-50 flex w-80 flex-col rounded-2xl border border-light-border bg-main-sidebar-background shadow-xl dark:border-dark-border'
+      className={`absolute left-0 z-50 flex w-80 flex-col rounded-2xl border border-light-border bg-main-sidebar-background shadow-xl dark:border-dark-border ${
+        placement === 'top' ? 'bottom-10' : 'top-10'
+      }`}
     >
       {/* Search */}
       <div className='flex items-center gap-2 border-b border-light-border px-3 py-2 dark:border-dark-border'>

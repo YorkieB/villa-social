@@ -56,16 +56,13 @@ function getFullTime(date: Date): string {
 
 function getPostTime(date: Date): string {
   if (isToday(date)) return getRelativeTime(date);
-  if (isYesterday(date))
-    return new Intl.DateTimeFormat('en-gb', {
-      day: 'numeric',
-      month: 'short'
-    }).format(date);
 
   return new Intl.DateTimeFormat('en-gb', {
     day: 'numeric',
     month: 'short',
-    year: isCurrentYear(date) ? undefined : 'numeric'
+    year: isCurrentYear(date) ? undefined : 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
   }).format(date);
 }
 

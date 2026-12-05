@@ -19,7 +19,7 @@ import { variants } from './aside-trends';
 import type { User } from '@lib/types/user';
 
 const FALLBACK_TS = Timestamp.fromMillis(1764691200000);
-const FALLBACK_SUGGESTIONS: User[] = [
+export const FALLBACK_SUGGESTIONS: User[] = [
   {
     id: 'demo-user-kayleigh',
     bio: 'Guitarist & founder of KM Records.',

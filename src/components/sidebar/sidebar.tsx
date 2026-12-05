@@ -88,10 +88,10 @@ export function Sidebar(): JSX.Element {
   return (
     <header
       id='sidebar'
-      className='flex w-0 shrink-0 xs:w-20 xl:w-[250px]'
+      className='flex w-0 shrink-0 xs:sticky xs:top-4 xs:w-20 xs:self-start xl:w-[250px]'
     >
       <Modal
-        className='flex items-start justify-center'
+        className='flex items-start justify-center px-3'
         modalClassName='bg-main-sidebar-background rounded-2xl max-w-xl w-full mt-8 overflow-visible border border-light-border dark:border-dark-border'
         open={open}
         closeModal={closeModal}
@@ -101,14 +101,14 @@ export function Sidebar(): JSX.Element {
 
       <div
         className='fixed bottom-0 left-0 z-20 flex w-full flex-row items-center justify-between
-                   border-t border-light-border bg-main-sidebar-background px-3 py-1.5 shadow-sm
+                   border-t border-light-border bg-main-sidebar-background px-2 py-1.5 shadow-sm
                    dark:border-dark-border xs:sticky xs:top-4 xs:bottom-auto xs:left-auto
                    xs:h-auto xs:w-full xs:flex-col xs:items-stretch xs:gap-3
                    xs:border-0 xs:bg-transparent xs:p-0 xs:shadow-none'
       >
         {/* ── Card 1: Brand + Boxed Nav + CTA ── */}
-        <section className='flex w-full flex-row items-center justify-around gap-1 xs:flex-col xs:items-stretch xs:gap-2 xs:rounded-2xl xs:border xs:border-light-border xs:bg-main-sidebar-background xs:p-3.5 xs:shadow-sm dark:xs:border-dark-border'>
-          <h1 className='hidden xs:flex mb-1'>
+        <section className='flex w-full flex-row items-center justify-around gap-0.5 xs:flex-col xs:items-stretch xs:gap-2 xs:rounded-2xl xs:border xs:border-light-border xs:bg-main-sidebar-background xs:p-3.5 xs:shadow-sm dark:xs:border-dark-border'>
+          <div className='hidden xs:flex mb-1'>
             <Link href='/home'>
               <a className='group flex w-full items-center gap-3 rounded-xl px-1.5 py-1.5 outline-none transition-colors duration-150 hover:bg-main-accent/5'>
                 <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-main-accent text-white shadow-sm'>
@@ -119,14 +119,14 @@ export function Sidebar(): JSX.Element {
                     Villa Social
                   </span>
                   <span className='text-xs font-medium text-light-secondary dark:text-dark-secondary'>
-                    KM Music Group
+                    K M Records
                   </span>
                 </span>
               </a>
             </Link>
-          </h1>
+          </div>
 
-          <nav className='flex w-full items-center justify-around gap-1.5 xs:flex-col xs:items-stretch'>
+          <nav className='flex w-full items-center justify-around gap-0.5 xs:flex-col xs:items-stretch xs:gap-1.5'>
             {navLinks
               .filter((l) => !l.disabled)
               .map(({ ...linkData }) => (
@@ -170,6 +170,15 @@ export function Sidebar(): JSX.Element {
           </div>
         )}
       </div>
+
+      {/* Mobile Floating Compose Button */}
+      <Button
+        aria-label='New Post'
+        className='accent-tab fixed bottom-16 right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-main-accent text-xl font-bold text-white shadow-lg transition-transform active:scale-95 xs:hidden'
+        onClick={openModal}
+      >
+        +
+      </Button>
     </header>
   );
 }

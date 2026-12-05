@@ -12,11 +12,29 @@ export type AttachmentFile = {
 
 export type ContentRating = 'general' | 'explicit' | 'mature_18';
 
+export type TweetPoll = {
+  options: string[];
+  durationHours: number;
+};
+
+export type TweetArticle = {
+  id: string;
+  title: string;
+  subtitle?: string;
+  tag: string;
+  coverImage?: string;
+  readTimeMinutes: number;
+};
+
 export type Tweet = {
   id: string;
   text: string | null;
   images: ImagesPreview | null;
   attachments?: AttachmentFile[] | null;
+  poll?: TweetPoll | null;
+  article?: TweetArticle | null;
+  location?: string | null;
+  quotedTweetId?: string | null;
   contentRating?: ContentRating;
   parent: { id: string; username: string } | null;
   userLikes: string[];
@@ -31,12 +49,13 @@ export type TweetWithUser = Tweet & { user: User };
 
 export const tweetConverter: FirestoreDataConverter<Tweet> = {
   toFirestore(tweet) {
-    return { ...tweet };
+    const { id: _id, ...rest } = tweet as Tweet;
+    return rest;
   },
   fromFirestore(snapshot, options) {
     const { id } = snapshot;
     const data = snapshot.data(options);
 
-    return { id, ...data } as Tweet;
+    return { ...data, id } as Tweet;
   }
 };

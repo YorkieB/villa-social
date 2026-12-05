@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '@lib/context/auth-context';
 import {
@@ -112,7 +113,32 @@ export default function SafetyPage(): JSX.Element {
           <li>• Unicode homoglyph &amp; lookalike name detection</li>
           <li>• External crowdfunding / payment link warnings</li>
           <li>• High-risk posts auto-quarantined from For You</li>
+          <li>
+            • <strong>48h Expedited SLA</strong> for non-consensual intimate
+            image reports (<code>safety@villasocial.app</code>)
+          </li>
+          <li>
+            • <strong>48h Defamation Act 2013 s.5</strong> notice forwarding
+            (excluding weekends &amp; E&amp;W bank holidays)
+          </li>
         </ul>
+        <div className='mt-2.5 flex flex-wrap gap-3 text-[11px] font-bold'>
+          <Link href='/transparency'>
+            <a className='text-main-accent hover:underline'>
+              Transparency Report &rarr;
+            </a>
+          </Link>
+          <Link href='/status'>
+            <a className='text-main-accent hover:underline'>
+              System Status &rarr;
+            </a>
+          </Link>
+          <Link href='/help-center?article=report-spam-illegal-content'>
+            <a className='text-main-accent hover:underline'>
+              Reporting &amp; Appeals Guide &rarr;
+            </a>
+          </Link>
+        </div>
       </section>
 
       {!isAdmin && tab !== 'blocked' ? (

@@ -60,6 +60,7 @@ export function SearchBar(): JSX.Element {
           onKeyUp={handleEscape}
         />
         <Button
+          aria-label='Clear search'
           className={cn(
             'accent-tab scale-50 bg-main-accent p-1 opacity-0 transition hover:brightness-90 disabled:opacity-0',
             inputValue &&

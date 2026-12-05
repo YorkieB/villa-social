@@ -34,15 +34,15 @@ const allNoStatsData: Readonly<NoStatsData> = {
     description: 'When you like a post, it’ll show up here.'
   },
   following: {
-    title: 'Be in the know',
+    title: 'No connections yet',
     description:
-      'Following accounts is an easy way to curate your timeline and know what’s happening with the topics and people you’re interested in.'
+      'Connecting with creators and friends is an easy way to curate your timeline and stay up to date with what matters to you.'
   },
   followers: {
-    title: 'Looking for followers?',
-    imageData: { src: '/assets/no-followers.png', alt: 'No followers' },
+    title: 'No supporters yet',
+    imageData: { src: '/assets/villa-supporters.svg', alt: 'No supporters yet' },
     description:
-      'When someone follows this account, they’ll show up here. Posting and interacting with others helps boost followers.'
+      'When someone connects with this account, they’ll show up here. Sharing posts and joining Circles helps grow your community.'
   }
 };
 

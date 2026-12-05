@@ -228,6 +228,7 @@ export default function Home(): JSX.Element {
   const [mounted, setMounted] = useState(false);
   const [feedTab, setFeedTab] = useState<'forYou' | 'following'>('forYou');
   const [localPosts, setLocalPosts] = useState<TweetWithUser[]>([]);
+  const [deletedPostIds, setDeletedPostIds] = useState<string[]>([]);
   const [feedPrefs, setFeedPrefs] = useState<FeedPreferences>(
     DEFAULT_FEED_PREFERENCES
   );
@@ -267,6 +268,12 @@ export default function Home(): JSX.Element {
         prev.some((p) => p.id === detail.id) ? prev : [detail, ...prev]
       );
     };
+    const onLocalPostDeleted = (e: Event): void => {
+      const id = (e as CustomEvent<{ id?: string }>).detail?.id;
+      if (!id) return;
+      setLocalPosts((prev) => prev.filter((p) => p.id !== id));
+      setDeletedPostIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    };
     const onPrefsUpdated = (): void => {
       setFeedPrefs(loadFeedPreferences());
     };
@@ -279,11 +286,13 @@ export default function Home(): JSX.Element {
       setAgeSafety(loadAgeSafetyState());
     };
     window.addEventListener('villa-local-post', onLocalPost);
+    window.addEventListener('villa-local-post-deleted', onLocalPostDeleted);
     window.addEventListener('villa-feed-prefs-updated', onPrefsUpdated);
     window.addEventListener('villa-safety-updated', onSafetyUpdated);
     window.addEventListener('villa-age-safety-updated', onAgeSafetyUpdated);
     return () => {
       window.removeEventListener('villa-local-post', onLocalPost);
+      window.removeEventListener('villa-local-post-deleted', onLocalPostDeleted);
       window.removeEventListener('villa-feed-prefs-updated', onPrefsUpdated);
       window.removeEventListener('villa-safety-updated', onSafetyUpdated);
       window.removeEventListener('villa-age-safety-updated', onAgeSafetyUpdated);
@@ -318,9 +327,15 @@ export default function Home(): JSX.Element {
       (p) =>
         !blockedIds.includes(p.createdBy) &&
         !reportedTweetIds.includes(p.id) &&
-        !hiddenPostIds.includes(p.id)
+        !hiddenPostIds.includes(p.id) &&
+        !deletedPostIds.includes(p.id)
     );
-  }, [baseData, dedupedLocal, blockedIds, reportedTweetIds, hiddenPostIds]);
+  }, [baseData, dedupedLocal, blockedIds, reportedTweetIds, hiddenPostIds, deletedPostIds]);
+
+  const rawDataIdSet = useMemo(
+    () => new Set(rawData.map((p) => p.id)),
+    [rawData]
+  );
 
   const activeCustomFeed = customFeeds.find((f) => f.id === activeCustomFeedId);
 
@@ -468,7 +483,14 @@ export default function Home(): JSX.Element {
                 >
                   <span className='truncate'>{f.name}</span>
                   <span className='ml-2 shrink-0 text-light-secondary dark:text-dark-secondary'>
-                    {f.postIds.length} posts
+                    {(() => {
+                      const availableCount = f.postIds.filter((id) =>
+                        rawDataIdSet.has(id)
+                      ).length;
+                      return availableCount === 1
+                        ? '1 post'
+                        : `${availableCount} posts`;
+                    })()}
                   </span>
                 </button>
                 <label
@@ -532,10 +554,10 @@ export default function Home(): JSX.Element {
       <MainHeader
         useMobileSidebar
         title='Villa Lounge'
-        className='relative flex items-center justify-between border-b border-light-border px-4 py-3 dark:border-dark-border'
+        className='relative flex flex-col items-stretch gap-2.5 border-b border-light-border px-4 py-3 dark:border-dark-border sm:flex-row sm:items-center sm:justify-between'
       >
-        <div className='flex items-center gap-2'>
-          <div className='inline-flex max-w-[300px] items-center overflow-x-auto rounded-full bg-main-background p-0.5 border border-light-border dark:border-dark-border sm:max-w-[380px]'>
+        <div className='flex min-w-0 items-center justify-between gap-2 sm:justify-start'>
+          <div className='inline-flex min-w-0 flex-1 items-center overflow-x-auto rounded-full border border-light-border bg-main-background p-0.5 scrollbar-none dark:border-dark-border sm:max-w-[380px] sm:flex-initial'>
             <button
               type='button'
               onClick={() => {
@@ -595,7 +617,15 @@ export default function Home(): JSX.Element {
               <span className='hidden sm:inline'>Fair Feed</span>
             </button>
             {showFeedControls && (
-              <div className='absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl border border-light-border bg-main-sidebar-background p-4 shadow-xl dark:border-dark-border'>
+              <div
+                role='dialog'
+                aria-label='Ethical Feed Controls'
+                tabIndex={-1}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setShowFeedControls(false);
+                }}
+                className='absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl border border-light-border bg-main-sidebar-background p-4 shadow-xl dark:border-dark-border'
+              >
                 <div className='mb-3 flex items-center justify-between'>
                   <span className='text-xs font-extrabold uppercase tracking-wide text-main-accent'>
                     Ethical Feed Controls
@@ -789,6 +819,7 @@ export default function Home(): JSX.Element {
             type='button'
             title='Custom feeds'
             onClick={() => {
+              setShowFeedControls(false);
               setCustomFeeds(loadCustomFeeds());
               openCustomFeedsModal();
             }}
@@ -823,15 +854,23 @@ export default function Home(): JSX.Element {
         ) : data.length === 0 ? (
           <div className='px-6 py-12 text-center'>
             <p className='text-base font-bold text-light-primary dark:text-dark-primary'>
-              Welcome to the Villa Lounge
+              {activeCustomFeed
+                ? `No posts in ${activeCustomFeed.name} yet`
+                : feedTab === 'following'
+                ? 'No posts from connected creators yet'
+                : 'Welcome to the Villa Lounge'}
             </p>
             <p className='mt-1 text-sm text-light-secondary dark:text-dark-secondary'>
-              No posts yet — share the first note above to get the room started.
+              {activeCustomFeed
+                ? 'Use "Add to feed" in any post menu to curate posts here.'
+                : feedTab === 'following'
+                ? 'Connect with creators in Who to connect to see their posts here.'
+                : 'No posts yet — share the first note above to get the room started.'}
             </p>
           </div>
         ) : (
           <>
-            <AnimatePresence mode='popLayout'>
+            <AnimatePresence>
               {data.map((tweet) => (
                 <Tweet {...tweet} key={tweet.id} />
               ))}

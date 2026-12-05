@@ -19,16 +19,13 @@ export default function UserMedia(): JSX.Element {
 
   const { id, name, username } = user ?? {};
 
-  const { data, loading } = useCollection(
-    query(
-      tweetsCollection,
-      where('createdBy', '==', id),
-      where('images', '!=', null)
-    ),
+  const { data: rawData, loading } = useCollection(
+    query(tweetsCollection, where('createdBy', '==', id)),
     { includeUser: true, allowNull: true }
   );
 
-  const sortedTweets = mergeData(true, data);
+  const mediaOnly = rawData?.filter((t) => Boolean(t.images)) ?? null;
+  const sortedTweets = mergeData(true, mediaOnly?.length ? mediaOnly : null);
 
   return (
     <section>
@@ -39,9 +36,11 @@ export default function UserMedia(): JSX.Element {
         <Loading className='mt-5' />
       ) : !sortedTweets ? (
         <StatsEmpty
-          title={`@${username as string} hasn't posted any media`}
-          description='Once they do, those posts will show up here.'
-          imageData={{ src: '/assets/no-media.png', alt: 'No media' }}
+          title={`No photos or videos from @${username as string} yet`}
+          description={`Shared photos, GIFs, and clips from @${
+            username as string
+          } will be collected right here.`}
+          imageData={{ src: '/assets/villa-media.svg', alt: 'No media yet' }}
         />
       ) : (
         <AnimatePresence mode='popLayout'>

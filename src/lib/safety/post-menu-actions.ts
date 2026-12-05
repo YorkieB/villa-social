@@ -1,8 +1,15 @@
+import { auth } from '@lib/firebase/app';
+
 export type CustomFeed = {
   id: string;
   name: string;
   postIds: string[];
   pinToHeader?: boolean;
+};
+
+const scopedKey = (base: string): string => {
+  const uid = auth.currentUser?.uid;
+  return uid ? `${base}_${uid}` : base;
 };
 
 const HIDDEN_POSTS_KEY = 'villa_social_hidden_posts_v1';
@@ -20,7 +27,7 @@ const DEFAULT_FEEDS: CustomFeed[] = [
 function readStringList(key: string): string[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(key);
+    const raw = localStorage.getItem(scopedKey(key));
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
     return Array.isArray(parsed)
       ? parsed.filter((x): x is string => typeof x === 'string')
@@ -35,7 +42,7 @@ function toggleStringList(key: string, value: string): { list: string[]; added: 
   const exists = current.includes(value);
   const next = exists ? current.filter((x) => x !== value) : [...current, value];
   if (typeof window !== 'undefined') {
-    localStorage.setItem(key, JSON.stringify(next));
+    localStorage.setItem(scopedKey(key), JSON.stringify(next));
     window.dispatchEvent(new Event('villa-safety-updated'));
   }
   return { list: next, added: !exists };
@@ -47,7 +54,7 @@ export const hidePostId = (tweetId: string): string[] => {
   if (current.includes(tweetId)) return current;
   const next = [...current, tweetId];
   if (typeof window !== 'undefined') {
-    localStorage.setItem(HIDDEN_POSTS_KEY, JSON.stringify(next));
+    localStorage.setItem(scopedKey(HIDDEN_POSTS_KEY), JSON.stringify(next));
     window.dispatchEvent(new Event('villa-safety-updated'));
   }
   return next;
@@ -69,7 +76,7 @@ export const toggleRestrictedUserId = (userId: string): boolean =>
 export function loadCustomFeeds(): CustomFeed[] {
   if (typeof window === 'undefined') return DEFAULT_FEEDS;
   try {
-    const raw = localStorage.getItem(CUSTOM_FEEDS_KEY);
+    const raw = localStorage.getItem(scopedKey(CUSTOM_FEEDS_KEY));
     if (!raw) return DEFAULT_FEEDS;
     const parsed = JSON.parse(raw) as CustomFeed[];
     return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_FEEDS;
@@ -96,7 +103,7 @@ export function togglePostInCustomFeed(
     };
   });
   if (typeof window !== 'undefined') {
-    localStorage.setItem(CUSTOM_FEEDS_KEY, JSON.stringify(next));
+    localStorage.setItem(scopedKey(CUSTOM_FEEDS_KEY), JSON.stringify(next));
   }
   return { feeds: next, added };
 }
@@ -115,7 +122,7 @@ export function createCustomFeed(
   };
   const next = [...feeds, created];
   if (typeof window !== 'undefined') {
-    localStorage.setItem(CUSTOM_FEEDS_KEY, JSON.stringify(next));
+    localStorage.setItem(scopedKey(CUSTOM_FEEDS_KEY), JSON.stringify(next));
   }
   return next;
 }
@@ -125,7 +132,7 @@ export function toggleCustomFeedPin(feedId: string): CustomFeed[] {
     f.id === feedId ? { ...f, pinToHeader: !f.pinToHeader } : f
   );
   if (typeof window !== 'undefined') {
-    localStorage.setItem(CUSTOM_FEEDS_KEY, JSON.stringify(next));
+    localStorage.setItem(scopedKey(CUSTOM_FEEDS_KEY), JSON.stringify(next));
   }
   return next;
 }

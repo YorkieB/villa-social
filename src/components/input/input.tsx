@@ -39,7 +39,7 @@ import type { ReactNode, FormEvent, ChangeEvent, ClipboardEvent } from 'react';
 import type { WithFieldValue } from 'firebase/firestore';
 import type { Variants } from 'framer-motion';
 import type { User } from '@lib/types/user';
-import type { Tweet, AttachmentFile } from '@lib/types/tweet';
+import type { Tweet, AttachmentFile, TweetWithUser } from '@lib/types/tweet';
 import type { FilesWithId, ImagesPreview, ImageData } from '@lib/types/file';
 import type { PollData } from './poll-input';
 
@@ -47,6 +47,7 @@ type InputProps = {
   modal?: boolean;
   reply?: boolean;
   parent?: { id: string; username: string };
+  quotedTweet?: TweetWithUser;
   disabled?: boolean;
   children?: ReactNode;
   replyModal?: boolean;
@@ -62,6 +63,7 @@ export function Input({
   modal,
   reply,
   parent,
+  quotedTweet,
   disabled,
   children,
   replyModal,
@@ -216,6 +218,29 @@ export function Input({
       return;
     }
 
+    const rateKey = `villa_post_timestamps_${user?.id ?? 'anon'}`;
+    const oneHourAgo = Date.now() - 60 * 60 * 1000;
+    let recentPostTimes: number[] = [];
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(rateKey);
+        const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+        recentPostTimes = Array.isArray(parsed)
+          ? parsed.filter((t): t is number => typeof t === 'number' && t > oneHourAgo)
+          : [];
+      } catch {
+        recentPostTimes = [];
+      }
+      if (recentPostTimes.length >= trust.maxPostsPerHour) {
+        toast.error(
+          trust.tier === 'probation'
+            ? `New accounts on 7-day probation are limited to ${trust.maxPostsPerHour} posts per hour. Verify with Yoti in Settings to unlock immediately.`
+            : `You have reached the hourly limit of ${trust.maxPostsPerHour} posts.`
+        );
+        return;
+      }
+    }
+
     const ageState = loadAgeSafetyState();
     const detected = classifyAgeSafety(
       { text: inputValue, attachments: attachedFiles, contentRating },
@@ -251,6 +276,18 @@ export function Input({
         ? await uploadAttachments(userId, selectedAttachmentFiles)
         : attachedFiles;
 
+      const cleanPollOptions = (poll?.options ?? [])
+        .map((o) => o.trim())
+        .filter(Boolean);
+      const validPoll =
+        cleanPollOptions.length >= 2
+          ? {
+              options: cleanPollOptions,
+              durationHours: poll?.duration ?? 24
+            }
+          : null;
+      const cleanLocation = location.trim() || null;
+
       const tweetData: WithFieldValue<Omit<Tweet, 'id'>> = {
         text: inputValue.trim() || null,
         parent: isReplying && parent ? parent : null,
@@ -258,6 +295,9 @@ export function Input({
         ...(uploadedAttachments.length
           ? { attachments: uploadedAttachments }
           : {}),
+        ...(validPoll ? { poll: validPoll } : {}),
+        ...(cleanLocation ? { location: cleanLocation } : {}),
+        ...(quotedTweet ? { quotedTweetId: quotedTweet.id } : {}),
         ...(contentRating !== 'general' ? { contentRating } : {}),
         userLikes: [],
         createdBy: userId,
@@ -287,6 +327,17 @@ export function Input({
         // Firestore unavailable or rules blocked; keep local timeline responsive
       }
 
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(
+            rateKey,
+            JSON.stringify([...recentPostTimes, Date.now()])
+          );
+        } catch {
+          /* ignore quota */
+        }
+      }
+
       if (typeof window !== 'undefined' && user) {
         window.dispatchEvent(
           new CustomEvent('villa-local-post', {
@@ -298,6 +349,9 @@ export function Input({
               attachments: uploadedAttachments.length
                 ? uploadedAttachments
                 : null,
+              poll: validPoll,
+              location: cleanLocation,
+              quotedTweetId: quotedTweet?.id ?? null,
               userLikes: [],
               createdBy: userId,
               createdAt: Timestamp.now(),
@@ -554,6 +608,21 @@ export function Input({
                     </button>
                   </span>
                 ))}
+              </div>
+            )}
+            {quotedTweet && (
+              <div className='my-2 rounded-2xl border border-light-border bg-main-background/60 p-3 text-xs dark:border-dark-border'>
+                <div className='flex items-center gap-1.5 font-bold'>
+                  <span>{quotedTweet.user.name}</span>
+                  <span className='font-normal text-light-secondary dark:text-dark-secondary'>
+                    @{quotedTweet.user.username}
+                  </span>
+                </div>
+                {quotedTweet.text && (
+                  <p className='mt-1 line-clamp-3 text-light-primary dark:text-dark-primary'>
+                    {quotedTweet.text}
+                  </p>
+                )}
               </div>
             )}
           </InputForm>

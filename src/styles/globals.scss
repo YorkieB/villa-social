@@ -99,6 +99,33 @@
   ::-webkit-scrollbar-thumb {
     @apply rounded-full bg-dark-border;
   }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ── Accessibility: Reduced motion & High contrast ── */
+  html.villa-reduce-motion *,
+  html.villa-reduce-motion *::before,
+  html.villa-reduce-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  html.villa-high-contrast {
+    --light-primary: 12 10 9;
+    --light-secondary-text: 55 48 42;
+    --light-border-color: 140 130 118;
+    --dark-primary: 250 250 248;
+    --dark-secondary-text: 190 188 184;
+    --dark-border-color: 110 108 104;
+  }
 }
 
 @layer components {

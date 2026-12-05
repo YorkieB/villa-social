@@ -22,5 +22,5 @@
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "functions"]
+  "exclude": ["node_modules", "functions", "vite.config.ts", "cloudflare.config.ts"]
 }

@@ -14,11 +14,15 @@ const EmojiPickerLib = dynamic(() => import('emoji-picker-react'), {
 type EmojiPickerProps = {
   onEmojiClick: (emoji: string) => void;
   onClose: () => void;
+  placement?: 'bottom' | 'top';
+  inline?: boolean;
 };
 
 export function EmojiPicker({
   onEmojiClick,
-  onClose
+  onClose,
+  placement = 'bottom',
+  inline = false
 }: EmojiPickerProps): JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -40,7 +44,13 @@ export function EmojiPicker({
   return (
     <div
       ref={ref}
-      className='absolute top-10 left-0 z-50 rounded-2xl border border-light-border bg-main-sidebar-background shadow-xl dark:border-dark-border'
+      className={
+        inline
+          ? 'rounded-2xl border border-light-border bg-main-sidebar-background shadow-2xl dark:border-dark-border'
+          : `absolute left-0 z-50 rounded-2xl border border-light-border bg-main-sidebar-background shadow-xl dark:border-dark-border ${
+              placement === 'top' ? 'bottom-10' : 'top-10'
+            }`
+      }
     >
       <EmojiPickerLib
         onEmojiClick={handleEmojiClick}

@@ -28,25 +28,25 @@ export default function UserTweets(): JSX.Element {
     }
   );
 
-  const { data: ownerTweets, loading: ownerLoading } = useCollection(
-    query(
-      tweetsCollection,
-      where('createdBy', '==', id),
-      where('parent', '==', null)
-    ),
+  const { data: rawOwnerTweets, loading: ownerLoading } = useCollection(
+    query(tweetsCollection, where('createdBy', '==', id)),
     { includeUser: true, allowNull: true }
   );
 
-  const { data: peopleTweets, loading: peopleLoading } = useCollection(
-    query(
-      tweetsCollection,
-      where('createdBy', '!=', id),
-      where('userRetweets', 'array-contains', id)
-    ),
+  const { data: rawPeopleTweets, loading: peopleLoading } = useCollection(
+    query(tweetsCollection, where('userRetweets', 'array-contains', id)),
     { includeUser: true, allowNull: true }
   );
 
-  const mergedTweets = mergeData(true, ownerTweets, peopleTweets);
+  const ownerTweets = rawOwnerTweets?.filter((t) => t.parent === null) ?? null;
+  const peopleTweets =
+    rawPeopleTweets?.filter((t) => t.createdBy !== id) ?? null;
+
+  const mergedTweets = mergeData(
+    true,
+    ownerTweets?.length ? ownerTweets : null,
+    peopleTweets?.length ? peopleTweets : null
+  );
 
   return (
     <section>
@@ -54,17 +54,21 @@ export default function UserTweets(): JSX.Element {
         <Loading className='mt-5' />
       ) : !mergedTweets ? (
         <StatsEmpty
-          title={`@${username as string} hasn't posted`}
-          description='When they do, their posts will show up here.'
+          title={`Nothing shared by @${username as string} yet`}
+          description={`New updates, stories, and conversations from @${
+            username as string
+          } will appear here.`}
         />
       ) : (
         <AnimatePresence mode='popLayout'>
           {pinnedData && (
             <Tweet pinned {...pinnedData} key={`pinned-${pinnedData.id}`} />
           )}
-          {mergedTweets.map((tweet) => (
-            <Tweet {...tweet} profile={user} key={tweet.id} />
-          ))}
+          {mergedTweets
+            .filter((tweet) => tweet.id !== pinnedData?.id)
+            .map((tweet) => (
+              <Tweet {...tweet} profile={user} key={tweet.id} />
+            ))}
         </AnimatePresence>
       )}
     </section>

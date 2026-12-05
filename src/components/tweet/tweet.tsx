@@ -1,10 +1,15 @@
 import { forwardRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { AnimatePresence, motion } from 'framer-motion';
+import { doc } from 'firebase/firestore';
 import cn from 'clsx';
 import { useAuth } from '@lib/context/auth-context';
 import { useModal } from '@lib/hooks/useModal';
+import { useDocument } from '@lib/hooks/useDocument';
+import { tweetsCollection } from '@lib/firebase/collections';
 import { delayScroll } from '@lib/utils';
+import { formatDate } from '@lib/date';
 import { analyzePostSafety } from '@lib/safety/scam-detector';
 import {
   canViewerSeePost,
@@ -13,6 +18,7 @@ import {
 } from '@lib/safety/age-safety';
 import { Modal } from '@components/modal/modal';
 import { TweetReplyModal } from '@components/modal/tweet-reply-modal';
+import { Input } from '@components/input/input';
 import { ImagePreview } from '@components/input/image-preview';
 import { UserAvatar } from '@components/user/user-avatar';
 import { HeroIcon } from '@components/ui/hero-icon';
@@ -57,6 +63,10 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
     modal,
     images,
     attachments,
+    poll,
+    article,
+    location,
+    quotedTweetId,
     contentRating,
     parent,
     pinned,
@@ -74,9 +84,25 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
   const { id: ownerId, name, username, verified, photoURL } = tweetUserData;
 
   const { user } = useAuth();
+  const router = useRouter();
 
   const { open, openModal, closeModal } = useModal();
+  const {
+    open: quoteOpen,
+    openModal: openQuoteModal,
+    closeModal: closeQuoteModal
+  } = useModal();
   const [revealShielded, setRevealShielded] = useState(false);
+  const [selectedPollIdx, setSelectedPollIdx] = useState<number | null>(null);
+
+  const { data: quotedPost } = useDocument(
+    doc(tweetsCollection, quotedTweetId || 'null'),
+    {
+      includeUser: true,
+      allowNull: true,
+      disabled: !quotedTweetId || modal
+    }
+  );
 
   const safety = analyzePostSafety({ text, attachments }, tweetUserData);
   const ageState = loadAgeSafetyState();
@@ -134,19 +160,35 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
       >
         <TweetReplyModal tweet={tweet} closeModal={closeModal} />
       </Modal>
-      <Link href={tweetLink} scroll={!reply}>
-        <a
-          className={cn(
-            `accent-tab relative flex flex-col gap-y-3 outline-none
-             px-4 py-4 transition-all duration-200
-             hover:bg-main-accent/[0.04] dark:hover:bg-main-accent/[0.04]`,
-            parentTweet
-              ? 'mt-0.5 pt-2.5 pb-0'
-              : 'border-b border-light-border dark:border-dark-border'
-          )}
-          draggable={false}
-          onClick={delayScroll(200)}
-        >
+      <Modal
+        className='flex items-start justify-center'
+        modalClassName='bg-main-sidebar-background rounded-2xl max-w-xl w-full my-8 overflow-visible border border-light-border dark:border-dark-border'
+        open={quoteOpen}
+        closeModal={closeQuoteModal}
+      >
+        <Input modal quotedTweet={tweet} closeModal={closeQuoteModal} />
+      </Modal>
+      <div
+        className={cn(
+          `accent-tab relative flex cursor-pointer flex-col gap-y-3 outline-none
+           px-4 py-4 transition-all duration-200
+           hover:bg-main-accent/[0.04] dark:hover:bg-main-accent/[0.04]`,
+          parentTweet
+            ? 'mt-0.5 pt-2.5 pb-0'
+            : 'border-b border-light-border dark:border-dark-border'
+        )}
+        onClick={(e) => {
+          const target = e.target as HTMLElement | null;
+          if (target?.closest('a, button, input, textarea, [role="button"], [role="dialog"]')) {
+            return;
+          }
+          if (typeof window !== 'undefined' && window.getSelection()?.toString()) {
+            return;
+          }
+          delayScroll(200)();
+          void router.push(tweetLink, undefined, { scroll: !reply });
+        }}
+      >
           <div className='grid grid-cols-[auto,1fr] gap-x-3 gap-y-1'>
             {algorithmReason && !modal && (
               <div className='col-span-2 mb-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-light-secondary dark:text-dark-secondary'>
@@ -178,7 +220,6 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                   src={photoURL}
                   alt={name}
                   username={username}
-                  noLink
                   shape='square'
                 />
               </UserTooltip>
@@ -368,6 +409,123 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                     })}
                   </div>
                 )}
+                {poll && poll.options.length >= 2 && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className='my-2 flex flex-col gap-2 rounded-2xl border border-light-border bg-main-background/60 p-3 dark:border-dark-border'
+                  >
+                    {poll.options.map((opt, idx) => {
+                      const isPicked = selectedPollIdx === idx;
+                      const pct =
+                        selectedPollIdx === null ? 0 : isPicked ? 100 : 0;
+                      return (
+                        <button
+                          key={`${tweetId}-poll-${idx}`}
+                          type='button'
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setSelectedPollIdx(idx);
+                          }}
+                          className={`relative flex items-center justify-between overflow-hidden rounded-xl border px-3 py-2 text-left text-xs font-bold transition ${
+                            isPicked
+                              ? 'border-main-accent text-main-accent'
+                              : 'border-light-border hover:border-main-accent/50 dark:border-dark-border'
+                          }`}
+                        >
+                          {selectedPollIdx !== null && (
+                            <span
+                              className='absolute inset-y-0 left-0 bg-main-accent/15 transition-all'
+                              style={{ width: `${pct}%` }}
+                            />
+                          )}
+                          <span className='relative z-10'>
+                            {isPicked ? `✓ ${opt}` : opt}
+                          </span>
+                          {selectedPollIdx !== null && (
+                            <span className='relative z-10 text-[11px] text-light-secondary dark:text-dark-secondary'>
+                              {pct}%
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                    <span className='text-[11px] text-light-secondary dark:text-dark-secondary'>
+                      {selectedPollIdx !== null ? '1 vote · ' : ''}
+                      {poll.durationHours >= 24
+                        ? `${Math.round(poll.durationHours / 24)}d poll`
+                        : `${poll.durationHours}h poll`}
+                    </span>
+                  </div>
+                )}
+                {article && (
+                  <div
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void router.push(`/articles?id=${article.id}`);
+                    }}
+                    className='my-2 cursor-pointer overflow-hidden rounded-2xl border border-light-border bg-main-background/70 transition hover:border-main-accent dark:border-dark-border'
+                  >
+                    {article.coverImage && (
+                      <img
+                        src={article.coverImage}
+                        alt={article.title}
+                        className='max-h-48 w-full object-cover'
+                      />
+                    )}
+                    <div className='p-3.5'>
+                      <div className='flex flex-wrap items-center gap-2 text-[11px]'>
+                        <span className='rounded-full bg-main-accent/15 px-2.5 py-0.5 font-bold text-main-accent'>
+                          Article · {article.tag}
+                        </span>
+                        <span className='text-light-secondary dark:text-dark-secondary'>
+                          {article.readTimeMinutes} min read
+                        </span>
+                      </div>
+                      <h3 className='mt-1.5 text-sm font-extrabold text-light-primary dark:text-dark-primary'>
+                        {article.title}
+                      </h3>
+                      {article.subtitle && (
+                        <p className='mt-1 line-clamp-2 text-xs text-light-secondary dark:text-dark-secondary'>
+                          {article.subtitle}
+                        </p>
+                      )}
+                      <span className='mt-2 inline-block text-xs font-bold text-main-accent'>
+                        Read article →
+                      </span>
+                    </div>
+                  </div>
+                )}
+                {location && (
+                  <div className='my-1 inline-flex w-fit items-center gap-1 text-xs font-semibold text-main-accent'>
+                    <HeroIcon className='h-3.5 w-3.5' iconName='MapPinIcon' />
+                    <span>{location}</span>
+                  </div>
+                )}
+                {quotedPost && (
+                  <div
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void router.push(`/tweet/${quotedPost.id}`);
+                    }}
+                    className='my-2 cursor-pointer rounded-2xl border border-light-border bg-main-background/60 p-3 text-xs transition hover:border-main-accent/50 dark:border-dark-border'
+                  >
+                    <div className='flex items-center gap-1.5 font-bold'>
+                      <span>{quotedPost.user.name}</span>
+                      <span className='font-normal text-light-secondary dark:text-dark-secondary'>
+                        @{quotedPost.user.username}
+                      </span>
+                      <span className='font-normal text-light-secondary dark:text-dark-secondary'>
+                        · {formatDate(quotedPost.createdAt, 'tweet')}
+                      </span>
+                    </div>
+                    {quotedPost.text && (
+                      <p className='mt-1 whitespace-pre-line text-light-primary dark:text-dark-primary'>
+                        {quotedPost.text}
+                      </p>
+                    )}
+                  </div>
+                )}
                 {!modal && (
                   <TweetStats
                     reply={reply}
@@ -378,13 +536,13 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                     userReplies={userReplies}
                     userRetweets={userRetweets}
                     openModal={openModal}
+                    openQuoteModal={openQuoteModal}
                   />
                 )}
               </div>
             </div>
           </div>
-        </a>
-      </Link>
+      </div>
     </motion.article>
   );
 });

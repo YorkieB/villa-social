@@ -299,10 +299,16 @@ export function TweetActions({
 
     await Promise.all([
       removeTweet(tweetId),
-      manageTotalTweets('decrement', ownerId),
-      hasImages && manageTotalPhotos('decrement', createdBy),
-      parentId && manageReply('decrement', parentId)
+      manageTotalTweets('decrement', ownerId).catch(() => undefined),
+      hasImages && manageTotalPhotos('decrement', createdBy).catch(() => undefined),
+      parentId && manageReply('decrement', parentId).catch(() => undefined)
     ]);
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('villa-local-post-deleted', { detail: { id: tweetId } })
+      );
+    }
 
     toast.success(
       `${isInAdminControl ? `@${username}'s` : 'Your'} post was deleted`
@@ -517,6 +523,7 @@ export function TweetActions({
           <>
             <Popover.Button
               as={Button}
+              aria-label='Post options'
               className={cn(
                 `main-tab group group absolute top-2 right-2 p-2 
                  hover:bg-main-accent/10 focus-visible:bg-main-accent/10

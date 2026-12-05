@@ -4,6 +4,8 @@ import type { User } from './user';
 export type Conversation = {
   id: string;
   participants: string[]; // UIDs
+  isGroup?: boolean;
+  groupName?: string;
   lastMessage: string | null;
   lastMessageAt: Timestamp | null;
   lastMessageBy: string | null;

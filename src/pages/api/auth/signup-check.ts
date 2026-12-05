@@ -3,15 +3,16 @@ import {
   validateSignupEmail,
   validateSignupIdentity
 } from '@lib/safety/signup-guard';
+import { validateInviteCode } from '@lib/firebase/invites';
 
 const ipAttempts = new Map<string, { count: number; resetAt: number }>();
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 
-export default function handler(
+export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
-): void {
+): Promise<void> {
   if (req.method !== 'POST') {
     res.status(405).json({ ok: false, reason: 'Method not allowed' });
     return;
@@ -45,17 +46,32 @@ export default function handler(
     inviteCode?: string;
   };
 
-  if (process.env.VILLA_INVITE_ONLY === 'true') {
-    const validCodes = (process.env.VILLA_INVITE_CODES ?? 'VILLA-MUSIC-2026')
-      .split(',')
-      .map((c) => c.trim().toUpperCase())
-      .filter(Boolean);
-    if (!validCodes.includes(inviteCode.trim().toUpperCase())) {
+  const normalizedCode = inviteCode.trim().toUpperCase();
+  const envCodes = (process.env.VILLA_INVITE_CODES ?? '')
+    .split(',')
+    .map((c) => c.trim().toUpperCase())
+    .filter(Boolean);
+
+  if (process.env.VILLA_INVITE_ONLY === 'true' || normalizedCode.length > 0) {
+    if (!normalizedCode) {
       res.status(403).json({
         ok: false,
         reason: 'A valid Villa Social invite code is required.'
       });
       return;
+    }
+
+    if (!envCodes.includes(normalizedCode)) {
+      const firestoreCheck = await validateInviteCode(normalizedCode);
+      if (!firestoreCheck.ok) {
+        res.status(403).json({
+          ok: false,
+          reason:
+            firestoreCheck.reason ??
+            'A valid Villa Social invite code is required.'
+        });
+        return;
+      }
     }
   }
 
@@ -68,7 +84,15 @@ export default function handler(
   }
 
   if (name || username) {
-    const idCheck = validateSignupIdentity(name, username);
+    const handleToCheck =
+      username.trim() ||
+      name
+        .trim()
+        .replace(/[^a-zA-Z0-9_]/g, '')
+        .slice(0, 14)
+        .padEnd(3, '0') ||
+      'member123';
+    const idCheck = validateSignupIdentity(name || handleToCheck, handleToCheck);
     if (!idCheck.ok) {
       res.status(400).json(idCheck);
       return;

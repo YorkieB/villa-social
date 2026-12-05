@@ -41,6 +41,7 @@ export function SidebarProfile(): JSX.Element {
         {({ open }): JSX.Element => (
           <>
             <Menu.Button
+              aria-label={`Account menu for ${name}`}
               className={cn(
                 `custom-button main-tab dark-bg-tab flex w-full items-center 
                  justify-between hover:bg-light-primary/10 active:bg-light-primary/20
@@ -49,9 +50,14 @@ export function SidebarProfile(): JSX.Element {
               )}
             >
               <div className='flex gap-3 truncate'>
-                <UserAvatar src={photoURL} alt={name} size={40} />
+                <UserAvatar src={photoURL} alt={name} size={40} noLink />
                 <div className='hidden truncate text-start leading-5 xl:block'>
-                  <UserName name={name} className='start' verified={verified} />
+                  <UserName
+                    name={name}
+                    className='start'
+                    verified={verified}
+                    disableLink
+                  />
                   <UserUsername username={username} disableLink />
                 </div>
               </div>

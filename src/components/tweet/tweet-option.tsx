@@ -30,6 +30,7 @@ export function TweetOption({
 }: TweetOption): JSX.Element {
   return (
     <button
+      aria-label={stats ? `${tip} (${stats})` : tip}
       className={cn(
         `group flex items-center gap-1.5 p-0 transition-none
          disabled:cursor-not-allowed inner:transition inner:duration-200`,

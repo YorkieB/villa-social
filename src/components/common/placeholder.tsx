@@ -6,7 +6,7 @@ export function Placeholder(): JSX.Element {
     <main className='flex min-h-screen items-center justify-center'>
       <SEO
         title='Villa Social'
-        description='Your place in the music. Join Villa Social by KM Music Group.'
+        description='Share, connect, and belong. Join Villa Social by K M Records.'
         image='/home.png'
       />
       <i>

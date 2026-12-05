@@ -1,3 +1,4 @@
+import { auth } from '@lib/firebase/app';
 import type { ContentRating, TweetWithUser } from '../types/tweet';
 import type { User } from '../types/user';
 
@@ -24,6 +25,10 @@ export const DEFAULT_AGE_SAFETY_STATE: AgeSafetyState = {
 };
 
 const AGE_SAFETY_STORAGE_KEY = 'villa_social_age_safety_v1';
+const getAgeKey = (): string => {
+  const uid = auth.currentUser?.uid;
+  return uid ? `${AGE_SAFETY_STORAGE_KEY}_${uid}` : AGE_SAFETY_STORAGE_KEY;
+};
 
 const MATURE_18_PATTERNS = [
   /\b(nsfw|18\+|onlyfans|porn|xxx|nude|nudes|escort)\b/i,
@@ -108,7 +113,7 @@ export function calculateAgeFromDob(
 export function loadAgeSafetyState(): AgeSafetyState {
   if (typeof window === 'undefined') return DEFAULT_AGE_SAFETY_STATE;
   try {
-    const raw = localStorage.getItem(AGE_SAFETY_STORAGE_KEY);
+    const raw = localStorage.getItem(getAgeKey());
     if (!raw) return DEFAULT_AGE_SAFETY_STATE;
     const parsed = JSON.parse(raw) as Partial<AgeSafetyState>;
     return {
@@ -133,7 +138,7 @@ export function loadAgeSafetyState(): AgeSafetyState {
 export function saveAgeSafetyState(state: AgeSafetyState): AgeSafetyState {
   if (typeof window !== 'undefined') {
     try {
-      localStorage.setItem(AGE_SAFETY_STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(getAgeKey(), JSON.stringify(state));
       window.dispatchEvent(new Event('villa-age-safety-updated'));
     } catch {
       // ignore storage errors

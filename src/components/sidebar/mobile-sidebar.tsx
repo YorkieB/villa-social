@@ -17,12 +17,13 @@ const variant: Variants = {
   exit: { x: '-100%', opacity: 0.8, transition: { duration: 0.4 } }
 };
 
-export function MobileSidebar(): JSX.Element {
+export function MobileSidebar(): JSX.Element | null {
   const { user } = useAuth();
-
-  const { photoURL, name } = user as User;
-
   const { open, openModal, closeModal } = useModal();
+
+  if (!user) return null;
+
+  const { photoURL, name } = user;
 
   return (
     <>

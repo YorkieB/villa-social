@@ -22,7 +22,8 @@ export function UserHomeLayout({ children }: LayoutProps): JSX.Element {
   const { user: userData, loading } = useUser();
 
   const {
-    query: { id }
+    query: { id },
+    push
   } = useRouter();
 
   const coverData = userData?.coverPhotoURL
@@ -40,7 +41,9 @@ export function UserHomeLayout({ children }: LayoutProps): JSX.Element {
   return (
     <>
       {userData && (
-        <SEO title={`${`${userData.name} (@${userData.username})`} / Villa`} />
+        <SEO
+          title={`${`${userData.name} (@${userData.username})`} / Villa Social`}
+        />
       )}
       <motion.section {...variants} exit={undefined}>
         {loading ? (
@@ -73,7 +76,11 @@ export function UserHomeLayout({ children }: LayoutProps): JSX.Element {
                   <div className='flex gap-2 self-start'>
                     <UserShare username={userData.username} />
                     <Button
-                      className='dark-bg-tab group relative cursor-not-allowed border border-light-line-reply p-2
+                      aria-label='Message'
+                      onClick={() =>
+                        void push(`/messages?to=${userData.username}`)
+                      }
+                      className='dark-bg-tab group relative border border-light-line-reply p-2
                                  hover:bg-light-primary/10 active:bg-light-primary/20 dark:border-light-secondary 
                                  dark:hover:bg-dark-primary/10 dark:active:bg-dark-primary/20'
                     >

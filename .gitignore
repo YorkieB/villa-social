@@ -42,3 +42,6 @@ next-env.d.ts
 # Villa Social — env files contain Firebase credentials, managed on server
 .env.development
 .env.production
+/dist/
+.vinext/
+.cloudflare/

@@ -3,12 +3,17 @@ import {
   signInWithPopup,
   GoogleAuthProvider,
   onAuthStateChanged,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  updateProfile,
   signOut as signOutFirebase
 } from 'firebase/auth';
 import {
   doc,
   getDoc,
   setDoc,
+  updateDoc,
   onSnapshot,
   serverTimestamp,
   Timestamp
@@ -37,6 +42,13 @@ type AuthContext = {
   userBookmarks: Bookmark[] | null;
   signOut: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  signUpWithEmail: (
+    email: string,
+    password: string,
+    name?: string
+  ) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
 };
 
 export const AuthContext = createContext<AuthContext | null>(null);
@@ -84,7 +96,9 @@ export function AuthContextProvider({
   useEffect(() => {
     if (IS_DEMO_MODE) return;
     const manageUser = async (authUser: AuthUser): Promise<void> => {
-      const { uid, displayName, photoURL } = authUser;
+      const { uid, displayName, email, photoURL } = authUser;
+      const fallbackName =
+        displayName?.trim() || email?.split('@')[0] || 'Villa Member';
 
       const userSnapshot = await getDoc(doc(usersCollection, uid));
 
@@ -93,7 +107,7 @@ export function AuthContextProvider({
         let randomUsername = '';
 
         while (!available) {
-          const rawName = (displayName ?? 'member')
+          const rawName = fallbackName
             .replace(/[^a-zA-Z0-9]/g, '')
             .toLowerCase();
           const normalizeName = rawName.length >= 3 ? rawName.slice(0, 14) : 'member';
@@ -110,7 +124,7 @@ export function AuthContextProvider({
         const userData: WithFieldValue<User> = {
           id: uid,
           bio: null,
-          name: (displayName ?? 'Villa Member').slice(0, 40),
+          name: fallbackName.slice(0, 40),
           theme: 'light',
           accent: 'yellow',
           website: null,
@@ -123,6 +137,7 @@ export function AuthContextProvider({
           identityProvider: 'none',
           ageGroup: 'unspecified',
           ageVerified: false,
+          onboardingCompleted: false,
           following: [],
           followers: [],
           createdAt: serverTimestamp(),
@@ -202,6 +217,48 @@ export function AuthContextProvider({
       await signInWithPopup(auth, provider);
     } catch (error) {
       setError(error as Error);
+      throw error;
+    }
+  };
+
+  const signInWithEmail = async (
+    email: string,
+    password: string
+  ): Promise<void> => {
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+    } catch (error) {
+      setError(error as Error);
+      throw error;
+    }
+  };
+
+  const signUpWithEmail = async (
+    email: string,
+    password: string,
+    name?: string
+  ): Promise<void> => {
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      const trimmedName = name?.trim().slice(0, 40);
+      if (trimmedName) {
+        await updateProfile(cred.user, { displayName: trimmedName });
+        await updateDoc(doc(usersCollection, cred.user.uid), {
+          name: trimmedName
+        }).catch(() => undefined);
+      }
+    } catch (error) {
+      setError(error as Error);
+      throw error;
+    }
+  };
+
+  const resetPassword = async (email: string): Promise<void> => {
+    try {
+      await sendPasswordResetEmail(auth, email);
+    } catch (error) {
+      setError(error as Error);
+      throw error;
     }
   };
 
@@ -228,7 +285,10 @@ export function AuthContextProvider({
     randomSeed,
     userBookmarks,
     signOut,
-    signInWithGoogle
+    signInWithGoogle,
+    signInWithEmail,
+    signUpWithEmail,
+    resetPassword
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

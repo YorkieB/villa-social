@@ -69,6 +69,8 @@ service cloud.firestore {
                      && request.resource.data.sentBy == request.auth.uid;
         allow update: if request.auth != null
                      && request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participants;
+        allow delete: if request.auth != null
+                     && resource.data.sentBy == request.auth.uid;
       }
     }
   }

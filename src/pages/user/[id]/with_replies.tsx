@@ -1,8 +1,9 @@
 import { AnimatePresence } from 'framer-motion';
-import { doc, query, where, orderBy } from 'firebase/firestore';
+import { doc, query, where } from 'firebase/firestore';
 import { useCollection } from '@lib/hooks/useCollection';
 import { useDocument } from '@lib/hooks/useDocument';
 import { tweetsCollection } from '@lib/firebase/collections';
+import { mergeData } from '@lib/merge';
 import { useUser } from '@lib/context/user-context';
 import { UserLayout, ProtectedLayout } from '@components/layout/common-layout';
 import { MainLayout } from '@components/layout/main-layout';
@@ -29,14 +30,12 @@ export default function UserWithReplies(): JSX.Element {
     }
   );
 
-  const { data, loading } = useCollection(
-    query(
-      tweetsCollection,
-      where('createdBy', '==', id),
-      orderBy('createdAt', 'desc')
-    ),
+  const { data: rawData, loading } = useCollection(
+    query(tweetsCollection, where('createdBy', '==', id)),
     { includeUser: true, allowNull: true }
   );
+
+  const data = mergeData(true, rawData);
 
   return (
     <section>
@@ -49,8 +48,10 @@ export default function UserWithReplies(): JSX.Element {
         <Loading className='mt-5' />
       ) : !data ? (
         <StatsEmpty
-          title={`@${username as string} hasn't posted`}
-          description='When they do, their posts will show up here.'
+          title={`Nothing shared by @${username as string} yet`}
+          description={`New updates, stories, and conversations from @${
+            username as string
+          } will appear here.`}
         />
       ) : (
         <AnimatePresence mode='popLayout'>

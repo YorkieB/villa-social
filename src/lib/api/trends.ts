@@ -38,7 +38,11 @@ export function useTrends(
 ): UseTrendsReturn | FilteredUseTrendsReturn {
   const { data, error } = useSWR<SuccessResponse, Error>(
     `/api/trends/place/${id}${limit ? `?limit=${limit}` : ''}`,
-    config
+    {
+      revalidateOnFocus: false,
+      dedupingInterval: 60000,
+      ...config
+    }
   );
 
   if (data && 'errors' in data)

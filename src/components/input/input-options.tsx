@@ -74,6 +74,8 @@ export function InputOptions({
   const [showEmoji, setShowEmoji] = useState(false);
   const [showGif, setShowGif] = useState(false);
   const [showPoll, setShowPoll] = useState(false);
+  const [showLocationInput, setShowLocationInput] = useState(false);
+  const [locationDraft, setLocationDraft] = useState('');
   const [showDrafts, setShowDrafts] = useState(false);
 
   const handleMediaClick = (): void => inputFileRef.current?.click();
@@ -180,7 +182,7 @@ export function InputOptions({
         </div>
       )}
 
-      <div className='flex items-center justify-between gap-2'>
+      <div className='flex flex-wrap items-center justify-between gap-2'>
         <div className='relative flex items-center gap-0.5 text-main-accent xs:[&>button:nth-child(n+6)]:hidden md:[&>button]:!flex [&>button:nth-child(n+4)]:hidden'>
           <input
             className='hidden'
@@ -201,6 +203,7 @@ export function InputOptions({
 
           {/* Media */}
           <Button
+            aria-label='Add media'
             className='accent-tab accent-bg-tab group relative rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
             onClick={handleMediaClick}
             type='button'
@@ -212,6 +215,7 @@ export function InputOptions({
           {/* Attach File */}
           {handleFileUpload && (
             <Button
+              aria-label='Attach file'
               className='accent-tab accent-bg-tab group relative rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
               onClick={() => attachFileRef.current?.click()}
               type='button'
@@ -224,6 +228,7 @@ export function InputOptions({
           {/* GIF */}
           <div className='relative flex items-center'>
             <Button
+              aria-label='Add GIF'
               className='accent-tab accent-bg-tab group relative flex h-9 w-9 items-center justify-center rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
               onClick={() => {
                 setShowGif((v) => !v);
@@ -245,6 +250,7 @@ export function InputOptions({
           {/* Poll — hidden in reply mode */}
           {!reply && (
             <Button
+              aria-label='Add poll'
               className='accent-tab accent-bg-tab group relative rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
               onClick={() => setShowPoll((v) => !v)}
               type='button'
@@ -257,6 +263,7 @@ export function InputOptions({
           {/* Emoji */}
           <div className='relative flex items-center'>
             <Button
+              aria-label='Add emoji'
               className='accent-tab accent-bg-tab group relative flex h-9 w-9 items-center justify-center rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
               onClick={() => {
                 setShowEmoji((v) => !v);
@@ -278,6 +285,7 @@ export function InputOptions({
           {/* Schedule — hidden in reply mode */}
           {!reply && (
             <Button
+              aria-label='Schedule post'
               className='accent-tab accent-bg-tab group relative rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
               onClick={() => onScheduleChange?.(scheduledAt ? '' : minDateTime)}
               type='button'
@@ -288,17 +296,77 @@ export function InputOptions({
           )}
 
           {/* Location */}
-          <Button
-            className='accent-tab accent-bg-tab group relative flex h-9 w-9 items-center justify-center rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
-            onClick={handleLocation}
-            type='button'
-          >
-            <HeroIcon className='h-5 w-5' iconName='MapPinIcon' />
-            <ToolTip tip='Location' modal={modal} />
-          </Button>
+          <div className='relative flex items-center'>
+            <Button
+              aria-label='Add location'
+              className='accent-tab accent-bg-tab group relative flex h-9 w-9 items-center justify-center rounded-full p-2 hover:bg-main-accent/10 active:bg-main-accent/20'
+              onClick={() => {
+                setLocationDraft(location || '');
+                setShowLocationInput((v) => !v);
+              }}
+              type='button'
+            >
+              <HeroIcon className='h-5 w-5' iconName='MapPinIcon' />
+              <ToolTip tip='Location' modal={modal} />
+            </Button>
+            {showLocationInput && (
+              <div
+                role='dialog'
+                aria-label='Add location'
+                className='absolute bottom-full left-0 z-50 mb-2 flex w-64 flex-col gap-2 rounded-2xl border border-light-border bg-main-sidebar-background p-3 text-light-primary shadow-xl dark:border-dark-border dark:text-dark-primary'
+              >
+                <div className='flex items-center justify-between'>
+                  <span className='text-xs font-extrabold'>Add location</span>
+                  <button
+                    type='button'
+                    onClick={() => setShowLocationInput(false)}
+                    className='text-xs font-bold text-light-secondary hover:text-light-primary'
+                  >
+                    Done
+                  </button>
+                </div>
+                <div className='flex gap-1.5'>
+                  <input
+                    type='text'
+                    value={locationDraft}
+                    onChange={(e) => setLocationDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        onLocationChange?.(locationDraft.trim());
+                        setShowLocationInput(false);
+                      }
+                    }}
+                    placeholder='e.g. London, UK'
+                    className='min-w-0 flex-1 rounded-lg border border-light-border bg-main-background px-2.5 py-1 text-xs outline-none focus:border-main-accent dark:border-dark-border'
+                  />
+                  <button
+                    type='button'
+                    onClick={() => {
+                      onLocationChange?.(locationDraft.trim());
+                      setShowLocationInput(false);
+                    }}
+                    className='rounded-lg bg-main-accent px-2.5 py-1 text-xs font-bold text-white'
+                  >
+                    Set
+                  </button>
+                </div>
+                <button
+                  type='button'
+                  onClick={() => {
+                    handleLocation();
+                    setShowLocationInput(false);
+                  }}
+                  className='self-start text-[11px] font-semibold text-main-accent hover:underline'
+                >
+                  Use current device location
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className='flex shrink-0 items-center gap-2'>
+        <div className='ml-auto flex shrink-0 items-center gap-2'>
           {inputLength > 0 && (
             <motion.div
               className='flex items-center gap-2'
@@ -338,7 +406,15 @@ export function InputOptions({
                 Drafts{drafts.length > 0 ? ` (${drafts.length})` : ''}
               </button>
               {showDrafts && (
-                <div className='absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl border border-light-border bg-main-sidebar-background p-3 shadow-xl dark:border-dark-border'>
+                <div
+                  role='dialog'
+                  aria-label='Post Drafts'
+                  tabIndex={-1}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setShowDrafts(false);
+                  }}
+                  className='absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl border border-light-border bg-main-sidebar-background p-3 shadow-xl dark:border-dark-border'
+                >
                   <div className='mb-2 flex items-center justify-between'>
                     <span className='text-xs font-extrabold text-light-primary dark:text-dark-primary'>
                       Post Drafts

@@ -27,9 +27,11 @@ export function StatsEmpty({
               alt={imageData.alt}
             />
           )}
-          <div className='flex flex-col gap-2 text-center'>
-            <p className='text-3xl font-extrabold'>{title}</p>
-            <p className='text-light-secondary dark:text-dark-secondary'>
+          <div className='flex flex-col gap-1.5 text-center'>
+            <p className='text-lg font-semibold tracking-tight text-light-primary dark:text-dark-primary'>
+              {title}
+            </p>
+            <p className='text-sm text-light-secondary dark:text-dark-secondary'>
               {description}
             </p>
           </div>

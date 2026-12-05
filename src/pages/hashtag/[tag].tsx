@@ -1,9 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { AnimatePresence } from 'framer-motion';
 import { orderBy } from 'firebase/firestore';
 import { toast } from 'react-hot-toast';
 import { tweetsCollection } from '@lib/firebase/collections';
+import { INITIAL_REELS, loadAllReels } from '@lib/reels-data';
+import type { ReelItem } from '@lib/reels-data';
 import { useCollection } from '@lib/hooks/useCollection';
 import { HomeLayout, ProtectedLayout } from '@components/layout/common-layout';
 import { MainLayout } from '@components/layout/main-layout';
@@ -27,8 +30,10 @@ export default function HashtagPage(): JSX.Element {
   const cleanTag = typeof tag === 'string' ? tag.replace(/^#/, '').trim() : '';
   const [followedTags, setFollowedTags] = useState<string[]>([]);
   const [localPosts, setLocalPosts] = useState<TweetWithUser[]>([]);
+  const [allReels, setAllReels] = useState<ReelItem[]>(INITIAL_REELS);
 
   useEffect(() => {
+    setAllReels(loadAllReels());
     try {
       const raw = localStorage.getItem(FOLLOWED_TAGS_KEY);
       if (raw) setFollowedTags(JSON.parse(raw) as string[]);
@@ -68,6 +73,14 @@ export default function HashtagPage(): JSX.Element {
         return bMs - aMs;
       });
   }, [allPosts, localPosts, cleanTag]);
+
+  const matchingReels = useMemo(() => {
+    if (!cleanTag) return [];
+    const needle = `#${cleanTag.toLowerCase()}`;
+    return allReels.filter((r) =>
+      `${r.caption} ${r.soundTitle}`.toLowerCase().includes(needle)
+    );
+  }, [allReels, cleanTag]);
 
   // Suppress unused orderBy lint warning if needed
   void orderBy;
@@ -124,24 +137,60 @@ export default function HashtagPage(): JSX.Element {
               #{cleanTag}
             </h1>
             <p className='text-xs text-light-secondary dark:text-dark-secondary'>
-              {matchingPosts.length} post{matchingPosts.length === 1 ? '' : 's'}{' '}
-              in Villa Social
+              {matchingReels.length} Reel
+              {matchingReels.length === 1 ? '' : 's'} · {matchingPosts.length}{' '}
+              post{matchingPosts.length === 1 ? '' : 's'} in Villa Social
             </p>
           </div>
         </div>
       </section>
 
+      {matchingReels.length > 0 && (
+        <section className='border-b border-light-border p-4 dark:border-dark-border'>
+          <h2 className='mb-3 text-sm font-extrabold text-light-primary dark:text-dark-primary'>
+            Reels tagged #{cleanTag}
+          </h2>
+          <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
+            {matchingReels.map((reel) => (
+              <Link key={reel.id} href={`/reels#${reel.id}`}>
+                <a className='group relative aspect-[9/16] overflow-hidden rounded-2xl border border-light-border bg-black shadow-sm transition hover:border-main-accent dark:border-dark-border'>
+                  <video
+                    src={reel.videoUrl}
+                    muted
+                    playsInline
+                    preload='metadata'
+                    className='h-full w-full object-cover transition duration-300 group-hover:scale-105'
+                  />
+                  <div className='pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-2.5 text-white'>
+                    <p className='truncate text-xs font-extrabold'>
+                      @{reel.authorHandle}
+                    </p>
+                    <p className='mt-0.5 line-clamp-2 text-[11px] text-white/85'>
+                      {reel.caption}
+                    </p>
+                  </div>
+                </a>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section>
-        {loading && matchingPosts.length === 0 ? (
+        {loading && matchingPosts.length === 0 && matchingReels.length === 0 ? (
           <Loading className='mt-5' />
-        ) : matchingPosts.length === 0 ? (
+        ) : matchingPosts.length === 0 && matchingReels.length === 0 ? (
           <div className='p-10 text-center'>
             <p className='text-sm font-bold text-light-primary dark:text-dark-primary'>
-              No posts with #{cleanTag} yet
+              No posts or Reels with #{cleanTag} yet
             </p>
             <p className='mt-1 text-xs text-light-secondary dark:text-dark-secondary'>
-              Mention #{cleanTag} in any post to start this topic feed.
+              Mention #{cleanTag} in any post or Reel to start this topic feed.
             </p>
+          </div>
+        ) : matchingPosts.length === 0 ? (
+          <div className='p-6 text-center text-xs text-light-secondary dark:text-dark-secondary'>
+            No text posts with #{cleanTag} yet.
           </div>
         ) : (
           <AnimatePresence mode='popLayout'>

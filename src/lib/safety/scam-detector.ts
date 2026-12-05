@@ -1,3 +1,4 @@
+import { auth } from '@lib/firebase/app';
 import type { TweetWithUser } from '../types/tweet';
 import type { User } from '../types/user';
 
@@ -134,13 +135,18 @@ export function analyzePostSafety(
   return { level, score, signals };
 }
 
+const scopedKey = (base: string): string => {
+  const uid = auth.currentUser?.uid;
+  return uid ? `${base}_${uid}` : base;
+};
+
 const BLOCKED_STORAGE_KEY = 'villa_social_blocked_users_v1';
 const REPORTS_STORAGE_KEY = 'villa_social_safety_reports_v1';
 
 export function loadBlockedUsers(): string[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(BLOCKED_STORAGE_KEY);
+    const raw = localStorage.getItem(scopedKey(BLOCKED_STORAGE_KEY));
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
     return Array.isArray(parsed)
       ? parsed.filter((x): x is string => typeof x === 'string')
@@ -155,7 +161,7 @@ export function blockUserId(userId: string): string[] {
   if (current.includes(userId)) return current;
   const next = [...current, userId];
   if (typeof window !== 'undefined') {
-    localStorage.setItem(BLOCKED_STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(scopedKey(BLOCKED_STORAGE_KEY), JSON.stringify(next));
     window.dispatchEvent(new Event('villa-safety-updated'));
   }
   return next;
@@ -164,7 +170,7 @@ export function blockUserId(userId: string): string[] {
 export function unblockUserId(userId: string): string[] {
   const next = loadBlockedUsers().filter((id) => id !== userId);
   if (typeof window !== 'undefined') {
-    localStorage.setItem(BLOCKED_STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(scopedKey(BLOCKED_STORAGE_KEY), JSON.stringify(next));
     window.dispatchEvent(new Event('villa-safety-updated'));
   }
   return next;
@@ -173,7 +179,7 @@ export function unblockUserId(userId: string): string[] {
 export function loadSafetyReports(): SafetyReport[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(REPORTS_STORAGE_KEY);
+    const raw = localStorage.getItem(scopedKey(REPORTS_STORAGE_KEY));
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
     return Array.isArray(parsed) ? (parsed as SafetyReport[]) : [];
   } catch {
@@ -185,7 +191,7 @@ export function saveSafetyReport(report: SafetyReport): SafetyReport[] {
   const current = loadSafetyReports();
   const next = [report, ...current.filter((r) => r.id !== report.id)];
   if (typeof window !== 'undefined') {
-    localStorage.setItem(REPORTS_STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(scopedKey(REPORTS_STORAGE_KEY), JSON.stringify(next));
     window.dispatchEvent(new Event('villa-safety-updated'));
   }
   return next;
@@ -199,7 +205,7 @@ export function updateSafetyReportStatus(
     r.id === reportId ? { ...r, status } : r
   );
   if (typeof window !== 'undefined') {
-    localStorage.setItem(REPORTS_STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(scopedKey(REPORTS_STORAGE_KEY), JSON.stringify(next));
     window.dispatchEvent(new Event('villa-safety-updated'));
   }
   return next;

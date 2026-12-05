@@ -7,6 +7,8 @@ export type Message = {
   sentBy: string; // UID
   sentAt: Timestamp;
   readBy: string[]; // UIDs
+  edited?: boolean;
+  deletedForAll?: boolean;
 };
 
 export const messageConverter: FirestoreDataConverter<Message> = {
