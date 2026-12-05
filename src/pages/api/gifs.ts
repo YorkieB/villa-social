@@ -86,7 +86,7 @@ const CURATED_GIFS: GifItem[] = [
 
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<{ results: GifItem[] }>
+  res: NextApiResponse<{ results: GifItem[]; liveSearch?: boolean }>
 ): Promise<void> {
   const q = String(req.query.q ?? '').trim();
   const giphyKey = process.env.GIPHY_API_KEY;
@@ -156,11 +156,10 @@ export default async function handler(
   }
 
   const low = q.toLowerCase();
-  const filtered = low
-    ? CURATED_GIFS.filter((g) => g.title.toLowerCase().includes(low))
-    : CURATED_GIFS;
+  const filtered =
+    low && low !== 'music'
+      ? CURATED_GIFS.filter((g) => g.title.toLowerCase().includes(low))
+      : CURATED_GIFS;
 
-  res
-    .status(200)
-    .json({ results: filtered.length ? filtered : CURATED_GIFS });
+  res.status(200).json({ results: filtered, liveSearch: false });
 }

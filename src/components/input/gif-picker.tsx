@@ -90,6 +90,14 @@ export function GifPicker({
             <span className='text-xs text-amber-500'>Loading…</span>
           </div>
         )}
+        {!loading && gifs.length === 0 && (
+          <div className='col-span-2 px-3 py-6 text-center text-xs text-light-secondary dark:text-dark-secondary'>
+            No matching GIFs found for &ldquo;{query}&rdquo;. Add a{' '}
+            <code className='font-semibold'>GIPHY_API_KEY</code> or{' '}
+            <code className='font-semibold'>TENOR_API_KEY</code> in Cloudflare
+            for unlimited GIF search.
+          </div>
+        )}
         {!loading &&
           gifs.map((gif) => (
             <button
