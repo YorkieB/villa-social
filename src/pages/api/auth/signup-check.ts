@@ -18,10 +18,14 @@ export default async function handler(
     return;
   }
 
+  const cfIp = req.headers['cf-connecting-ip'];
+  const xff = req.headers['x-forwarded-for'];
   const ip =
-    (typeof req.headers['x-forwarded-for'] === 'string'
-      ? req.headers['x-forwarded-for'].split(',')[0].trim()
-      : req.socket.remoteAddress) || 'unknown';
+    (typeof cfIp === 'string'
+      ? cfIp.trim()
+      : typeof xff === 'string'
+        ? xff.split(',')[0].trim()
+        : req.socket?.remoteAddress) || 'unknown';
 
   const now = Date.now();
   const entry = ipAttempts.get(ip);
@@ -102,6 +106,6 @@ export default async function handler(
   res.status(200).json({
     ok: true,
     assignedTier: 'probation',
-    yotiAvailable: true
+    yotiAvailable: process.env.NEXT_PUBLIC_YOTI_ENABLED === 'true'
   });
 }
