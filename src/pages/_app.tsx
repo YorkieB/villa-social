@@ -4,6 +4,7 @@ import { AuthContextProvider } from '@lib/context/auth-context';
 import { ThemeContextProvider } from '@lib/context/theme-context';
 import { AppHead } from '@components/common/app-head';
 import { CookieBanner } from '@components/common/cookie-banner';
+import { TabNotificationSync } from '@components/common/tab-notification-sync';
 import type { ReactElement, ReactNode } from 'react';
 import type { NextPage } from 'next';
 import type { AppProps } from 'next/app';
@@ -65,6 +66,7 @@ export default function App({
       <AppHead />
       <AuthContextProvider>
         <ThemeContextProvider>
+          <TabNotificationSync />
           {getLayout(<Component {...pageProps} />)}
           <CookieBanner />
         </ThemeContextProvider>

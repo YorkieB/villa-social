@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import { siteURL } from '@lib/env';
@@ -14,6 +15,25 @@ export function SEO({
   description
 }: MainLayoutProps): JSX.Element {
   const { asPath } = useRouter();
+  const [unreadTotal, setUnreadTotal] = useState<number>(0);
+
+  useEffect(() => {
+    const current = (window as { __villaUnreadTotal?: number })
+      .__villaUnreadTotal;
+    if (typeof current === 'number') {
+      setUnreadTotal(current);
+    }
+    const handler = (event: Event): void => {
+      const custom = event as CustomEvent<number>;
+      if (typeof custom.detail === 'number') {
+        setUnreadTotal(custom.detail);
+      }
+    };
+    window.addEventListener('villa-unread-total', handler);
+    return () => window.removeEventListener('villa-unread-total', handler);
+  }, []);
+
+  const displayTitle = unreadTotal > 0 ? `(${unreadTotal}) ${title}` : title;
   const baseUrl = siteURL || 'https://villasocial.app';
   const ogImage = image
     ? image.startsWith('http')
@@ -23,7 +43,7 @@ export function SEO({
 
   return (
     <Head>
-      <title>{title}</title>
+      <title>{displayTitle}</title>
       <meta property='og:site_name' content='Villa Social' />
       <meta property='og:type' content='website' />
       <meta property='og:title' content={title} />
