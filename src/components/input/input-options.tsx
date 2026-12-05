@@ -43,6 +43,8 @@ type InputOptionsProps = {
   onDeleteDraft?: (id: string) => void;
   contentRating?: ContentRating;
   onContentRatingChange?: (rating: ContentRating) => void;
+  canAddThread?: boolean;
+  onAddThread?: () => void;
 };
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
@@ -67,7 +69,9 @@ export function InputOptions({
   onLoadDraft,
   onDeleteDraft,
   contentRating = 'general',
-  onContentRatingChange
+  onContentRatingChange,
+  canAddThread = false,
+  onAddThread
 }: InputOptionsProps) {
   const inputFileRef = useRef<HTMLInputElement>(null);
   const attachFileRef = useRef<HTMLInputElement>(null);
@@ -379,18 +383,23 @@ export function InputOptions({
                 inputLength={inputLength}
                 isCharLimitExceeded={isCharLimitExceeded}
               />
-              {!reply && (
+              {!reply && onAddThread && (
                 <>
-                  <i className='hidden h-6 w-[1px] bg-[#B9CAD3] dark:bg-[#3E4144] xs:block' />
-                  <Button
-                    className='group relative hidden rounded-full border border-light-line-reply p-[1px]
-                               text-main-accent dark:border-light-secondary xs:block'
-                    disabled
+                  <i className='h-6 w-[1px] bg-light-border dark:bg-dark-border' />
+                  <button
+                    className='group relative flex h-8 w-8 items-center justify-center rounded-full border border-main-accent/40 bg-main-accent/10 text-main-accent transition hover:bg-main-accent/20 disabled:cursor-not-allowed disabled:opacity-40'
+                    disabled={!canAddThread}
                     type='button'
+                    aria-label='Add to thread'
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onAddThread();
+                    }}
                   >
                     <HeroIcon className='h-4 w-4' iconName='PlusIcon' />
-                    <ToolTip tip='Add' modal={modal} />
-                  </Button>
+                    <ToolTip tip='Add to thread' modal={modal} />
+                  </button>
                 </>
               )}
             </motion.div>

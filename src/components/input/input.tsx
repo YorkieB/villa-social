@@ -85,6 +85,7 @@ export function Input({
   const [showSchedule, setShowSchedule] = useState(false);
   const [postDrafts, setPostDrafts] = useState<PostDraft[]>([]);
   const [contentRating, setContentRating] = useState<ContentRating>('general');
+  const [threadPosts, setThreadPosts] = useState<string[]>([]);
   const {
     open: ageCheckOpen,
     openModal: openAgeCheckModal,
@@ -288,8 +289,17 @@ export function Input({
           : null;
       const cleanLocation = location.trim() || null;
 
+      const firstThreadText = threadPosts[0];
+      const remainingThreadTexts =
+        threadPosts.length > 0
+          ? [
+              ...threadPosts.slice(1),
+              ...(inputValue.trim() ? [inputValue.trim()] : [])
+            ]
+          : [];
+
       const tweetData: WithFieldValue<Omit<Tweet, 'id'>> = {
-        text: inputValue.trim() || null,
+        text: (firstThreadText ?? inputValue.trim()) || null,
         parent: isReplying && parent ? parent : null,
         images: combinedImages.length ? combinedImages : null,
         ...(uploadedAttachments.length
@@ -364,8 +374,67 @@ export function Input({
         );
       }
 
+      let prevTweetId = tweetId;
+      for (const nextText of remainingThreadTexts) {
+        const nextParent = { id: prevTweetId, username };
+        const nextTweetData: WithFieldValue<Omit<Tweet, 'id'>> = {
+          text: nextText,
+          parent: nextParent,
+          images: null,
+          userLikes: [],
+          createdBy: userId,
+          createdAt: serverTimestamp(),
+          updatedAt: null,
+          userReplies: 0,
+          userRetweets: []
+        };
+
+        let nextTweetId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        try {
+          const [nextRef] = await Promise.all([
+            addDoc(tweetsCollection, nextTweetData),
+            manageTotalTweets('increment', userId).catch(() => undefined),
+            manageReply('increment', prevTweetId).catch(() => undefined)
+          ]);
+          const nextSnap = await getDoc(nextRef);
+          nextTweetId = nextSnap.id || nextRef.id;
+        } catch {
+          // Firestore unavailable or rules blocked; keep local timeline responsive
+        }
+
+        if (typeof window !== 'undefined' && user) {
+          window.dispatchEvent(
+            new CustomEvent('villa-local-post', {
+              detail: {
+                id: nextTweetId,
+                text: nextText,
+                parent: nextParent,
+                images: null,
+                attachments: null,
+                poll: null,
+                location: null,
+                quotedTweetId: null,
+                userLikes: [],
+                createdBy: userId,
+                createdAt: Timestamp.now(),
+                updatedAt: null,
+                userReplies: 0,
+                userRetweets: [],
+                user
+              }
+            })
+          );
+        }
+
+        prevTweetId = nextTweetId;
+      }
+
+      const wasThread = threadPosts.length > 0;
+
       if (!modal && !replyModal) {
         discardTweet();
+      } else {
+        setThreadPosts([]);
       }
 
       if (closeModal) closeModal();
@@ -373,7 +442,11 @@ export function Input({
       toast.success(
         () => (
           <span className='flex gap-2'>
-            {scheduledAt ? 'Post scheduled!' : 'Your post was sent'}
+            {scheduledAt
+              ? 'Post scheduled!'
+              : wasThread
+              ? 'Your thread was sent'
+              : 'Your post was sent'}
             <Link href={`/tweet/${tweetId}`}>
               <a className='custom-underline font-bold'>View</a>
             </Link>
@@ -469,6 +542,7 @@ export function Input({
 
   const discardTweet = (): void => {
     setInputValue('');
+    setThreadPosts([]);
     setVisited(false);
     cleanImage();
     setAttachedFiles([]);
@@ -494,9 +568,25 @@ export function Input({
   const inputLength = inputValue.length;
   const isValidInput = !!inputValue.trim().length;
   const isCharLimitExceeded = inputLength > inputLimit;
+  const canAddThread =
+    !reply &&
+    !loading &&
+    !isCharLimitExceeded &&
+    isValidInput &&
+    threadPosts.length < 5;
+
+  const handleAddThread = (): void => {
+    if (!canAddThread) return;
+    setThreadPosts((prev) => [...prev, inputValue.trim()]);
+    setInputValue('');
+    setVisited(true);
+    inputRef.current?.focus();
+  };
+
   const isValidTweet =
     !isCharLimitExceeded &&
     (isValidInput ||
+      threadPosts.length > 0 ||
       isUploadingImages ||
       attachedFiles.length > 0 ||
       !!poll?.options.some((o) => o.trim()));
@@ -547,6 +637,35 @@ export function Input({
       >
         <UserAvatar src={photoURL} alt={name} username={username} />
         <div className='flex min-w-0 w-full flex-col gap-4'>
+          {threadPosts.length > 0 && (
+            <div className='flex flex-col gap-2'>
+              {threadPosts.map((postText, index) => (
+                <div
+                  key={`thread-post-${index}`}
+                  className='flex items-start justify-between gap-2 rounded-xl border border-main-accent/40 bg-main-background px-3 py-2 text-sm'
+                >
+                  <div className='min-w-0 flex-1'>
+                    <span className='mr-2 text-xs font-semibold text-main-accent'>
+                      {index + 1}/{threadPosts.length + (isValidInput ? 1 : 0)}
+                    </span>
+                    <span className='break-words text-light-primary dark:text-dark-primary'>
+                      {postText}
+                    </span>
+                  </div>
+                  <button
+                    type='button'
+                    onClick={() =>
+                      setThreadPosts((prev) => prev.filter((_, i) => i !== index))
+                    }
+                    className='shrink-0 rounded-full px-1.5 py-0.5 text-xs text-light-secondary transition hover:bg-light-primary/10 dark:text-dark-secondary dark:hover:bg-dark-primary/10'
+                    aria-label={`Remove thread post ${index + 1}`}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
           <InputForm
             modal={modal}
             reply={reply}
@@ -662,6 +781,8 @@ export function Input({
                   }
                   setContentRating(next);
                 }}
+                canAddThread={canAddThread}
+                onAddThread={handleAddThread}
               />
             )}
           </AnimatePresence>
