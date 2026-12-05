@@ -68,7 +68,7 @@ export function UserTooltip({
       ref={wrapperRef}
       onMouseEnter={handleMouseEnter}
       className={cn(
-        'group relative self-start text-light-primary dark:text-dark-primary',
+        'group relative min-w-0 max-w-full self-start text-light-primary dark:text-dark-primary',
         avatar ? '[&>div]:translate-y-2' : 'grid [&>div]:translate-y-7'
       )}
     >

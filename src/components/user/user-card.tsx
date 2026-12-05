@@ -34,25 +34,27 @@ export function UserCard(user: UserCardProps): JSX.Element {
       <UserTooltip avatar {...user} modal={modal}>
         <UserAvatar src={photoURL} alt={name} username={username} />
       </UserTooltip>
-      <div className='flex min-w-0 flex-col gap-1 truncate xs:overflow-visible'>
-        <div className='flex items-center justify-between gap-2 truncate xs:overflow-visible'>
-          <div className='flex min-w-0 flex-col justify-center truncate xs:overflow-visible xs:whitespace-normal'>
+      <div className='flex min-w-0 flex-col gap-1'>
+        <div className='flex min-w-0 items-center justify-between gap-2'>
+          <div className='flex min-w-0 flex-1 flex-col justify-center'>
             <UserTooltip {...user} modal={modal}>
               <UserName
-                className='-mb-1'
+                className='-mb-1 min-w-0'
                 name={name}
                 username={username}
                 verified={verified}
               />
             </UserTooltip>
-            <div className='flex items-center gap-1 text-light-secondary dark:text-dark-secondary'>
+            <div className='flex min-w-0 items-center gap-1 text-light-secondary dark:text-dark-secondary'>
               <UserTooltip {...user} modal={modal}>
                 <UserUsername username={username} />
               </UserTooltip>
               {follow && <UserFollowing userTargetId={id} />}
             </div>
           </div>
-          <FollowButton userTargetId={id} userTargetUsername={username} />
+          <div className='shrink-0'>
+            <FollowButton userTargetId={id} userTargetUsername={username} />
+          </div>
         </div>
         {follow && bio && <p className='whitespace-normal'>{bio}</p>}
       </div>
