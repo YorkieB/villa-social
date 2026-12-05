@@ -22,6 +22,8 @@ import { MainHeader } from '@components/home/main-header';
 import { HeroIcon } from '@components/ui/hero-icon';
 import { UserAvatar } from '@components/user/user-avatar';
 import { ReelShareModal } from '@components/reels/reel-share-modal';
+import { EmojiPicker } from '@components/input/emoji-picker';
+import { GifPicker } from '@components/input/gif-picker';
 import type { ShareableReel } from '@components/reels/reel-share-modal';
 import type { ReactElement, ReactNode } from 'react';
 
@@ -134,6 +136,9 @@ export default function ReelsPage(): JSX.Element {
     null
   );
   const [commentText, setCommentText] = useState('');
+  const [commentGif, setCommentGif] = useState<string | null>(null);
+  const [showCommentEmoji, setShowCommentEmoji] = useState(false);
+  const [showCommentGif, setShowCommentGif] = useState(false);
   const [reelTimes, setReelTimes] = useState<Record<string, number>>({});
   const [reelDurations, setReelDurations] = useState<Record<string, number>>(
     {}
@@ -267,11 +272,12 @@ export default function ReelsPage(): JSX.Element {
 
   const handleAddComment = (e: React.FormEvent, reelId: string): void => {
     e.preventDefault();
-    if (!commentText.trim()) return;
+    if (!commentText.trim() && !commentGif) return;
     const newComment: ReelComment = {
       id: `rc-${Date.now()}`,
       author: user?.username ?? 'member',
       text: commentText.trim(),
+      ...(commentGif ? { gifUrl: commentGif } : {}),
       createdAt: 'Just now'
     };
     setReels((prev) =>
@@ -280,6 +286,9 @@ export default function ReelsPage(): JSX.Element {
       )
     );
     setCommentText('');
+    setCommentGif(null);
+    setShowCommentEmoji(false);
+    setShowCommentGif(false);
   };
 
   const scrollToIndex = useCallback(
@@ -843,22 +852,99 @@ export default function ReelsPage(): JSX.Element {
             </div>
             <form
               onSubmit={(e) => handleAddComment(e, activeCommentReel.id)}
-              className='mb-3 flex gap-2'
+              className='relative mb-3 flex flex-col gap-2'
             >
-              <input
-                type='text'
-                aria-label='Add a comment'
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                placeholder='Add a comment...'
-                className='min-w-0 flex-1 rounded-full border border-light-border bg-main-background px-3.5 py-1.5 text-xs outline-none focus:border-main-accent dark:border-dark-border'
-              />
-              <button
-                type='submit'
-                className='shrink-0 rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white'
-              >
-                Post
-              </button>
+              {commentGif && (
+                <div className='relative w-28 overflow-hidden rounded-xl border border-light-border dark:border-dark-border'>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={commentGif}
+                    alt='Selected GIF'
+                    className='h-20 w-full object-cover'
+                  />
+                  <button
+                    type='button'
+                    aria-label='Remove GIF'
+                    onClick={() => setCommentGif(null)}
+                    className='absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-[10px] font-bold text-white hover:bg-black'
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+              <div className='flex items-center gap-1.5'>
+                <input
+                  type='text'
+                  aria-label='Add a comment'
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder='Add a comment...'
+                  className='min-w-0 flex-1 rounded-full border border-light-border bg-main-background px-3.5 py-1.5 text-xs outline-none focus:border-main-accent dark:border-dark-border'
+                />
+                <div className='relative flex items-center gap-1'>
+                  <button
+                    type='button'
+                    aria-label='Add emoji'
+                    onClick={() => {
+                      setShowCommentEmoji((v) => !v);
+                      setShowCommentGif(false);
+                    }}
+                    className='flex h-8 w-8 items-center justify-center rounded-full text-main-accent transition hover:bg-main-accent/10'
+                  >
+                    <HeroIcon className='h-5 w-5' iconName='FaceSmileIcon' />
+                  </button>
+                  <button
+                    type='button'
+                    aria-label='Add GIF'
+                    onClick={() => {
+                      setShowCommentGif((v) => !v);
+                      setShowCommentEmoji(false);
+                    }}
+                    className='flex h-8 items-center justify-center rounded-full px-2 text-[11px] font-extrabold text-main-accent transition hover:bg-main-accent/10'
+                  >
+                    GIF
+                  </button>
+                  {showCommentEmoji && (
+                    <EmojiPicker
+                      placement='top'
+                      onEmojiClick={(emoji) => {
+                        setCommentText((prev) => `${prev}${emoji}`);
+                        setShowCommentEmoji(false);
+                      }}
+                      onClose={() => setShowCommentEmoji(false)}
+                    />
+                  )}
+                  {showCommentGif && (
+                    <GifPicker
+                      placement='top'
+                      onGifSelect={(url) => {
+                        setCommentGif(url);
+                        setShowCommentGif(false);
+                      }}
+                      onClose={() => setShowCommentGif(false)}
+                    />
+                  )}
+                </div>
+                <button
+                  type='submit'
+                  disabled={!commentText.trim() && !commentGif}
+                  className='shrink-0 rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50'
+                >
+                  Post
+                </button>
+              </div>
+              <div className='flex flex-wrap items-center gap-1'>
+                {['😂', '❤️', '🔥', '👏', '😍', '🙌', '😮', '💯'].map((emoji) => (
+                  <button
+                    key={emoji}
+                    type='button'
+                    onClick={() => setCommentText((prev) => `${prev}${emoji}`)}
+                    className='rounded-full border border-light-border bg-main-background px-2 py-0.5 text-sm transition hover:border-main-accent/50 hover:bg-main-accent/10 dark:border-dark-border'
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
             </form>
             <div className='flex flex-col gap-2 overflow-y-auto pr-1'>
               {activeCommentReel.comments.length === 0 ? (
@@ -875,12 +961,22 @@ export default function ReelsPage(): JSX.Element {
                       <a className='font-bold hover:underline'>@{c.author}</a>
                     </Link>{' '}
                     <span className='text-light-secondary'>· {c.createdAt}</span>
-                    <p className='mt-0.5'>
-                      <RichReelText
-                        text={c.text}
-                        linkClassName='font-semibold text-main-accent hover:underline'
+                    {c.text && (
+                      <p className='mt-0.5'>
+                        <RichReelText
+                          text={c.text}
+                          linkClassName='font-semibold text-main-accent hover:underline'
+                        />
+                      </p>
+                    )}
+                    {c.gifUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={c.gifUrl}
+                        alt='Comment GIF'
+                        className='mt-1.5 max-h-36 rounded-lg object-cover'
                       />
-                    </p>
+                    )}
                   </div>
                 ))
               )}

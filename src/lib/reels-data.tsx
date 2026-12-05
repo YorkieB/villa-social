@@ -11,6 +11,7 @@ export type ReelComment = {
   id: string;
   author: string;
   text: string;
+  gifUrl?: string;
   createdAt: string;
 };
 
