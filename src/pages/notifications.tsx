@@ -14,7 +14,6 @@ import { MainContainer } from '@components/home/main-container';
 import { UserAvatar } from '@components/user/user-avatar';
 import { HeroIcon } from '@components/ui/hero-icon';
 import { Loading } from '@components/ui/loading';
-import { StatsEmpty } from '@components/tweet/stats-empty';
 import type { ReactElement, ReactNode } from 'react';
 import type { User } from '@lib/types/user';
 import type { Timestamp } from 'firebase/firestore';
@@ -282,14 +281,18 @@ export default function NotificationsPage(): JSX.Element {
         {loading ? (
           <Loading className='mt-6' />
         ) : filtered.length === 0 ? (
-          <StatsEmpty
-            title='No notifications yet'
-            description='When people like, repost, reply, mention you, or connect with you, it will show up here in real time.'
-            imageData={{
-              src: '/assets/no-bookmarks.png',
-              alt: 'No notifications yet'
-            }}
-          />
+          <div className='flex flex-col items-center justify-center px-6 py-16 text-center'>
+            <div className='mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-main-accent/30 bg-main-accent/10 text-main-accent'>
+              <HeroIcon className='h-7 w-7' iconName='BellIcon' />
+            </div>
+            <p className='text-lg font-semibold tracking-tight text-light-primary dark:text-dark-primary'>
+              No notifications yet
+            </p>
+            <p className='mt-1.5 max-w-sm text-sm text-light-secondary dark:text-dark-secondary'>
+              When people like, repost, reply, mention you, or connect with
+              you, it will show up here in real time.
+            </p>
+          </div>
         ) : (
           <div className='divide-y divide-light-border dark:divide-dark-border'>
             {filtered.map((item) => {
