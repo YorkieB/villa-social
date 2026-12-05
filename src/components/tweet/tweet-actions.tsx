@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import {
   doc,
@@ -36,6 +36,7 @@ import { useModal } from '@lib/hooks/useModal';
 import { tweetsCollection } from '@lib/firebase/collections';
 import {
   removeTweet,
+  uploadImages,
   manageReply,
   manageFollow,
   manageBookmark,
@@ -43,6 +44,10 @@ import {
   manageTotalTweets,
   manageTotalPhotos
 } from '@lib/firebase/utils';
+import { getImagesData } from '@lib/validation';
+import { EmojiPicker } from '@components/input/emoji-picker';
+import { GifPicker } from '@components/input/gif-picker';
+import type { FilesWithId, ImagesPreview } from '@lib/types/file';
 import {
   loadFeedPreferences,
   saveFeedPreferences
@@ -74,6 +79,7 @@ type TweetActionsProps = Pick<Tweet, 'createdBy'> & {
   tweetId: string;
   username: string;
   tweetText?: string;
+  tweetImages?: ImagesPreview | null;
   autoSignals?: string[];
   parentId?: string;
   hasImages: boolean;
@@ -104,6 +110,7 @@ export function TweetActions({
   parentId,
   username,
   tweetText = '',
+  tweetImages = null,
   autoSignals = [],
   hasImages,
   viewTweet,
@@ -160,7 +167,12 @@ export function TweetActions({
   } = useModal();
 
   const [editText, setEditText] = useState(tweetText);
+  const [editImages, setEditImages] = useState<ImagesPreview>(tweetImages ?? []);
+  const [editSelectedFiles, setEditSelectedFiles] = useState<FilesWithId>([]);
+  const [editShowGif, setEditShowGif] = useState(false);
+  const [editShowEmoji, setEditShowEmoji] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
+  const editFileRef = useRef<HTMLInputElement>(null);
 
   const { id: userId, following, pinnedTweet } = user as User;
 
@@ -341,16 +353,45 @@ export function TweetActions({
     pinCloseModal();
   };
 
+  const handleEditImageUpload = (
+    e: React.ChangeEvent<HTMLInputElement>
+  ): void => {
+    const files = e.target.files;
+    const data = getImagesData(files, {
+      currentFiles: editImages.length,
+      allowUploadingVideos: true
+    });
+    if (!data) {
+      toast.error('Please choose up to 4 valid image or video files.');
+      return;
+    }
+    setEditImages((prev) => [...prev, ...data.imagesPreviewData]);
+    setEditSelectedFiles((prev) => [...prev, ...data.selectedImagesData]);
+  };
+
+  const handleRemoveEditMedia = (id: string): void => {
+    setEditImages((prev) => prev.filter((item) => item.id !== id));
+    setEditSelectedFiles((prev) => prev.filter((item) => item.id !== id));
+  };
+
   const handleSaveEdit = async (): Promise<void> => {
     const clean = editText.trim();
-    if (!clean) {
-      toast.error('Post text cannot be empty.');
+    if (!clean && editImages.length === 0) {
+      toast.error('Post cannot be empty.');
       return;
     }
     setSavingEdit(true);
     try {
+      const localIds = new Set(editSelectedFiles.map((f) => f.id));
+      const keptExistingOrGifs = editImages.filter((i) => !localIds.has(i.id));
+      const uploaded = editSelectedFiles.length
+        ? (await uploadImages(userId, editSelectedFiles)) ?? []
+        : [];
+      const finalImages = [...keptExistingOrGifs, ...uploaded];
+
       await updateDoc(doc(tweetsCollection, tweetId), {
-        text: clean,
+        text: clean || null,
+        images: finalImages.length ? finalImages : null,
         updatedAt: serverTimestamp()
       });
       toast.success('Post updated');
@@ -420,7 +461,7 @@ export function TweetActions({
         />
       </Modal>
       <Modal
-        modalClassName='max-w-md bg-main-sidebar-background w-full p-6 rounded-2xl border border-light-border dark:border-dark-border'
+        modalClassName='max-w-lg bg-main-sidebar-background w-full p-6 rounded-2xl border border-light-border dark:border-dark-border'
         open={editOpen}
         closeModal={editCloseModal}
       >
@@ -440,23 +481,122 @@ export function TweetActions({
             placeholder='Update your post...'
             className='w-full rounded-xl border border-light-border bg-main-background p-3 text-sm outline-none focus:border-main-accent dark:border-dark-border'
           />
-          <div className='flex justify-end gap-2'>
-            <button
-              type='button'
-              onClick={editCloseModal}
-              disabled={savingEdit}
-              className='rounded-full border border-light-border px-4 py-1.5 text-xs font-bold dark:border-dark-border'
-            >
-              Cancel
-            </button>
-            <button
-              type='button'
-              disabled={savingEdit || !editText.trim()}
-              onClick={() => void handleSaveEdit()}
-              className='rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white hover:brightness-95 disabled:opacity-50'
-            >
-              {savingEdit ? 'Saving...' : 'Save changes'}
-            </button>
+          {editImages.length > 0 && (
+            <div className='grid grid-cols-2 gap-2'>
+              {editImages.map((img) => (
+                <div
+                  key={img.id}
+                  className='relative h-36 overflow-hidden rounded-xl border border-light-border dark:border-dark-border'
+                >
+                  <img
+                    src={img.src}
+                    alt={img.alt}
+                    className='h-full w-full object-cover'
+                  />
+                  <button
+                    type='button'
+                    aria-label='Remove media'
+                    onClick={() => handleRemoveEditMedia(img.id)}
+                    className='absolute top-1.5 right-1.5 rounded-full bg-black/70 p-1 text-white hover:bg-black'
+                  >
+                    <HeroIcon className='h-4 w-4' iconName='XMarkIcon' />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className='relative flex items-center justify-between border-t border-light-border pt-3 dark:border-dark-border'>
+            <div className='flex items-center gap-1 text-main-accent'>
+              <input
+                ref={editFileRef}
+                type='file'
+                accept='image/*,video/*'
+                multiple
+                onChange={handleEditImageUpload}
+                className='hidden'
+              />
+              <button
+                type='button'
+                aria-label='Add media'
+                onClick={() => editFileRef.current?.click()}
+                className='rounded-full p-2 hover:bg-main-accent/10'
+              >
+                <HeroIcon className='h-5 w-5' iconName='PhotoIcon' />
+              </button>
+              <div className='relative'>
+                <button
+                  type='button'
+                  aria-label='Add GIF'
+                  onClick={() => {
+                    setEditShowGif((v) => !v);
+                    setEditShowEmoji(false);
+                  }}
+                  className='flex h-9 w-9 items-center justify-center rounded-full hover:bg-main-accent/10'
+                >
+                  <span className='rounded border border-current px-1 py-0.5 text-[10px] font-extrabold leading-none'>
+                    GIF
+                  </span>
+                </button>
+                {editShowGif && (
+                  <GifPicker
+                    placement='top'
+                    onGifSelect={(url, previewUrl) => {
+                      setEditImages((prev) => [
+                        ...prev,
+                        {
+                          id: `gif-${Date.now()}`,
+                          src: previewUrl || url,
+                          alt: 'GIF',
+                          type: 'image/gif'
+                        }
+                      ]);
+                      setEditShowGif(false);
+                    }}
+                    onClose={() => setEditShowGif(false)}
+                  />
+                )}
+              </div>
+              <div className='relative'>
+                <button
+                  type='button'
+                  aria-label='Add emoji'
+                  onClick={() => {
+                    setEditShowEmoji((v) => !v);
+                    setEditShowGif(false);
+                  }}
+                  className='rounded-full p-2 hover:bg-main-accent/10'
+                >
+                  <HeroIcon className='h-5 w-5' iconName='FaceSmileIcon' />
+                </button>
+                {editShowEmoji && (
+                  <EmojiPicker
+                    placement='top'
+                    onEmojiClick={(emoji) =>
+                      setEditText((prev) => prev + emoji)
+                    }
+                    onClose={() => setEditShowEmoji(false)}
+                  />
+                )}
+              </div>
+            </div>
+            <div className='flex gap-2'>
+              <button
+                type='button'
+                onClick={editCloseModal}
+                disabled={savingEdit}
+                className='rounded-full border border-light-border px-4 py-1.5 text-xs font-bold dark:border-dark-border'
+              >
+                Cancel
+              </button>
+              <button
+                type='button'
+                disabled={savingEdit || (!editText.trim() && editImages.length === 0)}
+                onClick={() => void handleSaveEdit()}
+                className='rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white hover:brightness-95 disabled:opacity-50'
+              >
+                {savingEdit ? 'Saving...' : 'Save changes'}
+              </button>
+            </div>
           </div>
         </div>
       </Modal>
@@ -633,6 +773,10 @@ export function TweetActions({
                       as={Button}
                       onClick={preventBubbling(() => {
                         setEditText(tweetText);
+                        setEditImages(tweetImages ?? []);
+                        setEditSelectedFiles([]);
+                        setEditShowGif(false);
+                        setEditShowEmoji(false);
                         close();
                         editOpenModal();
                       })}

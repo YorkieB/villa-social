@@ -252,6 +252,7 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                       parentId={parentId}
                       username={username}
                       tweetText={text ?? ''}
+                      tweetImages={images ?? null}
                       autoSignals={safety.signals}
                       hasImages={!!images}
                       createdBy={createdBy}

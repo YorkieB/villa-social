@@ -108,6 +108,8 @@ export function ViewTweet(tweet: ViewTweetProps): JSX.Element {
                 tweetId={tweetId}
                 parentId={parentId}
                 username={username}
+                tweetText={text ?? ''}
+                tweetImages={images ?? null}
                 hasImages={!!images}
                 createdBy={createdBy}
               />
