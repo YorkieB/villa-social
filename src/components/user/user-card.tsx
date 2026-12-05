@@ -47,7 +47,7 @@ export function UserCard(user: UserCardProps): JSX.Element {
             </UserTooltip>
             <div className='flex min-w-0 items-center gap-1 text-light-secondary dark:text-dark-secondary'>
               <UserTooltip {...user} modal={modal}>
-                <UserUsername username={username} />
+                <UserUsername username={username} disableLink />
               </UserTooltip>
               {follow && <UserFollowing userTargetId={id} />}
             </div>
