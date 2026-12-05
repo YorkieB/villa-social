@@ -14,17 +14,17 @@ export function TweetStatsModal({
   handleClose
 }: TweetStatsModalProps): JSX.Element {
   return (
-    <>
+    <div className='flex max-h-[75vh] flex-col overflow-hidden'>
       <MainHeader
         useActionButton
         disableSticky
         tip='Close'
         iconName='XMarkIcon'
-        className='absolute flex w-full items-center gap-6 rounded-tl-2xl'
+        className='flex w-full shrink-0 items-center gap-6 border-b border-light-border dark:border-dark-border'
         title={`${statsType === 'likes' ? 'Liked' : 'Reposted'} by`}
         action={handleClose}
       />
-      {children}
-    </>
+      <div className='flex-1 overflow-y-auto'>{children}</div>
+    </div>
   );
 }

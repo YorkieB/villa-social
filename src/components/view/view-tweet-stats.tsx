@@ -64,7 +64,7 @@ export function ViewTweetStats({
     <>
       <Modal
         modalClassName='relative bg-main-background rounded-2xl max-w-xl w-full 
-                        h-[672px] overflow-hidden rounded-2xl'
+                        max-h-[75vh] overflow-hidden'
         open={open}
         closeModal={handleClose}
       >
