@@ -74,7 +74,11 @@ export function UserTooltip({
           : 'grid grid-cols-[minmax(0,1fr)] [&>div]:translate-y-7'
       )}
     >
-      {children}
+      {avatar ? (
+        children
+      ) : (
+        <span className='block min-w-0 max-w-full truncate'>{children}</span>
+      )}
       <div
         className={cn(
           `menu-container invisible absolute top-full z-50 mt-2 w-72 rounded-2xl 
