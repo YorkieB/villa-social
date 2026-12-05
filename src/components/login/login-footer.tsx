@@ -39,8 +39,7 @@ export function LoginFooter(): JSX.Element {
       </nav>
       <p>
         &copy; 2026 K M Records Ltd &middot; Registered in England and Wales
-        &middot; Company No. 17500487 &middot; Flat 3, Royale Court, Chyandour
-        Cliff, Penzance, TR18 3LQ &middot;{' '}
+        &middot; Company No. 17500487 &middot;{' '}
         <a
           href='mailto:support@villasocial.app'
           className='hover:text-amber-400 underline'

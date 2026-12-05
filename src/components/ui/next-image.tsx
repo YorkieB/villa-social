@@ -44,9 +44,7 @@ export function NextImage({
           loading
             ? (blurClassName ??
                 'animate-pulse bg-light-secondary dark:bg-dark-secondary')
-            : previewCount === 1
-              ? '!h-auto !min-h-0 !w-auto !min-w-0 rounded-lg object-contain'
-              : 'object-cover'
+            : 'h-full w-full object-cover'
         )}
         src={src}
         width={width}

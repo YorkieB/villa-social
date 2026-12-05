@@ -89,7 +89,7 @@ export function ImagePreview({
   return (
     <div
       className={cn(
-        'grid grid-cols-2 grid-rows-2 rounded-2xl',
+        'grid grid-cols-2 grid-rows-2 overflow-hidden rounded-2xl',
         viewTweet
           ? 'h-[51vw] xs:h-[42vw] md:h-[305px]'
           : 'h-[42vw] xs:h-[37vw] md:h-[271px]',
@@ -123,7 +123,7 @@ export function ImagePreview({
               tabIndex={0}
               aria-label={alt || 'Preview media'}
               className={cn(
-                'accent-tab group relative cursor-pointer transition-shadow',
+                'accent-tab group relative cursor-pointer overflow-hidden transition-shadow',
                 isTweet
                   ? postImageBorderRadius[previewCount][index]
                   : 'rounded-2xl',

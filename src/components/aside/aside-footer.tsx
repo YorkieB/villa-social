@@ -54,7 +54,6 @@ export function AsideFooter(): JSX.Element {
         &middot; Company No. 17500487
       </p>
       <p className='leading-relaxed'>
-        Flat 3, Royale Court, Chyandour Cliff, Penzance, TR18 3LQ &middot;{' '}
         <a
           href='mailto:support@villasocial.app'
           className='hover:text-main-accent hover:underline'
