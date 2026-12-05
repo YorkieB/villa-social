@@ -1,9 +1,11 @@
+import { useMemo } from 'react';
 import Link from 'next/link';
 import cn from 'clsx';
 import { motion } from 'framer-motion';
+import { limit, orderBy, query } from 'firebase/firestore';
 import { formatNumber } from '@lib/date';
-import { useTrends } from '@lib/api/trends';
-import { Error } from '@components/ui/error';
+import { useCollection } from '@lib/hooks/useCollection';
+import { tweetsCollection } from '@lib/firebase/collections';
 import { Loading } from '@components/ui/loading';
 import type { Variants } from 'framer-motion';
 
@@ -16,12 +18,52 @@ type AsideTrendsProps = {
   inTrendsPage?: boolean;
 };
 
-export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
-  const { data, loading } = useTrends(1, inTrendsPage ? 100 : 10, {
-    refreshInterval: 30000
-  });
+type LiveTrend = {
+  name: string;
+  tag: string;
+  count: number;
+};
 
-  const { trends } = data ?? {};
+export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
+  const { data: recentTweets, loading } = useCollection(
+    query(tweetsCollection, orderBy('createdAt', 'desc'), limit(150)),
+    { allowNull: true }
+  );
+
+  const trends = useMemo<LiveTrend[]>(() => {
+    if (!recentTweets?.length) return [];
+
+    const counts = new Map<string, { display: string; count: number }>();
+    const hashtagRegex = /#([A-Za-z0-9_]{2,40})/g;
+
+    for (const tweet of recentTweets) {
+      if (!tweet.text) continue;
+      const seenInPost = new Set<string>();
+      let match: RegExpExecArray | null;
+      hashtagRegex.lastIndex = 0;
+      while ((match = hashtagRegex.exec(tweet.text)) !== null) {
+        const rawTag = match[1];
+        const key = rawTag.toLowerCase();
+        if (seenInPost.has(key)) continue;
+        seenInPost.add(key);
+        const existing = counts.get(key);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          counts.set(key, { display: rawTag, count: 1 });
+        }
+      }
+    }
+
+    return Array.from(counts.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, inTrendsPage ? 20 : 5)
+      .map((entry) => ({
+        name: `#${entry.display}`,
+        tag: entry.display,
+        count: entry.count
+      }));
+  }, [recentTweets, inTrendsPage]);
 
   return (
     <section
@@ -32,7 +74,7 @@ export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
     >
       {loading ? (
         <Loading />
-      ) : trends ? (
+      ) : (
         <motion.div
           className={cn('inner:px-4 inner:py-3', inTrendsPage && 'mt-0.5')}
           {...variants}
@@ -40,16 +82,11 @@ export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
           {!inTrendsPage && (
             <h2 className='text-xl font-extrabold'>Trends for you</h2>
           )}
-          {trends
-            .slice(0, inTrendsPage ? trends.length : 5)
-            .map(({ name, query, tweet_volume, url }, idx) => {
-              const targetHref = name.startsWith('#')
-                ? `/hashtag/${encodeURIComponent(name.slice(1))}`
-                : `/hashtag/${encodeURIComponent(name.replace(/\s+/g, ''))}`;
-              return (
-              <Link href={targetHref || url} key={query}>
+          {trends.length > 0 ? (
+            trends.map(({ name, tag, count }, idx) => (
+              <Link href={`/hashtag/${encodeURIComponent(tag)}`} key={tag}>
                 <a className='hover-animation accent-tab hover-card relative flex items-center justify-between gap-2 border-t border-light-border/60 dark:border-dark-border/60'>
-                  <span className='flex items-center gap-2.5 truncate'>
+                  <span className='flex min-w-0 items-center gap-2.5 truncate'>
                     <span
                       className={cn(
                         'h-5 w-1 shrink-0 rounded-full',
@@ -58,16 +95,18 @@ export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
                     />
                     <span className='truncate font-bold'>{name}</span>
                   </span>
-                  {tweet_volume && (
-                    <span className='shrink-0 text-xs font-medium text-light-secondary dark:text-dark-secondary'>
-                      {formatNumber(tweet_volume)} posts
-                    </span>
-                  )}
+                  <span className='shrink-0 text-xs font-medium text-light-secondary dark:text-dark-secondary'>
+                    {formatNumber(count)} {count === 1 ? 'post' : 'posts'}
+                  </span>
                 </a>
               </Link>
-              );
-            })}
-          {!inTrendsPage && (
+            ))
+          ) : (
+            <p className='border-t border-light-border/60 text-sm text-light-secondary dark:border-dark-border/60 dark:text-dark-secondary'>
+              No trending hashtags yet — add a #hashtag to a post to start one.
+            </p>
+          )}
+          {!inTrendsPage && trends.length > 0 && (
             <Link
               href='/trends'
               className='custom-button accent-tab hover-card block w-full rounded-2xl rounded-t-none text-center text-main-accent'
@@ -76,8 +115,6 @@ export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
             </Link>
           )}
         </motion.div>
-      ) : (
-        <Error />
       )}
     </section>
   );

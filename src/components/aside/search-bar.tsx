@@ -34,7 +34,7 @@ export function SearchBar(): JSX.Element {
 
   return (
     <form
-      className='hover-animation sticky top-0 z-10 -my-2 bg-main-background/40 backdrop-blur-md py-2'
+      className='hover-animation sticky top-0 z-10 bg-main-background/80 py-2 backdrop-blur-md'
       onSubmit={handleSubmit}
     >
       <label

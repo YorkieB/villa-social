@@ -79,13 +79,8 @@ export default function placeIdEndpoint(
   req: NextApiRequest,
   res: NextApiResponse<TrendsResponse | ErrorResponse>
 ): void {
-  const { limit } = req.query as { id: string; limit?: string };
-
-  const limitNum = limit ? parseInt(limit, 10) : null;
-  const trends = limitNum ? VILLA_TRENDS.slice(0, limitNum) : VILLA_TRENDS;
-
   res.status(200).json({
-    trends,
-    location: 'Villa'
+    trends: [],
+    location: 'Global'
   });
 }
