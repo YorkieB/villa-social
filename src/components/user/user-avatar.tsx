@@ -33,7 +33,7 @@ export function UserAvatar({
   const rawImg = (
     <NextImage
       useSkeleton
-      imgClassName={imgRadius}
+      imgClassName={cn('h-full w-full object-cover object-center', imgRadius)}
       width={pictureSize}
       height={pictureSize}
       src={src}
@@ -44,15 +44,14 @@ export function UserAvatar({
 
   const img = ringStyle ? (
     <span
-      title={
-        ringKind === 'girls' ? 'Villa Roster' : 'Founding Member'
-      }
+      title='Founding Member'
       style={{ background: ringStyle }}
-      className={cn('inline-block p-[2px]', outerRadius)}
+      className={cn(
+        'inline-flex items-center justify-center p-[2px]',
+        outerRadius
+      )}
     >
-      <span className={cn('block bg-main-background p-[1.5px]', innerRadius)}>
-        {rawImg}
-      </span>
+      <span className={cn('block overflow-hidden', innerRadius)}>{rawImg}</span>
     </span>
   ) : (
     rawImg

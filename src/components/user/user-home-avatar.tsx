@@ -36,14 +36,14 @@ export function UserHomeAvatar({
       >
         <div
           style={ringStyle ? { background: ringStyle } : undefined}
-          className='h-full w-full rounded-full p-[4px]'
+          className='flex h-full w-full items-center justify-center rounded-full p-[4px]'
         >
           {profileData ? (
-            <div className='h-full w-full overflow-hidden rounded-full bg-main-background p-[2px]'>
+            <div className='flex h-full w-full items-center justify-center overflow-hidden rounded-full'>
               <NextImage
                 useSkeleton
                 className='hover-animation relative h-full w-full overflow-hidden rounded-full'
-                imgClassName='h-full w-full rounded-full object-cover'
+                imgClassName='h-full w-full rounded-full object-cover object-center'
                 src={profileData.src}
                 alt={profileData.alt}
                 layout='fill'
@@ -51,9 +51,7 @@ export function UserHomeAvatar({
               />
             </div>
           ) : (
-            <div className='h-full w-full rounded-full bg-main-background p-1'>
-              <div className='h-full w-full rounded-full bg-main-sidebar-background' />
-            </div>
+            <div className='h-full w-full rounded-full bg-main-sidebar-background' />
           )}
         </div>
       </Button>
