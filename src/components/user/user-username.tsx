@@ -16,7 +16,7 @@ export function UserUsername({
     return (
       <span
         className={cn(
-          'truncate text-light-secondary dark:text-dark-secondary',
+          'block min-w-0 max-w-full truncate text-light-secondary dark:text-dark-secondary',
           className
         )}
       >
@@ -29,7 +29,7 @@ export function UserUsername({
     <Link href={`/user/${username}`}>
       <a
         className={cn(
-          'truncate text-light-secondary dark:text-dark-secondary',
+          'block min-w-0 max-w-full truncate text-light-secondary dark:text-dark-secondary',
           className
         )}
         tabIndex={-1}
