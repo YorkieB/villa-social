@@ -54,20 +54,43 @@ export default async function handler(
   });
 
   try {
+    let translated = '';
+
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(
       lang
     )}&dt=t&q=${encodeURIComponent(masked)}`;
-    const upstream = await fetch(url);
-    if (!upstream.ok) {
-      res.status(502).json({ error: 'Translation service unavailable' });
-      return;
+    const upstream = await fetch(url, {
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+      }
+    });
+    if (upstream.ok) {
+      const data = (await upstream.json()) as unknown;
+      const segments =
+        Array.isArray(data) && Array.isArray(data[0]) ? data[0] : [];
+      translated = segments
+        .map((seg) =>
+          Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : ''
+        )
+        .join('')
+        .trim();
     }
-    const data = (await upstream.json()) as unknown;
-    const segments = Array.isArray(data) && Array.isArray(data[0]) ? data[0] : [];
-    let translated = segments
-      .map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : ''))
-      .join('')
-      .trim();
+
+    // Fallback to MyMemory free translation API if Google Translate rate-limits Worker IPs
+    if (!translated && lang !== 'en') {
+      const mmRes = await fetch(
+        `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
+          masked
+        )}&langpair=en|${encodeURIComponent(lang)}`
+      );
+      if (mmRes.ok) {
+        const mmData = (await mmRes.json()) as {
+          responseData?: { translatedText?: string };
+        };
+        translated = mmData.responseData?.translatedText?.trim() ?? '';
+      }
+    }
 
     if (!translated) {
       res.status(200).json({ translatedText: text });

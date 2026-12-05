@@ -142,7 +142,7 @@ export function TweetStats({
       )}
       <div
         className={cn(
-          'flex items-center gap-2 text-light-secondary inner:outline-none dark:text-dark-secondary',
+          'flex w-full min-w-0 items-center gap-0.5 text-light-secondary inner:outline-none dark:text-dark-secondary sm:gap-2',
           viewTweet ? 'justify-around py-2' : 'max-w-md justify-between'
         )}
       >
