@@ -1,7 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
-import type { EmojiClickData } from 'emoji-picker-react';
+import { Categories, type EmojiClickData } from 'emoji-picker-react';
+import { CUSTOM_EMOJIS } from '@lib/custom-emojis';
+
+const PICKER_CATEGORIES = [
+  { category: Categories.CUSTOM, name: 'Originals' },
+  { category: Categories.SUGGESTED, name: 'Frequently Used' },
+  { category: Categories.SMILEYS_PEOPLE, name: 'Smileys & People' },
+  { category: Categories.ANIMALS_NATURE, name: 'Animals & Nature' },
+  { category: Categories.FOOD_DRINK, name: 'Food & Drink' },
+  { category: Categories.TRAVEL_PLACES, name: 'Travel & Places' },
+  { category: Categories.ACTIVITIES, name: 'Activities' },
+  { category: Categories.OBJECTS, name: 'Objects' },
+  { category: Categories.SYMBOLS, name: 'Symbols' },
+  { category: Categories.FLAGS, name: 'Flags' }
+];
 
 const EmojiPickerLib = dynamic(() => import('emoji-picker-react'), {
   ssr: false,
@@ -92,7 +106,7 @@ export function EmojiPicker({
   }, [onClose]);
 
   function handleEmojiClick(data: EmojiClickData): void {
-    onEmojiClick(data.emoji);
+    onEmojiClick(data.isCustom ? `:${data.unified}:` : data.emoji);
     onClose();
   }
 
@@ -113,6 +127,8 @@ export function EmojiPicker({
         theme={'dark' as never}
         skinTonesDisabled
         previewConfig={{ showPreview: false }}
+        customEmojis={CUSTOM_EMOJIS}
+        categories={PICKER_CATEGORIES}
         width={pickerWidth}
         height={pickerHeight}
       />

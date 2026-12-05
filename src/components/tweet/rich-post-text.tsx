@@ -1,11 +1,13 @@
 import Link from 'next/link';
+import { CUSTOM_EMOJI_MAP } from '@lib/custom-emojis';
 
 type RichPostTextProps = {
   text: string;
   className?: string;
 };
 
-const TOKEN_REGEX = /(#[a-zA-Z0-9_]+|@[a-zA-Z0-9_.-]+|https?:\/\/[^\s]+|www\.[^\s]+)/g;
+const TOKEN_REGEX =
+  /(#[a-zA-Z0-9_]+|@[a-zA-Z0-9_.-]+|https?:\/\/[^\s]+|www\.[^\s]+|:[a-zA-Z0-9_]+:)/g;
 
 export function RichPostText({
   text,
@@ -60,6 +62,21 @@ export function RichPostText({
               {part}
             </a>
           );
+        }
+
+        if (part.startsWith(':') && part.endsWith(':') && part.length > 2) {
+          const custom = CUSTOM_EMOJI_MAP[part.slice(1, -1)];
+          if (custom) {
+            return (
+              <img
+                key={idx}
+                src={custom.imgUrl}
+                alt={custom.names[0]}
+                title={part}
+                className='mx-0.5 inline-block h-6 w-6 align-text-bottom object-contain'
+              />
+            );
+          }
         }
 
         return <span key={idx}>{part}</span>;
