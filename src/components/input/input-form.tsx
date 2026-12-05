@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { limit, query } from 'firebase/firestore';
+import { useCollection } from '@lib/hooks/useCollection';
+import { usersCollection } from '@lib/firebase/collections';
 import TextArea from 'react-textarea-autosize';
 import { motion } from 'framer-motion';
 import { useModal } from '@lib/hooks/useModal';
@@ -38,13 +41,6 @@ type InputFormProps = {
   ) => void;
   onSelectSuggestion?: (replacement: string) => void;
 };
-
-const MENTION_SUGGESTIONS = [
-  { username: 'kayleighmerez', name: 'Kayleigh Merez' },
-  { username: 'leahcarter', name: 'Leah Carter' },
-  { username: 'samreid', name: 'Sam Reid' },
-  { username: 'yorkiebrown159', name: 'Yorkie Brown' }
-];
 
 const HASHTAG_SUGGESTIONS = [
   'KMRecords',
@@ -133,15 +129,26 @@ export function InputForm({
 
   const isVisibilityShown = visited && !reply && !replyModal && !loading;
 
+  const { data: liveUsers } = useCollection(query(usersCollection, limit(100)), {
+    allowNull: true
+  });
+
   const activeTokenMatch = inputValue.match(/(^|\s)([@#][a-zA-Z0-9_.-]*)$/);
   const activeToken = activeTokenMatch ? activeTokenMatch[2] : '';
-  const mentionMatches = activeToken.startsWith('@')
-    ? MENTION_SUGGESTIONS.filter(
+  const mentionQuery = activeToken.startsWith('@')
+    ? activeToken.slice(1).toLowerCase()
+    : '';
+  const mentionMatches = useMemo(() => {
+    if (!activeToken.startsWith('@') || !liveUsers?.length) return [];
+    return liveUsers
+      .filter(
         (u) =>
-          u.username.toLowerCase().includes(activeToken.slice(1).toLowerCase()) ||
-          u.name.toLowerCase().includes(activeToken.slice(1).toLowerCase())
+          u.username?.toLowerCase().includes(mentionQuery) ||
+          u.name?.toLowerCase().includes(mentionQuery)
       )
-    : [];
+      .slice(0, 6)
+      .map((u) => ({ username: u.username, name: u.name }));
+  }, [activeToken, liveUsers, mentionQuery]);
   const hashtagMatches = activeToken.startsWith('#')
     ? HASHTAG_SUGGESTIONS.filter((t) =>
         t.toLowerCase().includes(activeToken.slice(1).toLowerCase())
