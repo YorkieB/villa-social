@@ -75,6 +75,10 @@ export default function ReelsPage(): JSX.Element {
   }, [user?.id, user?.savedReels, savedStorageKey]);
 
   const savedSet = useMemo(() => new Set(savedReelIds), [savedReelIds]);
+  const savedVisibleCount = useMemo(
+    () => reels.filter((r) => savedSet.has(r.id)).length,
+    [reels, savedSet]
+  );
 
   const visibleReels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -551,9 +555,9 @@ export default function ReelsPage(): JSX.Element {
           }`}
         >
           <span>Saved</span>
-          {savedReelIds.length > 0 && (
+          {savedVisibleCount > 0 && (
             <span className='rounded-full bg-main-accent/15 px-1.5 py-0.5 text-[10px] font-extrabold text-main-accent'>
-              {savedReelIds.length}
+              {savedVisibleCount}
             </span>
           )}
         </button>
