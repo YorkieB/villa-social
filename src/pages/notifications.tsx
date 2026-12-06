@@ -117,7 +117,9 @@ export default function NotificationsPage(): JSX.Element {
                       ? 'replied to your post'
                       : item.kind === 'mention'
                         ? 'mentioned you in a post'
-                        : 'connected with you';
+                        : item.kind === 'topic'
+                          ? `posted in #${item.topicTag ?? 'topic'}`
+                          : 'connected with you';
               const iconName =
                 item.kind === 'like'
                   ? 'HeartIcon'
@@ -125,7 +127,9 @@ export default function NotificationsPage(): JSX.Element {
                     ? 'ArrowPathRoundedSquareIcon'
                     : item.kind === 'reply' || item.kind === 'mention'
                       ? 'ChatBubbleOvalLeftIcon'
-                      : 'UserPlusIcon';
+                      : item.kind === 'topic'
+                        ? 'HashtagIcon'
+                        : 'UserPlusIcon';
               const iconColor =
                 item.kind === 'like'
                   ? 'text-accent-pink'

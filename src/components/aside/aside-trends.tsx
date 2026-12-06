@@ -6,6 +6,7 @@ import { limit, orderBy, query } from 'firebase/firestore';
 import { formatNumber } from '@lib/date';
 import { useCollection } from '@lib/hooks/useCollection';
 import { tweetsCollection } from '@lib/firebase/collections';
+import { loadAllReels } from '@lib/reels-data';
 import { Loading } from '@components/ui/loading';
 import type { Variants } from 'framer-motion';
 
@@ -46,6 +47,26 @@ export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
         const key = rawTag.toLowerCase();
         if (seenInPost.has(key)) continue;
         seenInPost.add(key);
+        const existing = counts.get(key);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          counts.set(key, { display: rawTag, count: 1 });
+        }
+      }
+    }
+
+    for (const reel of loadAllReels()) {
+      const text = `${reel.caption ?? ''} ${reel.soundTitle ?? ''}`;
+      if (!text.trim()) continue;
+      const seenInReel = new Set<string>();
+      let match: RegExpExecArray | null;
+      hashtagRegex.lastIndex = 0;
+      while ((match = hashtagRegex.exec(text)) !== null) {
+        const rawTag = match[1];
+        const key = rawTag.toLowerCase();
+        if (seenInReel.has(key)) continue;
+        seenInReel.add(key);
         const existing = counts.get(key);
         if (existing) {
           existing.count += 1;

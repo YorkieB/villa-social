@@ -8,7 +8,7 @@ import type { Timestamp } from 'firebase/firestore';
 
 export type NotificationItem = {
   id: string;
-  kind: 'like' | 'repost' | 'reply' | 'mention' | 'follow';
+  kind: 'like' | 'repost' | 'reply' | 'mention' | 'follow' | 'topic';
   actor: {
     id: string;
     name: string;
@@ -16,6 +16,7 @@ export type NotificationItem = {
     photoURL: string;
   };
   tweetId?: string;
+  topicTag?: string;
   snippet?: string;
   timestampMs: number;
   createdAt?: Timestamp | null;
@@ -41,8 +42,39 @@ export function useNotifications(): {
 } {
   const { user } = useAuth();
   const [lastSeenAt, setLastSeenAt] = useState<number>(0);
+  const [localTopicTags, setLocalTopicTags] = useState<string[]>([]);
 
   const storageKey = `villa_notifications_seen_at_${user?.id ?? 'guest'}`;
+
+  useEffect(() => {
+    const syncTopics = (): void => {
+      try {
+        const raw = localStorage.getItem('villa_social_topic_notifications_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw) as unknown;
+          if (Array.isArray(parsed)) {
+            setLocalTopicTags(
+              parsed
+                .filter((t): t is string => typeof t === 'string')
+                .map((t) => t.toLowerCase())
+            );
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+    };
+    syncTopics();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('villa-topic-notifications-updated', syncTopics);
+      return () =>
+        window.removeEventListener(
+          'villa-topic-notifications-updated',
+          syncTopics
+        );
+    }
+    return undefined;
+  }, []);
 
   useEffect(() => {
     const syncSeen = (): void => {
@@ -91,6 +123,10 @@ export function useNotifications(): {
     const mentionRegex = user.username
       ? new RegExp(`@${user.username}(?![a-z0-9_])`, 'i')
       : null;
+    const topicNotifSet = new Set([
+      ...(user.topicNotifications ?? []).map((t) => t.toLowerCase()),
+      ...localTopicTags
+    ]);
 
     for (const tweet of recentTweets ?? []) {
       const tweetMs = getMillis(tweet.createdAt);
@@ -171,6 +207,28 @@ export function useNotifications(): {
             timestampMs: tweetMs,
             createdAt: tweet.createdAt
           });
+        } else if (topicNotifSet.size > 0 && tweet.text) {
+          const tagsInText = tweet.text.match(/#([A-Za-z0-9_]+)/g) ?? [];
+          const matchedTag = tagsInText
+            .map((t) => t.slice(1).toLowerCase())
+            .find((t) => topicNotifSet.has(t));
+          if (matchedTag) {
+            items.push({
+              id: `topic-${tweet.id}`,
+              kind: 'topic',
+              actor: {
+                id: tweet.user.id,
+                name: tweet.user.name,
+                username: tweet.user.username,
+                photoURL: tweet.user.photoURL
+              },
+              tweetId: tweet.id,
+              topicTag: matchedTag,
+              snippet: tweet.text,
+              timestampMs: tweetMs,
+              createdAt: tweet.createdAt
+            });
+          }
         }
       }
     }
@@ -195,7 +253,7 @@ export function useNotifications(): {
     }
 
     return items.sort((a, b) => b.timestampMs - a.timestampMs);
-  }, [user, recentTweets, userMap]);
+  }, [user, recentTweets, userMap, localTopicTags]);
 
   const markAllRead = useCallback((): void => {
     const now = Date.now();

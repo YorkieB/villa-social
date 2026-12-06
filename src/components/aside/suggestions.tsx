@@ -4,7 +4,6 @@ import {
   doc,
   limit,
   query,
-  where,
   orderBy,
   documentId,
   Timestamp
@@ -74,12 +73,7 @@ export function Suggestions(): JSX.Element {
   );
 
   const { data: suggestionsData, loading: suggestionsLoading } = useCollection(
-    query(
-      usersCollection,
-      where(documentId(), '>=', randomSeed),
-      orderBy(documentId()),
-      limit(2)
-    ),
+    query(usersCollection, orderBy(documentId()), limit(25)),
     { allowNull: true }
   );
 
@@ -103,14 +97,15 @@ export function Suggestions(): JSX.Element {
   ]
     .filter(
       (u, idx, arr) =>
-        u.id !== user?.id && arr.findIndex((x) => x.id === u.id) === idx
+        u.id !== user?.id &&
+        !followingSet.has(u.id) &&
+        arr.findIndex((x) => x.id === u.id) === idx
     )
-    // Fair rotation: prioritize accounts not yet connected and smaller/newer creators
+    // Fair rotation: prioritize smaller/newer creators and rotate deterministically by randomSeed
     .sort((a, b) => {
-      const aConn = followingSet.has(a.id) ? 1 : 0;
-      const bConn = followingSet.has(b.id) ? 1 : 0;
-      if (aConn !== bConn) return aConn - bConn;
-      return (a.followers?.length ?? 0) - (b.followers?.length ?? 0);
+      const diff = (a.followers?.length ?? 0) - (b.followers?.length ?? 0);
+      if (diff !== 0) return diff;
+      return a.id >= randomSeed ? -1 : 1;
     });
 
   const visibleSuggestions = combined.slice(0, 3);

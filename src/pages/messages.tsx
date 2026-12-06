@@ -617,6 +617,7 @@ export default function MessagesPage(): JSX.Element {
         [`unreadCount.${currentUser.id}`]: 0
       }).catch(() => undefined);
     }
+    return unsub;
   }, [activeConvId, currentUser?.id]);
 
   const allPeople = useMemo(
