@@ -617,13 +617,19 @@ export function TweetActions({
             Help keep Villa Social safe. This post will be hidden for you
             immediately and sent to Trust &amp; Safety.
           </p>
-          <div className='flex flex-col gap-1.5'>
+          <div className='flex max-h-60 flex-col gap-1.5 overflow-y-auto pr-1'>
             {(
               [
                 'Scam / Fake Crowdfunding',
                 'Mass-Mention Spam',
                 'Impersonation',
-                'Harassment or Abuse'
+                'Harassment or Abuse',
+                'Hate Speech or Discrimination',
+                'Misinformation or Harmful Advice',
+                'Non-Consensual or Explicit Content',
+                'Self-Harm or Suicide',
+                'Copyright / IP Infringement',
+                'Other'
               ] as ReportReason[]
             ).map((reason) => (
               <button

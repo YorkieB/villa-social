@@ -1,4 +1,6 @@
+import { doc, updateDoc } from 'firebase/firestore';
 import { auth } from '@lib/firebase/app';
+import { usersCollection } from '@lib/firebase/collections';
 
 export type CustomFeed = {
   id: string;
@@ -73,13 +75,44 @@ export const loadRestrictedUserIds = (): string[] =>
 export const toggleRestrictedUserId = (userId: string): boolean =>
   toggleStringList(RESTRICTED_USERS_KEY, userId).added;
 
+function persistCustomFeeds(next: CustomFeed[]): void {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(scopedKey(CUSTOM_FEEDS_KEY), JSON.stringify(next));
+  }
+  const uid = auth.currentUser?.uid;
+  if (uid) {
+    void updateDoc(doc(usersCollection, uid), {
+      customFeeds: next
+    }).catch(() => undefined);
+  }
+}
+
+export function syncCustomFeedsFromUser(
+  firestoreFeeds?: CustomFeed[] | null
+): CustomFeed[] {
+  const local = loadCustomFeeds();
+  if (!Array.isArray(firestoreFeeds) || firestoreFeeds.length === 0) {
+    return local;
+  }
+  const merged: CustomFeed[] = [...firestoreFeeds];
+  for (const lf of local) {
+    if (!merged.some((f) => f.id === lf.id)) {
+      merged.push(lf);
+    }
+  }
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(scopedKey(CUSTOM_FEEDS_KEY), JSON.stringify(merged));
+  }
+  return merged;
+}
+
 export function loadCustomFeeds(): CustomFeed[] {
   if (typeof window === 'undefined') return DEFAULT_FEEDS;
   try {
     const raw = localStorage.getItem(scopedKey(CUSTOM_FEEDS_KEY));
     if (!raw) return DEFAULT_FEEDS;
     const parsed = JSON.parse(raw) as CustomFeed[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_FEEDS;
+    return Array.isArray(parsed) ? parsed : DEFAULT_FEEDS;
   } catch {
     return DEFAULT_FEEDS;
   }
@@ -102,9 +135,7 @@ export function togglePostInCustomFeed(
         : [...f.postIds, tweetId]
     };
   });
-  if (typeof window !== 'undefined') {
-    localStorage.setItem(scopedKey(CUSTOM_FEEDS_KEY), JSON.stringify(next));
-  }
+  persistCustomFeeds(next);
   return { feeds: next, added };
 }
 
@@ -121,9 +152,7 @@ export function createCustomFeed(
     pinToHeader
   };
   const next = [...feeds, created];
-  if (typeof window !== 'undefined') {
-    localStorage.setItem(scopedKey(CUSTOM_FEEDS_KEY), JSON.stringify(next));
-  }
+  persistCustomFeeds(next);
   return next;
 }
 
@@ -131,8 +160,12 @@ export function toggleCustomFeedPin(feedId: string): CustomFeed[] {
   const next = loadCustomFeeds().map((f) =>
     f.id === feedId ? { ...f, pinToHeader: !f.pinToHeader } : f
   );
-  if (typeof window !== 'undefined') {
-    localStorage.setItem(scopedKey(CUSTOM_FEEDS_KEY), JSON.stringify(next));
-  }
+  persistCustomFeeds(next);
+  return next;
+}
+
+export function deleteCustomFeed(feedId: string): CustomFeed[] {
+  const next = loadCustomFeeds().filter((f) => f.id !== feedId);
+  persistCustomFeeds(next);
   return next;
 }

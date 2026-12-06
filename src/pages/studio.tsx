@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { limit, query } from 'firebase/firestore';
+import { doc, limit, query, serverTimestamp, setDoc } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { toast } from 'react-hot-toast';
 import { storage } from '@lib/firebase/app';
-import { usersCollection } from '@lib/firebase/collections';
+import { reelsCollection, usersCollection } from '@lib/firebase/collections';
 import { useAuth } from '@lib/context/auth-context';
 import { useCollection } from '@lib/hooks/useCollection';
 import { HomeLayout, ProtectedLayout } from '@components/layout/common-layout';
@@ -376,6 +376,7 @@ export default function StudioPage(): JSX.Element {
 
       const newReel = {
         id: `reel-${Date.now()}`,
+        authorId: user?.id ?? '',
         authorName: user?.name ?? 'Villa Member',
         authorHandle: user?.username ?? 'member',
         avatar: user?.photoURL ?? '/villa-avatar.svg',
@@ -386,8 +387,16 @@ export default function StudioPage(): JSX.Element {
         videoUrl: finalVideoUrl,
         filterCss: activeFilter.css,
         likes: 0,
+        likedBy: [] as string[],
+        createdAtMs: Date.now(),
         comments: []
       };
+      if (user?.id) {
+        await setDoc(doc(reelsCollection, newReel.id), {
+          ...newReel,
+          createdAt: serverTimestamp()
+        }).catch(() => undefined);
+      }
       try {
         const existingRaw = localStorage.getItem(PUBLISHED_REELS_KEY);
         const existing = existingRaw

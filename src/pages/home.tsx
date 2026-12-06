@@ -36,8 +36,10 @@ import { Modal } from '@components/modal/modal';
 import { useModal } from '@lib/hooks/useModal';
 import {
   loadCustomFeeds,
+  syncCustomFeedsFromUser,
   createCustomFeed,
-  toggleCustomFeedPin
+  toggleCustomFeedPin,
+  deleteCustomFeed
 } from '@lib/safety/post-menu-actions';
 import type { CustomFeed } from '@lib/safety/post-menu-actions';
 import { Tweet } from '@components/tweet/tweet';
@@ -254,13 +256,16 @@ export default function Home(): JSX.Element {
   } = useModal();
 
   useEffect(() => {
+    setCustomFeeds(syncCustomFeedsFromUser(user?.customFeeds));
+  }, [user?.id, user?.customFeeds]);
+
+  useEffect(() => {
     setMounted(true);
     setFeedPrefs(loadFeedPreferences());
     setBlockedIds(loadBlockedUsers());
     setReportedTweetIds(loadSafetyReports().map((r) => r.tweetId));
     setHiddenPostIds(loadHiddenPostIds());
     setAgeSafety(loadAgeSafetyState());
-    setCustomFeeds(loadCustomFeeds());
     const onLocalPost = (e: Event): void => {
       const detail = (e as CustomEvent<TweetWithUser>).detail;
       if (!detail) return;
@@ -543,6 +548,19 @@ export default function Home(): JSX.Element {
                   />
                   <span>Tab</span>
                 </label>
+                <button
+                  type='button'
+                  aria-label={`Delete ${f.name}`}
+                  onClick={() => {
+                    setCustomFeeds(deleteCustomFeed(f.id));
+                    if (activeCustomFeedId === f.id) {
+                      setActiveCustomFeedId(null);
+                    }
+                  }}
+                  className='ml-1 shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-bold text-light-secondary hover:bg-accent-red/10 hover:text-accent-red'
+                >
+                  ✕
+                </button>
               </div>
             ))}
           </div>
@@ -858,7 +876,7 @@ export default function Home(): JSX.Element {
             title='Custom feeds'
             onClick={() => {
               setShowFeedControls(false);
-              setCustomFeeds(loadCustomFeeds());
+              setCustomFeeds(syncCustomFeedsFromUser(user?.customFeeds));
               openCustomFeedsModal();
             }}
             className='group relative flex h-8 w-8 items-center justify-center rounded-full border border-light-border bg-main-background text-light-primary transition-colors hover:border-main-accent/50 hover:text-main-accent dark:border-dark-border dark:text-dark-primary'

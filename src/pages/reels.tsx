@@ -2,11 +2,22 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { ref, deleteObject } from 'firebase/storage';
-import { arrayRemove, arrayUnion, doc, updateDoc } from 'firebase/firestore';
+import {
+  arrayRemove,
+  arrayUnion,
+  deleteDoc,
+  doc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query as firestoreQuery,
+  updateDoc
+} from 'firebase/firestore';
 import { toast } from 'react-hot-toast';
 import { storage } from '@lib/firebase/app';
-import { usersCollection } from '@lib/firebase/collections';
+import { reelsCollection, usersCollection } from '@lib/firebase/collections';
 import { useAuth } from '@lib/context/auth-context';
+import { loadFeedPreferences } from '@lib/algorithm/ethical-feed';
 import {
   INITIAL_REELS,
   loadAllReels,
@@ -34,7 +45,7 @@ export default function ReelsPage(): JSX.Element {
     typeof query.user === 'string' ? query.user.replace(/^@/, '').trim() : '';
 
   const [reels, setReels] = useState<ReelItem[]>(INITIAL_REELS);
-  const [feedTab, setFeedTab] = useState<'all' | 'saved'>('all');
+  const [feedTab, setFeedTab] = useState<'forYou' | 'all' | 'saved'>('forYou');
   const [savedReelIds, setSavedReelIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const savedStorageKey = `villa_saved_reels_${user?.id ?? 'guest'}`;
@@ -67,8 +78,15 @@ export default function ReelsPage(): JSX.Element {
 
   const visibleReels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return reels
-      .map((r) => ({ ...r, saved: savedSet.has(r.id) }))
+    const filtered = reels
+      .map((r) => ({
+        ...r,
+        saved: savedSet.has(r.id),
+        liked:
+          typeof r.liked === 'boolean'
+            ? r.liked
+            : Boolean(user?.id && r.likedBy?.includes(user.id))
+      }))
       .filter((r) => {
         if (feedTab === 'saved' && !r.saved) {
           return false;
@@ -84,16 +102,112 @@ export default function ReelsPage(): JSX.Element {
           .toLowerCase()
           .includes(q);
       });
-  }, [reels, filterUser, searchQuery, feedTab, savedSet]);
+
+    if (feedTab !== 'forYou') return filtered;
+
+    const prefs = loadFeedPreferences();
+    const followingSet = new Set(user?.following ?? []);
+    const followedTopics = (user?.followedTopics ?? []).map((t) =>
+      t.toLowerCase()
+    );
+    const boostTopics = [
+      ...(prefs.boostTopics ?? []).map((t) => t.toLowerCase()),
+      ...followedTopics
+    ];
+    const muteKeywords = (prefs.muteKeywords ?? []).map((t) => t.toLowerCase());
+    const lessTopics = (prefs.lessTopics ?? []).map((t) => t.toLowerCase());
+    const now = Date.now();
+
+    return [...filtered]
+      .filter((r) => {
+        const text = `${r.caption} ${r.soundTitle}`.toLowerCase();
+        return !muteKeywords.some((m) => m && text.includes(m));
+      })
+      .sort((a, b) => {
+        if (prefs.mode === 'chronological') {
+          return (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0);
+        }
+        const scoreReel = (r: ReelItem): number => {
+          const text = `${r.caption} ${r.soundTitle}`.toLowerCase();
+          const ageHours = Math.max(
+            0.25,
+            (now - (r.createdAtMs ?? now - 3600_000)) / 3600_000
+          );
+          const recency = (1 / Math.pow(ageHours + 2, 1.15)) * 45;
+          const engagement = r.likes + r.comments.length * 2;
+          const networkBoost =
+            r.authorId && followingSet.has(r.authorId) ? 20 : 0;
+          const topicBoost = boostTopics.some((t) => t && text.includes(t))
+            ? 25
+            : 0;
+          const lessPenalty = lessTopics.some((t) => t && text.includes(t))
+            ? -18
+            : 0;
+          const newCreatorBoost =
+            r.likes < 10 ? (prefs.newCreatorsBoost / 100) * 15 : 0;
+          return (
+            recency +
+            engagement +
+            networkBoost +
+            topicBoost +
+            lessPenalty +
+            newCreatorBoost
+          );
+        };
+        return scoreReel(b) - scoreReel(a);
+      });
+  }, [reels, filterUser, searchQuery, feedTab, savedSet, user]);
   const [activeReelId, setActiveReelId] = useState<string>(
     INITIAL_REELS[0]?.id ?? ''
   );
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
 
   useEffect(() => {
-    const loaded = loadAllReels();
-    setReels(loaded);
-    if (loaded.length > 0) setActiveReelId(loaded[0].id);
+    const localReels = loadAllReels();
+    setReels(localReels);
+
+    const q = firestoreQuery(
+      reelsCollection,
+      orderBy('createdAtMs', 'desc'),
+      limit(60)
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const remoteReels = snap.docs.map((d) => {
+          const data = d.data() as Partial<ReelItem>;
+          return {
+            id: data.id ?? d.id,
+            authorId: data.authorId,
+            authorName: data.authorName ?? 'Villa Member',
+            authorHandle: data.authorHandle ?? 'member',
+            avatar: data.avatar ?? '/villa-avatar.svg',
+            caption: data.caption ?? '',
+            soundTitle: data.soundTitle ?? 'Original Sound',
+            videoUrl: data.videoUrl ?? '',
+            filterCss: data.filterCss,
+            subtitles: data.subtitles,
+            likes: typeof data.likes === 'number' ? data.likes : 0,
+            likedBy: Array.isArray(data.likedBy) ? data.likedBy : [],
+            createdAtMs: data.createdAtMs,
+            comments: Array.isArray(data.comments) ? data.comments : []
+          } as ReelItem;
+        });
+
+        const merged: ReelItem[] = [...remoteReels];
+        for (const lr of loadAllReels()) {
+          if (!merged.some((r) => r.id === lr.id)) {
+            merged.push(lr);
+          }
+        }
+        setReels(merged);
+      },
+      () => {
+        setReels(loadAllReels());
+      }
+    );
+
+    return () => unsub();
   }, []);
 
   useEffect(() => {
@@ -209,13 +323,32 @@ export default function ReelsPage(): JSX.Element {
   };
 
   const toggleLike = (id: string): void => {
+    const target = reels.find((r) => r.id === id);
+    const wasLiked =
+      typeof target?.liked === 'boolean'
+        ? target.liked
+        : Boolean(user?.id && target?.likedBy?.includes(user.id));
+    const nextLiked = !wasLiked;
+    const nextLikes = Math.max(0, (target?.likes ?? 0) + (nextLiked ? 1 : -1));
+
     setReels((prev) =>
       prev.map((r) => {
         if (r.id !== id) return r;
-        const liked = !r.liked;
-        return { ...r, liked, likes: Math.max(0, r.likes + (liked ? 1 : -1)) };
+        const nextLikedBy = user?.id
+          ? nextLiked
+            ? Array.from(new Set([...(r.likedBy ?? []), user.id]))
+            : (r.likedBy ?? []).filter((uid) => uid !== user.id)
+          : r.likedBy;
+        return { ...r, liked: nextLiked, likes: nextLikes, likedBy: nextLikedBy };
       })
     );
+
+    if (user?.id) {
+      void updateDoc(doc(reelsCollection, id), {
+        likes: nextLikes,
+        likedBy: nextLiked ? arrayUnion(user.id) : arrayRemove(user.id)
+      }).catch(() => undefined);
+    }
   };
 
   const toggleSave = (id: string): void => {
@@ -262,6 +395,7 @@ export default function ReelsPage(): JSX.Element {
     if (activeCommentReelId === target.id) {
       setActiveCommentReelId(null);
     }
+    void deleteDoc(doc(reelsCollection, target.id)).catch(() => undefined);
     if (target.videoUrl.includes('firebasestorage.googleapis.com')) {
       try {
         await deleteObject(ref(storage, target.videoUrl));
@@ -287,6 +421,9 @@ export default function ReelsPage(): JSX.Element {
         r.id === reelId ? { ...r, comments: [newComment, ...r.comments] } : r
       )
     );
+    void updateDoc(doc(reelsCollection, reelId), {
+      comments: arrayUnion(newComment)
+    }).catch(() => undefined);
     setCommentText('');
     setCommentGif(null);
     setShowCommentEmoji(false);
@@ -380,8 +517,19 @@ export default function ReelsPage(): JSX.Element {
         </div>
       </MainHeader>
 
-      {/* All Reels / Saved tabs */}
+      {/* For You / All Reels / Saved tabs */}
       <div className='flex items-center gap-1 border-b border-light-border bg-main-background/70 px-4 pt-2 dark:border-dark-border'>
+        <button
+          type='button'
+          onClick={() => setFeedTab('forYou')}
+          className={`border-b-2 px-3 pb-2 text-xs font-bold transition ${
+            feedTab === 'forYou'
+              ? 'border-main-accent text-main-accent'
+              : 'border-transparent text-light-secondary hover:text-light-primary dark:text-dark-secondary dark:hover:text-dark-primary'
+          }`}
+        >
+          For You
+        </button>
         <button
           type='button'
           onClick={() => setFeedTab('all')}

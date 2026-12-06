@@ -18,6 +18,7 @@ export type ReelComment = {
 
 export type ReelItem = {
   id: string;
+  authorId?: string;
   authorName: string;
   authorHandle: string;
   avatar: string;
@@ -27,8 +28,10 @@ export type ReelItem = {
   filterCss?: string;
   subtitles?: SubtitleCue[];
   likes: number;
+  likedBy?: string[];
   liked?: boolean;
   saved?: boolean;
+  createdAtMs?: number;
   comments: ReelComment[];
 };
 

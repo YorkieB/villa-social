@@ -163,20 +163,20 @@ export default function NotificationsPage(): JSX.Element {
                       noLink
                     />
                     <div className='min-w-0 flex-1'>
-                      <p className='text-sm text-light-primary dark:text-dark-primary'>
+                      <p className='text-[15px] leading-snug text-light-primary dark:text-dark-primary'>
                         <span className='font-bold'>{item.actor.name}</span>{' '}
                         <span className='text-light-secondary dark:text-dark-secondary'>
                           @{item.actor.username}
                         </span>{' '}
                         {actionText}
                         {item.createdAt && (
-                          <span className='ml-1.5 text-xs text-light-secondary dark:text-dark-secondary'>
+                          <span className='ml-1.5 text-sm text-light-secondary dark:text-dark-secondary'>
                             · {formatDate(item.createdAt, 'tweet')}
                           </span>
                         )}
                       </p>
                       {item.snippet && (
-                        <p className='mt-1 line-clamp-2 text-xs text-light-secondary dark:text-dark-secondary'>
+                        <p className='mt-1.5 line-clamp-2 text-[15px] leading-relaxed text-light-secondary dark:text-dark-secondary'>
                           {item.snippet}
                         </p>
                       )}

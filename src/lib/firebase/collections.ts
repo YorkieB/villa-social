@@ -20,6 +20,8 @@ export const tweetsCollection = collection(db, 'tweets').withConverter(
   tweetConverter
 );
 
+export const reelsCollection = collection(db, 'reels');
+
 export function userBookmarksCollection(
   id: string
 ): CollectionReference<Bookmark> {

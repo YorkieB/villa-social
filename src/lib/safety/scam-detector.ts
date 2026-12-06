@@ -14,7 +14,13 @@ export type ReportReason =
   | 'Scam / Fake Crowdfunding'
   | 'Mass-Mention Spam'
   | 'Impersonation'
-  | 'Harassment or Abuse';
+  | 'Harassment or Abuse'
+  | 'Hate Speech or Discrimination'
+  | 'Misinformation or Harmful Advice'
+  | 'Non-Consensual or Explicit Content'
+  | 'Self-Harm or Suicide'
+  | 'Copyright / IP Infringement'
+  | 'Other';
 
 export type SafetyReport = {
   id: string;

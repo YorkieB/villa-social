@@ -18,6 +18,12 @@ export type User = {
   savedReels?: string[];
   followedTopics?: string[];
   topicNotifications?: string[];
+  customFeeds?: {
+    id: string;
+    name: string;
+    postIds: string[];
+    pinToHeader?: boolean;
+  }[];
   createdAt: Timestamp;
   updatedAt: Timestamp | null;
   totalTweets: number;

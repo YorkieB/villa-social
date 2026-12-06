@@ -176,7 +176,10 @@ export function Sidebar(): JSX.Element {
             <SidebarProfile />
             <div className='mt-1 hidden px-2 pb-1 xl:flex'>
               <span className='inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300'>
-                <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' />
+                <span className='relative flex h-2 w-2'>
+                  <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75' />
+                  <span className='relative inline-flex h-2 w-2 rounded-full bg-emerald-500' />
+                </span>
                 Online
               </span>
             </div>

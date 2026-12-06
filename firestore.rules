@@ -54,6 +54,17 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    match /reels/{reelId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+                    && request.resource.data.authorId == request.auth.uid;
+      allow update: if isAuthorized(resource.data.authorId)
+                    || (request.auth != null
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['likes', 'likedBy', 'comments']));
+      allow delete: if isAuthorized(resource.data.authorId);
+    }
+
     match /conversations/{convId} {
       // Only participants can read the conversation
       allow read: if request.auth != null
