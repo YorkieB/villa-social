@@ -24,6 +24,11 @@ export type User = {
     postIds: string[];
     pinToHeader?: boolean;
   }[];
+  blockedUsers?: string[];
+  moderationStrikes?: number;
+  mutedUntil?: Timestamp | null;
+  suspended?: boolean;
+  moderationNote?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp | null;
   totalTweets: number;

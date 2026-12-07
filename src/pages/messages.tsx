@@ -23,6 +23,12 @@ import cn from 'clsx';
 import { storage } from '@lib/firebase/app';
 import { loadAllReels } from '@lib/reels-data';
 import { CUSTOM_EMOJI_MAP } from '@lib/custom-emojis';
+import {
+  checkUserPostingAllowed,
+  enqueueModerationItem,
+  evaluateContentModeration,
+  syncBlockedUsersFromProfile
+} from '@lib/safety/scam-detector';
 import { useAuth } from '@lib/context/auth-context';
 import {
   decryptDmText,
@@ -701,6 +707,53 @@ export default function MessagesPage(): JSX.Element {
     }
 
     if (!text && !attachedFile) return;
+    const postingCheck = checkUserPostingAllowed(currentUser);
+    if (!postingCheck.allowed) {
+      toast.error(postingCheck.reason ?? 'Messaging is temporarily paused.');
+      return;
+    }
+    const blockedList = syncBlockedUsersFromProfile(currentUser?.blockedUsers);
+    if (selectedRecipient?.id && blockedList.includes(selectedRecipient.id)) {
+      toast.error('Unblock this user in Trust & Safety before sending a message.');
+      return;
+    }
+    if (text) {
+      const dmMod = evaluateContentModeration(text, currentUser, {
+        contentType: 'dm'
+      });
+      if (dmMod.action === 'block') {
+        toast.error(
+          `Message blocked by automated anti-scam filter: ${
+            dmMod.signals[0] ?? 'High-risk scam or abuse detected'
+          }`
+        );
+        void enqueueModerationItem({
+          contentType: 'dm',
+          text,
+          authorId: currentUser?.id ?? '',
+          authorUsername: currentUser?.username ?? 'member',
+          action: dmMod.action,
+          severity: dmMod.severity,
+          category: dmMod.category,
+          score: dmMod.score,
+          signals: dmMod.signals
+        });
+        return;
+      }
+      if (dmMod.action === 'quarantine' || dmMod.action === 'shield') {
+        void enqueueModerationItem({
+          contentType: 'dm',
+          text,
+          authorId: currentUser?.id ?? '',
+          authorUsername: currentUser?.username ?? 'member',
+          action: dmMod.action,
+          severity: dmMod.severity,
+          category: dmMod.category,
+          score: dmMod.score,
+          signals: dmMod.signals
+        });
+      }
+    }
     const isGroupSend = isGroupMode && groupMembers.length >= 2;
     if (!selectedRecipient && !activeConvId && !isGroupSend) {
       toast.error('Select a recipient or 2+ group members first');
@@ -1390,6 +1443,15 @@ export default function MessagesPage(): JSX.Element {
               </button>
             </div>
           )}
+
+          {!isGroupMode &&
+            selectedRecipient &&
+            !currentUser?.following?.includes(selectedRecipient.id) && (
+              <div className='border-b border-amber-500/20 bg-amber-500/10 px-4 py-1.5 text-center text-[11px] font-medium text-amber-800 dark:text-amber-200'>
+                Safety tip: Be cautious opening links or sending money to people
+                you aren&apos;t connected with.
+              </div>
+            )}
 
           {disappearingByConv[activeThreadKey] &&
             disappearingByConv[activeThreadKey] !== 'off' && (

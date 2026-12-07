@@ -22,6 +22,14 @@ export const tweetsCollection = collection(db, 'tweets').withConverter(
 
 export const reelsCollection = collection(db, 'reels');
 
+export const reportsCollection = collection(db, 'reports');
+
+export const moderationQueueCollection = collection(db, 'moderationQueue');
+
+export const moderationAppealsCollection = collection(db, 'moderationAppeals');
+
+export const moderationActionsCollection = collection(db, 'moderationActions');
+
 export function userBookmarksCollection(
   id: string
 ): CollectionReference<Bookmark> {

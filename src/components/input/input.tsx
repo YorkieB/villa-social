@@ -18,7 +18,10 @@ import { getImagesData } from '@lib/validation';
 import {
   countMentions,
   extractUrls,
-  MAX_MENTIONS_PER_POST
+  MAX_MENTIONS_PER_POST,
+  checkUserPostingAllowed,
+  evaluateContentModeration,
+  enqueueModerationItem
 } from '@lib/safety/scam-detector';
 import { getTrustPermissions } from '@lib/safety/signup-guard';
 import {
@@ -198,6 +201,12 @@ export function Input({
   );
 
   const sendTweet = async (): Promise<void> => {
+    const postingCheck = checkUserPostingAllowed(user);
+    if (!postingCheck.allowed) {
+      toast.error(postingCheck.reason ?? 'Posting is temporarily paused.');
+      return;
+    }
+
     const trust = getTrustPermissions(user);
     const mentionCap = Math.min(MAX_MENTIONS_PER_POST, trust.maxMentions);
     const mentionCount = countMentions(inputValue);
@@ -254,6 +263,85 @@ export function Input({
       toast.error('18+ age verification is required to post explicit or mature content.');
       openAgeCheckModal();
       return;
+    }
+
+    const recentTextKey = `villa_recent_texts_${user?.id ?? 'anon'}`;
+    let recentTexts: string[] = [];
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(recentTextKey);
+        const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+        if (Array.isArray(parsed)) {
+          recentTexts = parsed.filter((t): t is string => typeof t === 'string');
+        }
+      } catch {
+        recentTexts = [];
+      }
+    }
+
+    const modDecision = evaluateContentModeration(inputValue, user, {
+      recentTexts,
+      contentType: reply || replyModal ? 'reply' : 'post'
+    });
+    if (modDecision.isCrisis) {
+      toast(
+        'Need support? Free confidential help is available: UK Samaritans 116 123 · NHS 111 · US 988.',
+        { duration: 7000 }
+      );
+      void enqueueModerationItem({
+        contentType: reply || replyModal ? 'reply' : 'post',
+        text: inputValue,
+        authorId: user?.id ?? '',
+        authorUsername: user?.username ?? 'member',
+        action: modDecision.action,
+        severity: modDecision.severity,
+        category: modDecision.category,
+        score: modDecision.score,
+        signals: modDecision.signals
+      });
+      return;
+    }
+    if (modDecision.action === 'block') {
+      toast.error(
+        `Post blocked by automated safety: ${
+          modDecision.signals[0] ?? 'Policy violation detected'
+        }`
+      );
+      void enqueueModerationItem({
+        contentType: reply || replyModal ? 'reply' : 'post',
+        text: inputValue,
+        authorId: user?.id ?? '',
+        authorUsername: user?.username ?? 'member',
+        action: modDecision.action,
+        severity: modDecision.severity,
+        category: modDecision.category,
+        score: modDecision.score,
+        signals: modDecision.signals
+      });
+      return;
+    }
+    if (modDecision.action === 'quarantine' || modDecision.action === 'shield') {
+      void enqueueModerationItem({
+        contentType: reply || replyModal ? 'reply' : 'post',
+        text: inputValue,
+        authorId: user?.id ?? '',
+        authorUsername: user?.username ?? 'member',
+        action: modDecision.action,
+        severity: modDecision.severity,
+        category: modDecision.category,
+        score: modDecision.score,
+        signals: modDecision.signals
+      });
+    }
+    if (typeof window !== 'undefined' && inputValue.trim()) {
+      try {
+        localStorage.setItem(
+          recentTextKey,
+          JSON.stringify([inputValue.trim(), ...recentTexts].slice(0, 6))
+        );
+      } catch {
+        // ignore storage errors
+      }
     }
 
     inputRef.current?.blur();

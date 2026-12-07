@@ -7,6 +7,11 @@ import { toast } from 'react-hot-toast';
 import { storage } from '@lib/firebase/app';
 import { reelsCollection, usersCollection } from '@lib/firebase/collections';
 import { useAuth } from '@lib/context/auth-context';
+import {
+  checkUserPostingAllowed,
+  enqueueModerationItem,
+  evaluateContentModeration
+} from '@lib/safety/scam-detector';
 import { useCollection } from '@lib/hooks/useCollection';
 import { HomeLayout, ProtectedLayout } from '@components/layout/common-layout';
 import { MainLayout } from '@components/layout/main-layout';
@@ -308,6 +313,46 @@ export default function StudioPage(): JSX.Element {
 
   const handlePublishToReels = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
+    const postingCheck = checkUserPostingAllowed(user);
+    if (!postingCheck.allowed) {
+      toast.error(postingCheck.reason ?? 'Posting is temporarily paused.');
+      return;
+    }
+    const modDecision = evaluateContentModeration(caption, user, {
+      contentType: 'reel'
+    });
+    if (modDecision.action === 'block') {
+      toast.error(
+        `Reel blocked by automated safety: ${
+          modDecision.signals[0] ?? 'Policy violation detected'
+        }`
+      );
+      void enqueueModerationItem({
+        contentType: 'reel',
+        text: caption,
+        authorId: user?.id ?? '',
+        authorUsername: user?.username ?? 'member',
+        action: modDecision.action,
+        severity: modDecision.severity,
+        category: modDecision.category,
+        score: modDecision.score,
+        signals: modDecision.signals
+      });
+      return;
+    }
+    if (modDecision.action === 'quarantine' || modDecision.action === 'shield') {
+      void enqueueModerationItem({
+        contentType: 'reel',
+        text: caption,
+        authorId: user?.id ?? '',
+        authorUsername: user?.username ?? 'member',
+        action: modDecision.action,
+        severity: modDecision.severity,
+        category: modDecision.category,
+        score: modDecision.score,
+        signals: modDecision.signals
+      });
+    }
     if (!videoUrl.trim()) {
       toast.error('Upload, record, or enter a video URL before publishing');
       return;
