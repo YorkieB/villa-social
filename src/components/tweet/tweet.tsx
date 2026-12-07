@@ -274,7 +274,9 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                       <span>
                         {isAgeShielded
                           ? 'Hidden: 18+ / Explicit Content'
-                          : 'Hidden: Potential Scam or Mass-Mention Spam'}
+                          : safety.signals.some((s) => /self-harm|crisis/i.test(s))
+                            ? 'Sensitive Content: Crisis / Self-Harm'
+                            : 'Hidden: Potential Scam or Mass-Mention Spam'}
                       </span>
                     </div>
                     <button
@@ -303,8 +305,13 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                         iconName='ExclamationTriangleIcon'
                       />
                       <span>
-                        Safety notice: {safety.signals.join(' · ')}. Verify
-                        independently before clicking external payment links.
+                        {safety.signals.some((s) => /self-harm|crisis/i.test(s))
+                          ? 'Support available: Free, confidential help 24/7 — UK Samaritans 116 123 · NHS 111 · US 988.'
+                          : safety.signals.some((s) =>
+                                /payment|scam|solicitation|shortened link|phishing/i.test(s)
+                              )
+                            ? `Safety notice: ${safety.signals.join(' · ')}. Verify independently before clicking external payment links.`
+                            : `Safety notice: ${safety.signals.join(' · ')}.`}
                       </span>
                     </div>
                   )}
