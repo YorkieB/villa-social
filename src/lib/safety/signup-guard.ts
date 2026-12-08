@@ -135,7 +135,7 @@ export function resolveTrustTier(
   if (user?.verified || user?.identityVerified || user?.trustTier === 'trusted') {
     return 'trusted';
   }
-  if (process.env.NEXT_PUBLIC_PROBATION_ENABLED !== 'true') {
+  if (process.env.NEXT_PUBLIC_PROBATION_ENABLED === 'false') {
     return 'standard';
   }
   if (!user) return 'probation';

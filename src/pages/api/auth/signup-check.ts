@@ -111,6 +111,6 @@ export default async function handler(
   res.status(200).json({
     ok: true,
     assignedTier: 'probation',
-    yotiAvailable: process.env.NEXT_PUBLIC_YOTI_ENABLED === 'true'
+    yotiAvailable: process.env.NEXT_PUBLIC_YOTI_ENABLED !== 'false'
   });
 }

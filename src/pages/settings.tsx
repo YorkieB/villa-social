@@ -1122,17 +1122,22 @@ export default function SettingsPage(): JSX.Element {
                     </span>
                   </p>
                   <p className='mt-0.5 text-[11px] text-secondary'>
-                    Optional Yoti identity verification is temporarily paused
-                    during public beta.
+                    {yotiVerifiedLocal || currentUser?.identityVerified
+                      ? 'Your identity is verified via Yoti (Trusted tier active).'
+                      : 'Verify with Yoti to unlock Trusted tier immediately and bypass 7-day probation.'}
                   </p>
                 </div>
-                <button
-                  type='button'
-                  disabled
-                  className='cursor-not-allowed rounded-full border border-light-border px-4 py-1.5 text-xs font-bold text-light-secondary opacity-60 dark:border-dark-border dark:text-dark-secondary'
-                >
-                  Temporarily Paused
-                </button>
+                {yotiVerifiedLocal || currentUser?.identityVerified ? (
+                  <span className='rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300'>
+                    Verified ✓
+                  </span>
+                ) : (
+                  <Link href='/onboarding'>
+                    <a className='rounded-full bg-main-accent px-4 py-1.5 text-xs font-bold text-white hover:brightness-95'>
+                      Verify with Yoti
+                    </a>
+                  </Link>
+                )}
               </div>
               {isAdmin && (
                 <div className='flex flex-col gap-3 rounded-xl border border-light-border bg-main-background/70 p-3.5 dark:border-dark-border'>

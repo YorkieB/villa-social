@@ -41,7 +41,7 @@ export default async function handler(
     return;
   }
 
-  if (process.env.NEXT_PUBLIC_YOTI_ENABLED !== 'true') {
+  if (process.env.NEXT_PUBLIC_YOTI_ENABLED === 'false') {
     res.status(503).json({
       ok: false,
       disabled: true,

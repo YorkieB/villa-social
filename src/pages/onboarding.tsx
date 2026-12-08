@@ -36,7 +36,7 @@ export default function OnboardingPage(): JSX.Element {
   const router = useRouter();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const yotiEnabled = process.env.NEXT_PUBLIC_YOTI_ENABLED === 'true';
+  const yotiEnabled = process.env.NEXT_PUBLIC_YOTI_ENABLED !== 'false';
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [dob, setDob] = useState('');
