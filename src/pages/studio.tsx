@@ -487,12 +487,12 @@ export default function StudioPage(): JSX.Element {
                 toast('No saved Studio drafts yet — click Save Draft below.');
               }
             }}
-            className='whitespace-nowrap rounded-full border border-light-border bg-main-background px-2.5 py-1 text-xs font-bold hover:border-main-accent/50 dark:border-dark-border sm:px-3.5 sm:py-1.5'
+            className='whitespace-nowrap rounded-full border border-light-border bg-main-background px-2 py-1 text-[11px] font-bold hover:border-main-accent/50 dark:border-dark-border sm:px-3.5 sm:py-1.5 sm:text-xs'
           >
             Drafts ({drafts.length})
           </button>
           <Link href='/reels'>
-            <a className='whitespace-nowrap rounded-full border border-light-border bg-main-background px-2.5 py-1 text-xs font-bold hover:border-main-accent/50 dark:border-dark-border sm:px-3.5 sm:py-1.5'>
+            <a className='whitespace-nowrap rounded-full border border-light-border bg-main-background px-2 py-1 text-[11px] font-bold hover:border-main-accent/50 dark:border-dark-border sm:px-3.5 sm:py-1.5 sm:text-xs'>
               View Reels
             </a>
           </Link>

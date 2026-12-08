@@ -51,9 +51,9 @@ export function MainHeader({
         </Button>
       )}
       {title && (
-        <div className='flex items-center gap-3 sm:gap-6'>
+        <div className='flex min-w-0 items-center gap-2 sm:gap-6'>
           {useMobileSidebar && <MobileSidebar />}
-          <h1 className='whitespace-nowrap text-xl font-bold' key={title}>
+          <h1 className='truncate whitespace-nowrap text-lg font-bold sm:text-xl' key={title}>
             {title}
           </h1>
         </div>
