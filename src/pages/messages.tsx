@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import {
+  arrayUnion,
   query,
   where,
   orderBy,
@@ -29,6 +30,7 @@ import {
   evaluateContentModeration,
   syncBlockedUsersFromProfile
 } from '@lib/safety/scam-detector';
+import type { CallSignal } from '@lib/types/conversation';
 import { useAuth } from '@lib/context/auth-context';
 import {
   decryptDmText,
@@ -289,9 +291,23 @@ export default function MessagesPage(): JSX.Element {
     seconds: number;
     micMuted: boolean;
     camOff: boolean;
+    peerName?: string;
+    peerUsername?: string;
+    peerPhotoURL?: string;
+  } | null>(null);
+  const [incomingCall, setIncomingCall] = useState<{
+    convId: string;
+    signal: CallSignal;
   } | null>(null);
   const callStreamRef = useRef<MediaStream | null>(null);
   const callVideoRef = useRef<HTMLVideoElement | null>(null);
+  const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
+  const peerRef = useRef<RTCPeerConnection | null>(null);
+  const remoteStreamRef = useRef<MediaStream | null>(null);
+  const addedIceRef = useRef<Set<string>>(new Set());
+  const activeCallConvIdRef = useRef<string | null>(null);
+  const activeCallIdRef = useRef<string | null>(null);
   const toBarRef = useRef<HTMLDivElement>(null);
   const skipInitialPersistRef = useRef(true);
 
@@ -373,21 +389,89 @@ export default function MessagesPage(): JSX.Element {
     }
   }, [activeCall?.type, activeCall?.status]);
 
+  const cleanupCallLocal = (): void => {
+    callStreamRef.current?.getTracks().forEach((t) => t.stop());
+    callStreamRef.current = null;
+    remoteStreamRef.current?.getTracks().forEach((t) => t.stop());
+    remoteStreamRef.current = null;
+    if (peerRef.current) {
+      peerRef.current.close();
+      peerRef.current = null;
+    }
+    if (remoteAudioRef.current) remoteAudioRef.current.srcObject = null;
+    if (remoteVideoRef.current) remoteVideoRef.current.srcObject = null;
+    addedIceRef.current.clear();
+    activeCallConvIdRef.current = null;
+    activeCallIdRef.current = null;
+    setActiveCall(null);
+  };
+
   useEffect(() => {
     return () => {
-      callStreamRef.current?.getTracks().forEach((t) => t.stop());
+      cleanupCallLocal();
     };
   }, []);
 
   const endCall = (): void => {
-    callStreamRef.current?.getTracks().forEach((t) => t.stop());
-    callStreamRef.current = null;
-    setActiveCall(null);
+    const convId = activeCallConvIdRef.current;
+    cleanupCallLocal();
+    if (convId) {
+      void updateDoc(doc(conversationsCollection, convId), {
+        activeCall: null
+      }).catch(() => undefined);
+    }
     toast.success('Call ended');
   };
 
+  const createPeerConnection = (
+    convId: string,
+    callId: string,
+    role: 'caller' | 'callee',
+    localStream: MediaStream
+  ): RTCPeerConnection => {
+    const pc = new RTCPeerConnection({
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    });
+    localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
+
+    const remoteStream = new MediaStream();
+    remoteStreamRef.current = remoteStream;
+    pc.ontrack = (event) => {
+      event.streams[0]?.getTracks().forEach((t) => {
+        if (!remoteStream.getTracks().some((x) => x.id === t.id)) {
+          remoteStream.addTrack(t);
+        }
+      });
+      if (remoteAudioRef.current) {
+        remoteAudioRef.current.srcObject = remoteStream;
+        void remoteAudioRef.current.play().catch(() => undefined);
+      }
+      if (remoteVideoRef.current) {
+        remoteVideoRef.current.srcObject = remoteStream;
+        void remoteVideoRef.current.play().catch(() => undefined);
+      }
+    };
+
+    pc.onicecandidate = (event) => {
+      if (!event.candidate || activeCallIdRef.current !== callId) return;
+      const field =
+        role === 'caller'
+          ? 'activeCall.callerCandidates'
+          : 'activeCall.calleeCandidates';
+      void updateDoc(doc(conversationsCollection, convId), {
+        [field]: arrayUnion(event.candidate.toJSON())
+      }).catch(() => undefined);
+    };
+
+    peerRef.current = pc;
+    return pc;
+  };
+
   const startCall = async (type: 'voice' | 'video'): Promise<void> => {
-    if (!selectedRecipient) {
+    if (!selectedRecipient || !currentUser?.id) {
       toast.error('Select a recipient first');
       return;
     }
@@ -403,27 +487,144 @@ export default function MessagesPage(): JSX.Element {
       toast.error('Video calls are blocked for this user');
       return;
     }
+
+    const convId =
+      activeConvId ?? [currentUser.id, selectedRecipient.id].sort().join('_');
+    const callId = `call-${Date.now()}`;
+    activeCallConvIdRef.current = convId;
+    activeCallIdRef.current = callId;
+    addedIceRef.current.clear();
+
     setActiveCall({
       type,
       status: 'connecting',
       seconds: 0,
       micMuted: false,
-      camOff: false
+      camOff: false,
+      peerName: selectedRecipient.name,
+      peerUsername: selectedRecipient.username,
+      peerPhotoURL: selectedRecipient.photoURL
     });
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: true,
         video: type === 'video'
       });
       callStreamRef.current = stream;
+
+      const pc = createPeerConnection(convId, callId, 'caller', stream);
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+
+      const signal: CallSignal = {
+        id: callId,
+        callerId: currentUser.id,
+        callerName: currentUser.name,
+        callerPhotoURL: currentUser.photoURL,
+        calleeId: selectedRecipient.id,
+        type,
+        status: 'ringing',
+        offer: { type: offer.type, sdp: offer.sdp ?? '' },
+        callerCandidates: [],
+        calleeCandidates: [],
+        updatedAtMs: Date.now()
+      };
+
+      await setDoc(
+        doc(conversationsCollection, convId),
+        {
+          participants: [currentUser.id, selectedRecipient.id],
+          createdAt: serverTimestamp(),
+          lastMessageAt: serverTimestamp(),
+          activeCall: signal
+        },
+        { merge: true }
+      );
+      setActiveConvId(convId);
+    } catch {
+      cleanupCallLocal();
+      setActiveCall({
+        type,
+        status: 'unavailable',
+        seconds: 0,
+        micMuted: false,
+        camOff: false,
+        peerName: selectedRecipient.name,
+        peerUsername: selectedRecipient.username,
+        peerPhotoURL: selectedRecipient.photoURL
+      });
+    }
+  };
+
+  const answerCall = async (): Promise<void> => {
+    if (!incomingCall || !currentUser?.id) return;
+    const { convId, signal } = incomingCall;
+    setIncomingCall(null);
+
+    activeCallConvIdRef.current = convId;
+    activeCallIdRef.current = signal.id;
+    addedIceRef.current.clear();
+
+    setActiveCall({
+      type: signal.type,
+      status: 'connecting',
+      seconds: 0,
+      micMuted: false,
+      camOff: false,
+      peerName: signal.callerName,
+      peerPhotoURL: signal.callerPhotoURL
+    });
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: signal.type === 'video'
+      });
+      callStreamRef.current = stream;
+
+      const pc = createPeerConnection(convId, signal.id, 'callee', stream);
+      if (signal.offer) {
+        await pc.setRemoteDescription(
+          new RTCSessionDescription(signal.offer as RTCSessionDescriptionInit)
+        );
+      }
+      for (const cand of signal.callerCandidates ?? []) {
+        const key = JSON.stringify(cand);
+        if (!addedIceRef.current.has(key)) {
+          addedIceRef.current.add(key);
+          await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => undefined);
+        }
+      }
+
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+
+      await updateDoc(doc(conversationsCollection, convId), {
+        'activeCall.status': 'connected',
+        'activeCall.answer': { type: answer.type, sdp: answer.sdp ?? '' },
+        'activeCall.updatedAtMs': Date.now()
+      });
+
       setActiveCall((prev) =>
         prev ? { ...prev, status: 'connected' } : null
       );
     } catch {
-      setActiveCall((prev) =>
-        prev ? { ...prev, status: 'unavailable' } : null
-      );
+      cleanupCallLocal();
+      void updateDoc(doc(conversationsCollection, convId), {
+        activeCall: null
+      }).catch(() => undefined);
+      toast.error('Could not access microphone/camera for call');
     }
+  };
+
+  const declineCall = (): void => {
+    if (!incomingCall) return;
+    const { convId } = incomingCall;
+    setIncomingCall(null);
+    void updateDoc(doc(conversationsCollection, convId), {
+      activeCall: null
+    }).catch(() => undefined);
   };
 
   useEffect(() => {
@@ -550,6 +751,54 @@ export default function MessagesPage(): JSX.Element {
               (a.lastMessageAt?.toMillis?.() ?? 0)
           );
         setConversations(convs);
+
+        // Sync incoming & active WebRTC call signaling
+        const ringingConv = convs.find(
+          (c) =>
+            c.activeCall &&
+            c.activeCall.status === 'ringing' &&
+            c.activeCall.calleeId === currentUser.id &&
+            Date.now() - (c.activeCall.updatedAtMs ?? 0) < 60_000
+        );
+        if (ringingConv?.activeCall && activeCallIdRef.current !== ringingConv.activeCall.id) {
+          setIncomingCall({ convId: ringingConv.id, signal: ringingConv.activeCall });
+        } else if (!ringingConv) {
+          setIncomingCall(null);
+        }
+
+        if (activeCallConvIdRef.current && activeCallIdRef.current) {
+          const callConv = convs.find((c) => c.id === activeCallConvIdRef.current);
+          const sig = callConv?.activeCall;
+          if (!sig || sig.id !== activeCallIdRef.current || sig.status === 'ended') {
+            cleanupCallLocal();
+            toast('Call ended');
+          } else if (peerRef.current) {
+            const pc = peerRef.current;
+            if (sig.callerId === currentUser.id && sig.answer && !pc.remoteDescription) {
+              void pc
+                .setRemoteDescription(
+                  new RTCSessionDescription(sig.answer as RTCSessionDescriptionInit)
+                )
+                .then(() => {
+                  setActiveCall((prev) =>
+                    prev ? { ...prev, status: 'connected' } : null
+                  );
+                })
+                .catch(() => undefined);
+            }
+            const peerCandidates =
+              sig.callerId === currentUser.id
+                ? sig.calleeCandidates ?? []
+                : sig.callerCandidates ?? [];
+            for (const cand of peerCandidates) {
+              const key = JSON.stringify(cand);
+              if (!addedIceRef.current.has(key) && pc.remoteDescription) {
+                addedIceRef.current.add(key);
+                void pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => undefined);
+              }
+            }
+          }
+        }
         void Promise.all(
           convs.map(async (c) => {
             const raw = c.lastMessage ?? '';
@@ -2261,7 +2510,51 @@ export default function MessagesPage(): JSX.Element {
         </section>
       </main>
 
-      {activeCall && selectedRecipient && (
+      <audio ref={remoteAudioRef} autoPlay playsInline className='hidden' />
+
+      {incomingCall && !activeCall && (
+        <div
+          role='dialog'
+          aria-modal='true'
+          aria-label='Incoming call'
+          className='fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm'
+        >
+          <div className='flex w-full max-w-xs flex-col items-center gap-4 rounded-3xl border border-light-border bg-main-sidebar-background p-6 text-center shadow-2xl dark:border-dark-border'>
+            <p className='text-xs font-extrabold uppercase tracking-wider text-main-accent'>
+              Incoming{' '}
+              {incomingCall.signal.type === 'video' ? 'Video' : 'Voice'} Call
+            </p>
+            <UserAvatar
+              src={incomingCall.signal.callerPhotoURL || '/villa-avatar.svg'}
+              alt={incomingCall.signal.callerName}
+              shape='square'
+              size={72}
+              noLink
+            />
+            <p className='text-base font-extrabold text-light-primary dark:text-dark-primary'>
+              {incomingCall.signal.callerName}
+            </p>
+            <div className='flex w-full items-center gap-2 pt-1'>
+              <button
+                type='button'
+                onClick={declineCall}
+                className='flex-1 rounded-full bg-accent-red py-2 text-xs font-bold text-white hover:brightness-95'
+              >
+                Decline
+              </button>
+              <button
+                type='button'
+                onClick={() => void answerCall()}
+                className='flex-1 rounded-full bg-emerald-600 py-2 text-xs font-bold text-white hover:brightness-95'
+              >
+                Accept
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeCall && (activeCall.peerName || selectedRecipient) && (
         <div
           role='dialog'
           aria-modal='true'
@@ -2275,20 +2568,33 @@ export default function MessagesPage(): JSX.Element {
               {activeCall.type === 'video' ? 'Villa Video Call' : 'Villa Voice Call'}
             </p>
             {activeCall.type === 'video' &&
-            activeCall.status === 'connected' &&
-            !activeCall.camOff ? (
-              <video
-                ref={callVideoRef}
-                autoPlay
-                muted
-                playsInline
-                className='h-48 w-full rounded-2xl bg-black object-cover'
-              />
+            activeCall.status === 'connected' ? (
+              <div className='relative w-full overflow-hidden rounded-2xl bg-black'>
+                <video
+                  ref={remoteVideoRef}
+                  autoPlay
+                  playsInline
+                  className='h-48 w-full object-cover'
+                />
+                {!activeCall.camOff && (
+                  <video
+                    ref={callVideoRef}
+                    autoPlay
+                    muted
+                    playsInline
+                    className='absolute bottom-2 right-2 h-16 w-24 rounded-xl border border-white/30 bg-black object-cover shadow-md'
+                  />
+                )}
+              </div>
             ) : (
               <UserAvatar
-                src={selectedRecipient.photoURL}
-                alt={selectedRecipient.name}
-                username={selectedRecipient.username}
+                src={
+                  activeCall.peerPhotoURL ??
+                  selectedRecipient?.photoURL ??
+                  '/villa-avatar.svg'
+                }
+                alt={activeCall.peerName ?? selectedRecipient?.name ?? 'User'}
+                username={activeCall.peerUsername ?? selectedRecipient?.username}
                 shape='square'
                 size={76}
                 noLink
@@ -2296,11 +2602,11 @@ export default function MessagesPage(): JSX.Element {
             )}
             <div>
               <p className='text-base font-extrabold text-light-primary dark:text-dark-primary'>
-                {selectedRecipient.name}
+                {activeCall.peerName ?? selectedRecipient?.name}
               </p>
               <p className='text-xs text-light-secondary'>
                 {activeCall.status === 'connecting'
-                  ? 'Connecting...'
+                  ? 'Ringing / Connecting...'
                   : activeCall.status === 'unavailable'
                   ? 'Microphone / camera unavailable in this browser'
                   : `${String(Math.floor(activeCall.seconds / 60)).padStart(

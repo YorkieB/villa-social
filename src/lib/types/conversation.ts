@@ -1,6 +1,21 @@
 import type { Timestamp, FirestoreDataConverter } from 'firebase/firestore';
 import type { User } from './user';
 
+export type CallSignal = {
+  id: string;
+  callerId: string;
+  callerName: string;
+  callerPhotoURL: string;
+  calleeId: string;
+  type: 'voice' | 'video';
+  status: 'ringing' | 'connected' | 'ended';
+  offer?: { type: string; sdp: string };
+  answer?: { type: string; sdp: string };
+  callerCandidates?: RTCIceCandidateInit[];
+  calleeCandidates?: RTCIceCandidateInit[];
+  updatedAtMs: number;
+};
+
 export type Conversation = {
   id: string;
   participants: string[]; // UIDs
@@ -11,6 +26,7 @@ export type Conversation = {
   lastMessageBy: string | null;
   createdAt: Timestamp;
   unreadCount: Record<string, number>; // uid → count
+  activeCall?: CallSignal | null;
 };
 
 export type ConversationWithUser = Conversation & { otherUser: User };
