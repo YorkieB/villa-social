@@ -330,6 +330,7 @@ export default function Home(): JSX.Element {
     const combined = baseData ? [...dedupedLocal, ...baseData] : dedupedLocal;
     return combined.filter(
       (p) =>
+        !p.parent &&
         !blockedIds.includes(p.createdBy) &&
         !reportedTweetIds.includes(p.id) &&
         !hiddenPostIds.includes(p.id) &&
