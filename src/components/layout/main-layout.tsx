@@ -17,10 +17,10 @@ const toastOptions: DefaultToastOptions = {
 
 export function MainLayout({ children }: LayoutProps): JSX.Element {
   return (
-    <div className='min-h-screen w-full bg-main-background text-light-primary dark:text-dark-primary'>
+    <div className='min-h-screen w-full overflow-x-hidden bg-main-background text-light-primary dark:text-dark-primary'>
       <WindowContextProvider>
         {/* 3-Column Bento Daylight Layout (Left Bento Rail + Joined Center Feed + Right Bento Widgets) */}
-        <div className='mx-auto flex w-full max-w-[1280px] justify-center gap-5 px-3 py-4 sm:px-5'>
+        <div className='mx-auto flex w-full max-w-[1280px] justify-center gap-0 px-3 pt-3 pb-20 xs:gap-5 xs:px-3 xs:py-4 sm:px-5'>
           <Sidebar />
           <SWRConfig value={{ fetcher: fetchJSON }}>{children}</SWRConfig>
         </div>

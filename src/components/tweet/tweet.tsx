@@ -228,8 +228,8 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
               )}
             </div>
             <div className='flex min-w-0 flex-col'>
-              <div className='flex justify-between gap-2 text-light-secondary dark:text-dark-secondary'>
-                <div className='flex gap-1 truncate xs:overflow-visible xs:whitespace-normal'>
+              <div className='flex items-center justify-between gap-2 text-light-secondary dark:text-dark-secondary'>
+                <div className='flex min-w-0 flex-1 items-center gap-1'>
                   <UserTooltip modal={modal} {...tweetUserData}>
                     <UserName
                       name={name}
@@ -243,7 +243,7 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                   </UserTooltip>
                   <TweetDate tweetLink={tweetLink} createdAt={createdAt} />
                 </div>
-                <div className='px-4'>
+                <div className='shrink-0 pl-1 xs:px-4'>
                   {!modal && (
                     <TweetActions
                       isOwner={isOwner}

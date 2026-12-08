@@ -126,7 +126,15 @@ export function GifPicker({
       }
       className='flex w-80 max-w-[calc(100vw-1rem)] max-h-[75vh] flex-col overflow-hidden rounded-2xl border border-light-border bg-main-sidebar-background shadow-2xl dark:border-dark-border'
     >
-      {/* Search */}
+      {/* Branding + Search */}
+      <div className='flex items-center justify-between border-b border-light-border/60 px-3 py-1.5 dark:border-dark-border/60'>
+        <span className='text-[11px] font-bold uppercase tracking-wider text-main-accent'>
+          Villa Social Originals
+        </span>
+        <span className='text-[10px] text-light-secondary dark:text-dark-secondary'>
+          GIFs
+        </span>
+      </div>
       <div className='flex items-center gap-2 border-b border-light-border px-3 py-2 dark:border-dark-border'>
         <HeroIcon
           className='h-4 w-4 text-main-accent'

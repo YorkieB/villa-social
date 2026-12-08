@@ -82,6 +82,11 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
   body {
     @apply hover-animation bg-main-background font-satoshi text-light-primary dark:text-dark-primary;
     font-size: 16px;

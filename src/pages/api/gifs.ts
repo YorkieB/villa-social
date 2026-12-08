@@ -11,6 +11,62 @@ type GifItem = {
 
 const ORIGINAL_REACTION_GIFS: GifItem[] = [
   {
+    id: 'villa-kayleigh',
+    title: 'Kayleigh Laughing Happy Villa Girl',
+    media_formats: {
+      tinygif: { url: '/gifs/reactions/thumb/villa_kayleigh.gif' },
+      gif: { url: '/gifs/reactions/full/villa_kayleigh.gif' }
+    }
+  },
+  {
+    id: 'villa-lola',
+    title: 'Lola Blowing Kiss Love Villa Girl',
+    media_formats: {
+      tinygif: { url: '/gifs/reactions/thumb/villa_lola.gif' },
+      gif: { url: '/gifs/reactions/full/villa_lola.gif' }
+    }
+  },
+  {
+    id: 'villa-leah',
+    title: 'Leah Thumbs Up Yes Chill Villa Girl',
+    media_formats: {
+      tinygif: { url: '/gifs/reactions/thumb/villa_leah.gif' },
+      gif: { url: '/gifs/reactions/full/villa_leah.gif' }
+    }
+  },
+  {
+    id: 'villa-tia',
+    title: 'Tia Shocked OMG Excited Villa Girl',
+    media_formats: {
+      tinygif: { url: '/gifs/reactions/thumb/villa_tia.gif' },
+      gif: { url: '/gifs/reactions/full/villa_tia.gif' }
+    }
+  },
+  {
+    id: 'villa-megan',
+    title: 'Megan Cozy Coffee Smile Villa Girl',
+    media_formats: {
+      tinygif: { url: '/gifs/reactions/thumb/villa_megan.gif' },
+      gif: { url: '/gifs/reactions/full/villa_megan.gif' }
+    }
+  },
+  {
+    id: 'villa-amelia',
+    title: 'Amelia Clapping Applause Yay Villa Girl',
+    media_formats: {
+      tinygif: { url: '/gifs/reactions/thumb/villa_amelia.gif' },
+      gif: { url: '/gifs/reactions/full/villa_amelia.gif' }
+    }
+  },
+  {
+    id: 'villa-chloe',
+    title: 'Chloe Wink Cheeky Smile Villa Girl',
+    media_formats: {
+      tinygif: { url: '/gifs/reactions/thumb/villa_chloe.gif' },
+      gif: { url: '/gifs/reactions/full/villa_chloe.gif' }
+    }
+  },
+  {
     id: 'orig-frustrated',
     title: 'Frustrated Annoyed Ugh Exasperated',
     media_formats: {

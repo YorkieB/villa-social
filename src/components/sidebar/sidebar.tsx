@@ -110,7 +110,7 @@ export function Sidebar(): JSX.Element {
                    xs:border-0 xs:bg-transparent xs:p-0 xs:shadow-none'
       >
         {/* ── Card 1: Brand + Boxed Nav + CTA ── */}
-        <section className='flex w-full flex-row items-center justify-around gap-0.5 xs:flex-col xs:items-stretch xs:gap-2 xs:rounded-2xl xs:border xs:border-light-border xs:bg-main-sidebar-background xs:p-3.5 xs:shadow-sm dark:xs:border-dark-border'>
+        <section className='flex w-full flex-row items-center justify-between gap-1 xs:flex-col xs:items-stretch xs:gap-2 xs:rounded-2xl xs:border xs:border-light-border xs:bg-main-sidebar-background xs:p-3.5 xs:shadow-sm dark:xs:border-dark-border'>
           <div className='hidden xs:flex mb-1'>
             <Link href='/home'>
               <a className='group flex w-full items-center gap-3 rounded-xl px-1.5 py-1.5 outline-none transition-colors duration-150 hover:bg-main-accent/5'>

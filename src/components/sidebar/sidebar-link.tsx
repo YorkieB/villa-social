@@ -27,7 +27,7 @@ export function SidebarLink({
       <a
         aria-label={linkName}
         className={cn(
-          'group py-0.5 outline-none',
+          'group min-w-0 flex-1 py-0.5 outline-none xs:flex-initial',
           canBeHidden ? 'hidden xs:flex' : 'flex',
           disabled && 'cursor-not-allowed opacity-50'
         )}
@@ -36,7 +36,7 @@ export function SidebarLink({
         <div
           className={cn(
             `relative flex w-full items-center justify-center gap-3
-             rounded-xl border px-2.5 py-2 text-[0.95rem] leading-none transition-all duration-150
+             rounded-xl border px-1.5 py-1.5 text-[0.95rem] leading-none transition-all duration-150
              xs:px-3.5 xs:py-2.5
              group-hover:border-main-accent/40 group-hover:bg-main-accent/10
              group-focus-visible:ring-2 group-focus-visible:ring-main-accent/40 xl:justify-start`,
@@ -57,7 +57,7 @@ export function SidebarLink({
           />
           <span className='hidden xl:inline'>{linkName}</span>
           {badgeCount > 0 && (
-            <span className='ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full bg-main-accent px-1.5 py-0.5 text-[11px] font-extrabold leading-none text-white'>
+            <span className='absolute -right-1 -top-1 inline-flex min-w-[16px] items-center justify-center rounded-full bg-main-accent px-1 py-0.5 text-[10px] font-extrabold leading-none text-white xs:static xs:ml-auto xs:min-w-[20px] xs:px-1.5 xs:text-[11px]'>
               {badgeCount > 99 ? '99+' : badgeCount}
             </span>
           )}
