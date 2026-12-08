@@ -57,6 +57,7 @@ type LocalMsg = {
   id: string;
   text: string;
   sentBy: string;
+  sentAtMs?: number;
   createdAtLabel: string;
   encrypted?: boolean;
   edited?: boolean;
@@ -310,6 +311,9 @@ export default function MessagesPage(): JSX.Element {
   const activeCallIdRef = useRef<string | null>(null);
   const toBarRef = useRef<HTMLDivElement>(null);
   const skipInitialPersistRef = useRef(true);
+  const lastTypingSentRef = useRef<number>(0);
+  const typingClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [typingNow, setTypingNow] = useState<number>(() => Date.now());
 
   // Hydrate conversation preferences from localStorage
   useEffect(() => {
@@ -849,6 +853,7 @@ export default function MessagesPage(): JSX.Element {
               id: m.id,
               text: plainText,
               sentBy: m.sentBy,
+              sentAtMs: m.sentAt?.toMillis?.() ?? Date.now(),
               createdAtLabel: formatDmTimestamp(m.sentAt),
               encrypted: isEncryptedDm(m.text),
               edited: Boolean(m.edited),
@@ -859,6 +864,15 @@ export default function MessagesPage(): JSX.Element {
           })
         ).then((msgs) => {
           setFirestoreMessages(msgs);
+          if (currentUser?.id && msgs.length > 0) {
+            const latest = msgs[msgs.length - 1];
+            if (latest.sentBy !== currentUser.id) {
+              void updateDoc(doc(conversationsCollection, activeConvId), {
+                [`unreadCount.${currentUser.id}`]: 0,
+                [`lastReadAt.${currentUser.id}`]: Date.now()
+              }).catch(() => undefined);
+            }
+          }
           setTimeout(
             () => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }),
             50
@@ -869,11 +883,81 @@ export default function MessagesPage(): JSX.Element {
     );
     if (currentUser?.id) {
       void updateDoc(doc(conversationsCollection, activeConvId), {
-        [`unreadCount.${currentUser.id}`]: 0
+        [`unreadCount.${currentUser.id}`]: 0,
+        [`lastReadAt.${currentUser.id}`]: Date.now()
       }).catch(() => undefined);
     }
-    return unsub;
+    return () => {
+      unsub();
+      if (typingClearTimerRef.current) {
+        clearTimeout(typingClearTimerRef.current);
+        typingClearTimerRef.current = null;
+      }
+      if (currentUser?.id && lastTypingSentRef.current > 0) {
+        lastTypingSentRef.current = 0;
+        void updateDoc(doc(conversationsCollection, activeConvId), {
+          [`typingAt.${currentUser.id}`]: 0
+        }).catch(() => undefined);
+      }
+    };
   }, [activeConvId, currentUser?.id]);
+
+  // Refresh typing indicator expiry clock only when any conversation has an active typing timestamp
+  const hasAnyTypingSignal = useMemo(
+    () =>
+      conversations.some((c) =>
+        Object.entries(c.typingAt ?? {}).some(
+          ([uid, ts]) => uid !== currentUser?.id && ts > 0
+        )
+      ),
+    [conversations, currentUser?.id]
+  );
+
+  useEffect(() => {
+    if (!hasAnyTypingSignal) return;
+    setTypingNow(Date.now());
+    const id = setInterval(() => setTypingNow(Date.now()), 2000);
+    return () => clearInterval(id);
+  }, [hasAnyTypingSignal]);
+
+  const getTypingUsers = (conv?: Conversation | null): string[] => {
+    if (!conv?.typingAt || !currentUser?.id) return [];
+    return conv.participants.filter((uid) => {
+      if (uid === currentUser.id) return false;
+      const ts = conv.typingAt?.[uid] ?? 0;
+      return ts > 0 && typingNow - ts < 6000;
+    });
+  };
+
+  const notifyTyping = (nextText: string): void => {
+    if (!activeConvId || !currentUser?.id) return;
+    if (typingClearTimerRef.current) {
+      clearTimeout(typingClearTimerRef.current);
+      typingClearTimerRef.current = null;
+    }
+    if (!nextText.trim()) {
+      if (lastTypingSentRef.current > 0) {
+        lastTypingSentRef.current = 0;
+        void updateDoc(doc(conversationsCollection, activeConvId), {
+          [`typingAt.${currentUser.id}`]: 0
+        }).catch(() => undefined);
+      }
+      return;
+    }
+    const now = Date.now();
+    if (now - lastTypingSentRef.current > 2200) {
+      lastTypingSentRef.current = now;
+      void updateDoc(doc(conversationsCollection, activeConvId), {
+        [`typingAt.${currentUser.id}`]: now
+      }).catch(() => undefined);
+    }
+    typingClearTimerRef.current = setTimeout(() => {
+      lastTypingSentRef.current = 0;
+      void updateDoc(doc(conversationsCollection, activeConvId), {
+        [`typingAt.${currentUser.id}`]: 0
+      }).catch(() => undefined);
+    }, 4500);
+  };
 
   const allPeople = useMemo(
     () =>
@@ -1018,6 +1102,7 @@ export default function MessagesPage(): JSX.Element {
       id: `msg-${Date.now()}`,
       text: finalBody,
       sentBy: currentUser.id,
+      sentAtMs: Date.now(),
       createdAtLabel: formatDmTimestamp(new Date()),
       encrypted: true,
       attachmentName: attachedFile?.name,
@@ -1096,12 +1181,19 @@ export default function MessagesPage(): JSX.Element {
           otherIds.forEach((oid) => {
             unreadUpdates[`unreadCount.${oid}`] = increment(1);
           });
+          if (typingClearTimerRef.current) {
+            clearTimeout(typingClearTimerRef.current);
+            typingClearTimerRef.current = null;
+          }
+          lastTypingSentRef.current = 0;
           await updateDoc(doc(conversationsCollection, targetConvId), {
             lastMessage: encryptedText,
             lastMessageAt: serverTimestamp(),
             lastMessageBy: currentUser.id,
+            [`lastReadAt.${currentUser.id}`]: Date.now(),
+            [`typingAt.${currentUser.id}`]: 0,
             ...unreadUpdates
-          });
+          } as never);
         }
 
         await addDoc(conversationMessagesCollection(targetConvId), {
@@ -1376,10 +1468,16 @@ export default function MessagesPage(): JSX.Element {
                       )}
                     </div>
                     <p className='truncate text-xs text-light-secondary dark:text-dark-secondary'>
-                      {decryptedPreviews[conv.id] ||
+                      {getTypingUsers(conv).length > 0 ? (
+                        <span className='font-semibold text-main-accent'>
+                          Typing...
+                        </span>
+                      ) : (
+                        decryptedPreviews[conv.id] ||
                         (conv.lastMessage && !isEncryptedDm(conv.lastMessage)
                           ? conv.lastMessage
-                          : 'Start chatting')}
+                          : 'Start chatting')
+                      )}
                     </p>
                   </div>
                 </button>
@@ -2328,10 +2426,67 @@ export default function MessagesPage(): JSX.Element {
                       <span className='text-[10px] text-light-secondary dark:text-dark-secondary'>
                         {m.createdAtLabel}
                         {m.edited ? ' · Edited' : ''}
+                        {(() => {
+                          if (!isMine || !activeConvId) return null;
+                          const lastOutgoing = [...activeMessages]
+                            .reverse()
+                            .find((msg) => msg.sentBy === currentUser?.id);
+                          if (!lastOutgoing || lastOutgoing.id !== m.id) return null;
+                          const activeConv = conversations.find(
+                            (c) => c.id === activeConvId
+                          );
+                          if (!activeConv) return null;
+                          const others = activeConv.participants.filter(
+                            (p) => p !== currentUser?.id
+                          );
+                          const isLastInThread =
+                            activeMessages[activeMessages.length - 1]?.id === m.id;
+                          const seen = others.some(
+                            (oid) =>
+                              (activeConv.lastReadAt?.[oid] ?? 0) >=
+                                (m.sentAtMs ?? 0) ||
+                              (isLastInThread &&
+                                (activeConv.unreadCount?.[oid] ?? 1) === 0)
+                          );
+                          return seen ? (
+                            <span className='ml-1 font-semibold text-main-accent'>
+                              · Seen
+                            </span>
+                          ) : (
+                            <span className='ml-1'>· Delivered</span>
+                          );
+                        })()}
                       </span>
                     </div>
                   );
                 })}
+                {(() => {
+                  const activeConv = activeConvId
+                    ? conversations.find((c) => c.id === activeConvId)
+                    : null;
+                  const typingUids = getTypingUsers(activeConv);
+                  if (typingUids.length === 0) return null;
+                  const typer = userCache[typingUids[0]];
+                  return (
+                    <div
+                      aria-label={`${typer?.name ?? 'Someone'} is typing`}
+                      className='flex items-end gap-2 self-start'
+                    >
+                      {typer?.photoURL && (
+                        <img
+                          src={typer.photoURL}
+                          alt={typer.name}
+                          className='h-6 w-6 shrink-0 rounded-full object-cover'
+                        />
+                      )}
+                      <div className='flex items-center gap-1 rounded-2xl rounded-bl-sm border border-light-border bg-main-background px-3.5 py-2.5 dark:border-dark-border'>
+                        <span className='h-2 w-2 animate-bounce rounded-full bg-light-secondary/70 [animation-delay:0ms] dark:bg-dark-secondary/80' />
+                        <span className='h-2 w-2 animate-bounce rounded-full bg-light-secondary/70 [animation-delay:150ms] dark:bg-dark-secondary/80' />
+                        <span className='h-2 w-2 animate-bounce rounded-full bg-light-secondary/70 [animation-delay:300ms] dark:bg-dark-secondary/80' />
+                      </div>
+                    </div>
+                  );
+                })()}
                 <div ref={bottomRef} />
               </div>
             )}
@@ -2487,7 +2642,11 @@ export default function MessagesPage(): JSX.Element {
                   rows={1}
                   aria-label='Message'
                   value={draftText}
-                  onChange={(e) => setDraftText(e.target.value)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setDraftText(nextVal);
+                    notifyTyping(nextVal);
+                  }}
                   onKeyDown={handleKeyDown}
                   placeholder='Message...'
                   className='max-h-28 w-full resize-none bg-transparent py-1 text-sm outline-none placeholder:text-light-secondary'

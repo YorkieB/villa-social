@@ -26,6 +26,8 @@ export type Conversation = {
   lastMessageBy: string | null;
   createdAt: Timestamp;
   unreadCount: Record<string, number>; // uid → count
+  lastReadAt?: Record<string, number>; // uid → epoch ms
+  typingAt?: Record<string, number>; // uid → epoch ms
   activeCall?: CallSignal | null;
 };
 
