@@ -1118,13 +1118,19 @@ export default function SettingsPage(): JSX.Element {
                         ? 'Trusted (Yoti Verified)'
                         : resolveTrustTier(currentUser) === 'trusted'
                           ? 'Trusted'
-                          : 'Probation'}
+                          : resolveTrustTier(currentUser) === 'standard'
+                            ? 'Standard'
+                            : 'Probation'}
                     </span>
                   </p>
                   <p className='mt-0.5 text-[11px] text-secondary'>
                     {yotiVerifiedLocal || currentUser?.identityVerified
                       ? 'Your identity is verified via Yoti (Trusted tier active).'
-                      : 'Verify with Yoti to unlock Trusted tier immediately and bypass 7-day probation.'}
+                      : resolveTrustTier(currentUser) === 'trusted'
+                        ? 'Trusted account standing active (exempt from new-account probation).'
+                        : resolveTrustTier(currentUser) === 'standard'
+                          ? 'Standard account standing active. Verify with Yoti anytime for Trusted tier.'
+                          : 'Verify with Yoti to unlock Trusted tier immediately and bypass 7-day probation.'}
                   </p>
                 </div>
                 {yotiVerifiedLocal || currentUser?.identityVerified ? (

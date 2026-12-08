@@ -293,7 +293,8 @@ export function AuthContextProvider({
   };
 
   const isAdmin = user
-    ? user.username === 'kayleighmerez' ||
+    ? user.username === 'kayleigh' ||
+      user.username === 'kayleighmerez' ||
       user.username === 'yorkiebrown159' ||
       user.id === 'zRnHS9YzSDZvxF5hNsSqXeEw3hu2'
     : false;

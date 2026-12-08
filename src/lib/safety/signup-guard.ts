@@ -127,12 +127,26 @@ export function validateSignupIdentity(
 }
 
 const PROBATION_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const GRANDFATHER_BEFORE_MS = Date.parse('2026-12-08T18:00:00Z');
+const OWNER_EXEMPT_USERNAMES = new Set([
+  'kayleigh',
+  'kayleighmerez',
+  'yorkiebrown159'
+]);
+const OWNER_EXEMPT_IDS = new Set(['zRnHS9YzSDZvxF5hNsSqXeEw3hu2']);
 
 export function resolveTrustTier(
   user?: Partial<User> | null,
   nowMs: number = Date.now()
 ): TrustTier {
-  if (user?.verified || user?.identityVerified || user?.trustTier === 'trusted') {
+  const uname = user?.username?.toLowerCase() ?? '';
+  if (
+    user?.verified ||
+    user?.identityVerified ||
+    user?.trustTier === 'trusted' ||
+    OWNER_EXEMPT_USERNAMES.has(uname) ||
+    (user?.id && OWNER_EXEMPT_IDS.has(user.id))
+  ) {
     return 'trusted';
   }
   if (process.env.NEXT_PUBLIC_PROBATION_ENABLED === 'false') {
@@ -140,15 +154,21 @@ export function resolveTrustTier(
   }
   if (!user) return 'probation';
   if (user.trustTier === 'standard') return 'standard';
-  if (user.trustTier === 'probation') return 'probation';
 
   const createdMs =
     typeof (user.createdAt as { toMillis?: () => number } | undefined)?.toMillis ===
     'function'
       ? (user.createdAt as { toMillis: () => number }).toMillis()
-      : nowMs;
+      : null;
 
-  return nowMs - createdMs < PROBATION_DAYS_MS ? 'probation' : 'standard';
+  if (createdMs !== null) {
+    if (createdMs < GRANDFATHER_BEFORE_MS) {
+      return 'standard';
+    }
+    return nowMs - createdMs < PROBATION_DAYS_MS ? 'probation' : 'standard';
+  }
+
+  return user.trustTier === 'probation' ? 'probation' : 'standard';
 }
 
 export function getTrustPermissions(
