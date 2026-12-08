@@ -71,7 +71,7 @@ export function UserTooltip({
         'group relative min-w-0 max-w-full self-start text-light-primary dark:text-dark-primary',
         avatar
           ? '[&>div]:translate-y-2'
-          : 'grid grid-cols-[minmax(0,1fr)] [&>div]:translate-y-7'
+          : 'flex [&>div]:translate-y-7'
       )}
     >
       {avatar ? (
