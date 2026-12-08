@@ -230,17 +230,21 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
             <div className='flex min-w-0 flex-col'>
               <div className='flex items-center justify-between gap-2 text-light-secondary dark:text-dark-secondary'>
                 <div className='flex min-w-0 flex-1 items-center gap-1'>
-                  <UserTooltip modal={modal} {...tweetUserData}>
-                    <UserName
-                      name={name}
-                      username={username}
-                      verified={verified}
-                      className='text-light-primary dark:text-dark-primary'
-                    />
-                  </UserTooltip>
-                  <UserTooltip modal={modal} {...tweetUserData}>
-                    <UserUsername username={username} />
-                  </UserTooltip>
+                  <div className='min-w-0 shrink overflow-hidden xs:overflow-visible'>
+                    <UserTooltip modal={modal} {...tweetUserData}>
+                      <UserName
+                        name={name}
+                        username={username}
+                        verified={verified}
+                        className='text-light-primary dark:text-dark-primary'
+                      />
+                    </UserTooltip>
+                  </div>
+                  <div className='min-w-0 shrink overflow-hidden xs:overflow-visible'>
+                    <UserTooltip modal={modal} {...tweetUserData}>
+                      <UserUsername username={username} />
+                    </UserTooltip>
+                  </div>
                   <TweetDate tweetLink={tweetLink} createdAt={createdAt} />
                 </div>
                 <div className='shrink-0 pl-1 xs:px-4'>

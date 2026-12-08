@@ -144,7 +144,7 @@ export function UserName({
     <Link href={`/user/${username}`}>
       <a
         className={cn(
-          'custom-underline flex items-center gap-1 truncate font-bold',
+          'custom-underline flex min-w-0 max-w-full items-center gap-1 truncate font-bold',
           className
         )}
       >
