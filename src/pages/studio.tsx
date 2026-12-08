@@ -474,9 +474,9 @@ export default function StudioPage(): JSX.Element {
       <MainHeader
         useMobileSidebar
         title='Creator Studio'
-        className='flex items-center justify-between border-b border-light-border px-4 py-3 dark:border-dark-border'
+        className='flex items-center justify-between gap-2 border-b border-light-border px-3 py-2.5 dark:border-dark-border sm:px-4 sm:py-3'
       >
-        <div className='flex items-center gap-2'>
+        <div className='flex shrink-0 items-center gap-1.5 sm:gap-2'>
           <button
             type='button'
             onClick={() => {
@@ -487,12 +487,12 @@ export default function StudioPage(): JSX.Element {
                 toast('No saved Studio drafts yet — click Save Draft below.');
               }
             }}
-            className='rounded-full border border-light-border bg-main-background px-3.5 py-1.5 text-xs font-bold hover:border-main-accent/50 dark:border-dark-border'
+            className='whitespace-nowrap rounded-full border border-light-border bg-main-background px-2.5 py-1 text-xs font-bold hover:border-main-accent/50 dark:border-dark-border sm:px-3.5 sm:py-1.5'
           >
             Drafts ({drafts.length})
           </button>
           <Link href='/reels'>
-            <a className='rounded-full border border-light-border bg-main-background px-3.5 py-1.5 text-xs font-bold hover:border-main-accent/50 dark:border-dark-border'>
+            <a className='whitespace-nowrap rounded-full border border-light-border bg-main-background px-2.5 py-1 text-xs font-bold hover:border-main-accent/50 dark:border-dark-border sm:px-3.5 sm:py-1.5'>
               View Reels
             </a>
           </Link>
