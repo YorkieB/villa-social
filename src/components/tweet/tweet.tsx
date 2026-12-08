@@ -189,7 +189,7 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
           void router.push(tweetLink, undefined, { scroll: !reply });
         }}
       >
-          <div className='grid grid-cols-[auto,minmax(0,1fr)] gap-x-3 gap-y-1'>
+          <div className='grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1'>
             {algorithmReason && !modal && (
               <div className='col-span-2 mb-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-light-secondary dark:text-dark-secondary'>
                 <span className='inline-block h-1.5 w-1.5 rounded-full bg-main-accent' />
