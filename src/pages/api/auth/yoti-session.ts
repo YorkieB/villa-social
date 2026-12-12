@@ -102,7 +102,7 @@ export default async function handler(
       const origin =
         returnUrl ||
         (req.headers.origin as string) ||
-        'https://villasocial.uk/onboarding';
+        'https://villasocial.app/onboarding';
       const payload = JSON.stringify({
         client_session_token_ttl: 600,
         resources_ttl: 604800,
@@ -147,7 +147,7 @@ export default async function handler(
         return;
       }
 
-      const redirectUrl = `https://api.yoti.com/idverify/v1/web/index.html?sessionID=${encodeURIComponent(
+      const redirectUrl = `${YOTI_BASE_URL}/web/index.html?sessionID=${encodeURIComponent(
         data.session_id
       )}&sessionToken=${encodeURIComponent(data.client_session_token)}`;
 
