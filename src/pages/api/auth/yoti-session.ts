@@ -138,12 +138,17 @@ export default async function handler(
         session_id?: string;
         client_session_token?: string;
         message?: string;
+        code?: string;
+        errors?: unknown;
       };
 
       if (!yotiRes.ok || !data.session_id || !data.client_session_token) {
         res.status(502).json({
           ok: false,
           mode: 'live',
+          yotiStatus: yotiRes.status,
+          yotiCode: data.code,
+          yotiErrors: data.errors,
           error: data.message || 'Failed to create Yoti verification session.'
         });
         return;
