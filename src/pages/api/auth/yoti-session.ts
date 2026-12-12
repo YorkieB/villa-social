@@ -116,7 +116,9 @@ export default async function handler(
           {
             type: 'ID_DOCUMENT_AUTHENTICITY',
             config: { manual_check: 'FALLBACK' }
-          },
+          }
+        ],
+        requested_tasks: [
           {
             type: 'ID_DOCUMENT_TEXT_DATA_EXTRACTION',
             config: { manual_check: 'FALLBACK' }
