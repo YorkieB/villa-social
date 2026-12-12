@@ -9,7 +9,7 @@ function buildYotiAuthHeaders(
   pathWithQuery: string,
   bodyString: string,
   pemKey: string
-): Record<string, string> {
+): { signedPath: string; headers: Record<string, string> } {
   const nonce = crypto.randomUUID();
   const timestamp = Date.now();
   const separator = pathWithQuery.includes('?') ? '&' : '?';
@@ -26,9 +26,12 @@ function buildYotiAuthHeaders(
   const signature = signer.sign(normalizedPem, 'base64');
 
   return {
-    'X-Yoti-Auth-Digest': signature,
-    'X-Yoti-Auth-Id': process.env.YOTI_CLIENT_SDK_ID || '',
-    'Content-Type': 'application/json'
+    signedPath,
+    headers: {
+      'X-Yoti-Auth-Digest': signature,
+      'X-Yoti-Auth-Id': process.env.YOTI_CLIENT_SDK_ID || '',
+      'Content-Type': 'application/json'
+    }
   };
 }
 
@@ -127,8 +130,13 @@ export default async function handler(
       });
 
       const apiPath = `/sessions?sdkId=${encodeURIComponent(sdkId)}`;
-      const headers = buildYotiAuthHeaders('POST', apiPath, payload, pemKey);
-      const yotiRes = await fetch(`${YOTI_BASE_URL}${apiPath}`, {
+      const { signedPath, headers } = buildYotiAuthHeaders(
+        'POST',
+        apiPath,
+        payload,
+        pemKey
+      );
+      const yotiRes = await fetch(`${YOTI_BASE_URL}${signedPath}`, {
         method: 'POST',
         headers,
         body: payload
@@ -178,8 +186,9 @@ export default async function handler(
     }
 
     const statusPath = `/sessions/${encodeURIComponent(sessionId)}?sdkId=${encodeURIComponent(sdkId)}`;
-    const statusHeaders = buildYotiAuthHeaders('GET', statusPath, '', pemKey);
-    const statusRes = await fetch(`${YOTI_BASE_URL}${statusPath}`, {
+    const { signedPath: signedStatusPath, headers: statusHeaders } =
+      buildYotiAuthHeaders('GET', statusPath, '', pemKey);
+    const statusRes = await fetch(`${YOTI_BASE_URL}${signedStatusPath}`, {
       method: 'GET',
       headers: statusHeaders
     });
